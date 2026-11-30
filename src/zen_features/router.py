@@ -24,7 +24,7 @@ from src.zen_features.dtos import (
     KudosCreateRequest,
 )
 
-def _active_attendance_by_user(company_ids: list[int], db: Session) -> dict[int, Attendance]:
+def _active_attendance_by_user(member_ids: list[int], db: Session) -> dict[int, Attendance]:
     now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
     utc_today = now_utc.date()
     ist_today = (now_utc + timedelta(hours=5, minutes=30)).date()
@@ -33,7 +33,7 @@ def _active_attendance_by_user(company_ids: list[int], db: Session) -> dict[int,
     rows = (
         db.query(Attendance)
         .filter(
-            Attendance.user_id.in_(company_ids),
+            Attendance.user_id.in_(member_ids),
             or_(
                 Attendance.date.in_([utc_today, ist_today]),
                 (Attendance.punch_out.is_(None)) & (Attendance.punch_in >= shift_cutoff),
@@ -102,7 +102,7 @@ def get_team_capacity(
         if member_ids else []
     )
 
-    att_map = _active_attendance_by_user(company_ids, db)    
+    att_map = _active_attendance_by_user(member_ids, db)    
     leave_map = {}
     for lv in today_leaves:
         if norm(lv.status) == "APPROVED":

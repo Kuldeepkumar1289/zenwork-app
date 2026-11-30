@@ -32,6 +32,21 @@ from src.zen_features.router import zen_router
 # Ensure all database tables exist
 Base.metadata.create_all(bind=engine)
 
+from sqlalchemy import text
+
+_task_schema_updates = [
+    "ALTER TABLE tasks MODIFY COLUMN status VARCHAR(32) NOT NULL DEFAULT 'TODO'",
+    "ALTER TABLE tasks ADD COLUMN completion_report TEXT NULL",
+    "ALTER TABLE tasks ADD COLUMN review_notes TEXT NULL",
+    "ALTER TABLE tasks ADD COLUMN reviewed_by_id INT NULL",
+]
+for stmt in _task_schema_updates:
+    try:
+        with engine.begin() as conn:
+            conn.execute(text(stmt))
+    except Exception:
+        pass
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

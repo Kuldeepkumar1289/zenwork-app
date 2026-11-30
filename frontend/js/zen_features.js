@@ -161,15 +161,21 @@
         )
         .join("");
 
+      const portalBaseUrl = window.location.href.split("?")[0].replace(/[^/]*$/, "portal.html");
+
       const linkRows = (links || [])
-        .map(
-          (lk) => `
-          <div style="font-size:11px;padding:7px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;margin-top:6px;">
-            <strong>${lk.title}</strong> (${lk.task_count} tasks)<br/>
-            <code style="word-break:break-all;color:#0284C7;">${getBaseUrl()}/zen/public/portal/${lk.token}</code>
-          </div>
-        `
-        )
+        .map((lk) => {
+          const shareUrl = `${portalBaseUrl}?token=${encodeURIComponent(lk.token)}`;
+          return `
+            <div style="font-size:11px;padding:7px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;margin-top:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+                <strong>${lk.title} (${lk.task_count} tasks)</strong>
+                <a href="${shareUrl}" target="_blank" rel="noopener" style="color:#059669;font-weight:600;text-decoration:none;">Open Portal</a>
+              </div>
+              <code style="word-break:break-all;color:#0284C7;">${shareUrl}</code>
+            </div>
+          `;
+        })
         .join("");
 
       document.getElementById("zenSuiteBody").innerHTML = `

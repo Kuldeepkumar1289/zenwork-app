@@ -1,6 +1,7 @@
 import json
 import secrets
 from datetime import datetime, timezone, timedelta
+from sqlalchemy import func, or_
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -22,6 +23,26 @@ from src.zen_features.dtos import (
     MagicLinkCreateRequest,
     KudosCreateRequest,
 )
+
+def _active_attendance_by_user(company_ids: list[int], db: Session) -> dict[int, Attendance]:
+    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
+    utc_today = now_utc.date()
+    ist_today = (now_utc + timedelta(hours=5, minutes=30)).date()
+    shift_cutoff = now_utc - timedelta(hours=18)
+
+    rows = (
+        db.query(Attendance)
+        .filter(
+            Attendance.user_id.in_(company_ids),
+            or_(
+                Attendance.date.in_([utc_today, ist_today]),
+                (Attendance.punch_out.is_(None)) & (Attendance.punch_in >= shift_cutoff),
+            ),
+        )
+        .order_by(Attendance.id.asc())
+        .all()
+    )
+    return {row.user_id: row for row in rows}
 
 zen_router = APIRouter(prefix="/zen", tags=["Zenwork Power Suite"])
 
@@ -81,8 +102,7 @@ def get_team_capacity(
         if member_ids else []
     )
 
-    att_map = {a.user_id: a for a in today_att}
-    leave_map = {}
+    att_map = _active_attendance_by_user(company_ids, db)    leave_map = {}
     for lv in today_leaves:
         if norm(lv.status) == "APPROVED":
             leave_map[lv.user_id] = norm(lv.leave_type)

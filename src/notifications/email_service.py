@@ -1,39 +1,55 @@
+import json
 import os
-import smtplib
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
+import urllib.error
+import urllib.request
 
-SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
-SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
-SMTP_USER = os.getenv("SMTP_USER", "")
-SMTP_PASS = os.getenv("SMTP_PASS") or os.getenv("SMTP_PASSWORD", "")
-FROM_EMAIL = os.getenv("FROM_EMAIL") or SMTP_USER or "no-reply@zenwork.com"
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+FROM_EMAIL = (
+    os.getenv("FROM_EMAIL")
+    or os.getenv("BREVO_SENDER_EMAIL")
+    or "no-reply@zenwork.com"
+).strip()
+FROM_NAME = os.getenv("FROM_NAME", "Zenwork Workspace").strip()
+BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
 
 
 def send_email_alert(to_email: str, subject: str, html_body: str) -> bool:
     """
-    Sends email alert. If SMTP credentials aren't configured in .env,
-    falls back to a clean console log so development is never blocked.
+    Sends transactional emails via Brevo HTTPS API v3.
+    Falls back to console log if BREVO_API_KEY is not configured.
     """
-    if not SMTP_USER or not SMTP_PASS:
-        print("\n[EMAIL DISPATCH SIMULATION]")
+    if not BREVO_API_KEY:
+        print("\n[EMAIL DISPATCH SIMULATION — Set BREVO_API_KEY for live delivery]")
         print(f"To: {to_email}")
         print(f"Subject: {subject}")
         print(f"Body Preview: {html_body[:120]}...\n")
         return True
 
-    try:
-        msg = MIMEMultipart("alternative")
-        msg["From"] = FROM_EMAIL
-        msg["To"] = to_email
-        msg["Subject"] = subject
-        msg.attach(MIMEText(html_body, "html"))
+    payload = {
+        "sender": {"name": FROM_NAME, "email": FROM_EMAIL},
+        "to": [{"email": to_email}],
+        "subject": subject,
+        "htmlContent": html_body,
+    }
 
-        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=10) as server:
-            server.starttls()
-            server.login(SMTP_USER, SMTP_PASS)
-            server.sendmail(FROM_EMAIL, to_email, msg.as_string())
-        return True
+    req = urllib.request.Request(
+        BREVO_API_URL,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "accept": "application/json",
+            "api-key": BREVO_API_KEY,
+            "content-type": "application/json",
+        },
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            return 200 <= resp.status < 300
+    except urllib.error.HTTPError as e:
+        err_detail = e.read().decode("utf-8", errors="ignore")
+        print(f"Brevo API error ({e.code}) sending to {to_email}: {err_detail}")
+        return False
     except Exception as e:
-        print(f"Failed to send email to {to_email}: {e}")
+        print(f"Failed to send email via Brevo to {to_email}: {e}")
         return False

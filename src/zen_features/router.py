@@ -102,7 +102,8 @@ def get_team_capacity(
         if member_ids else []
     )
 
-    att_map = _active_attendance_by_user(company_ids, db)    leave_map = {}
+    att_map = _active_attendance_by_user(company_ids, db)    
+    leave_map = {}
     for lv in today_leaves:
         if norm(lv.status) == "APPROVED":
             leave_map[lv.user_id] = norm(lv.leave_type)
@@ -368,12 +369,9 @@ def get_morning_digest(
     members = db.query(User).filter(User.company_name == current_user.company_name).all()
     member_ids = [m.id for m in members]
 
-    att_today = (
-        db.query(Attendance)
-        .filter(Attendance.user_id.in_(member_ids), Attendance.date == today, Attendance.punch_out.is_(None))
-        .all()
-        if member_ids else []
-    )
+    att_map = _active_attendance_by_user(member_ids, db) if member_ids else {}
+    att_today = [a for a in att_map.values() if a.punch_out is None]
+    
     leaves_today = (
         db.query(LeaveRequest)
         .filter(LeaveRequest.user_id.in_(member_ids), LeaveRequest.start_date <= today, LeaveRequest.end_date >= today)

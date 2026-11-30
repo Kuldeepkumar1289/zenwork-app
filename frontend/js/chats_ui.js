@@ -827,6 +827,8 @@ function drawChats(scrollToBottom = true) {
         ${noticeCards}
       </div>`;
   } else {
+    const partnerId = active.userId || Number(String(active.id || "").replace(/^u/, ""));
+
     const bubbles = active.messages.length
       ? active.messages.map(m => `
           <div class="bubble ${m.mine ? "me" : ""}">
@@ -834,9 +836,16 @@ function drawChats(scrollToBottom = true) {
             ${m.text ? `<div>${esc(m.text)}</div>` : ""}
             ${renderAttachmentBlock(m.attachmentUrl, m.text, m.mine)}
             <small>${formatChatLocalTime(m.at)}</small>
+            ${m.text && partnerId ? `
+              <button type="button"
+                onclick="convertChatBubbleToTask(this, '${encodeURIComponent(m.text)}', ${partnerId})"
+                style="display:block;margin-top:5px;padding:0;border:none;background:transparent;color:inherit;text-decoration:underline;font-size:11px;font-weight:600;opacity:0.85;cursor:pointer;">
+                Convert to Task
+              </button>
+            ` : ""}
           </div>`).join("")
-      : emptyState(`Send a message, file, or audio note to ${active.name}.`);
-
+      : emptyState(`Send a message, file, or voice note to ${active.name}.`);
+      
     const attachmentPreviewBar = pendingAttachment
       ? `<div class="flex items-center justify-between gap-2 px-3.5 py-2 bg-gray-50 border-t border-gray-200 text-xs">
            <div class="flex items-center gap-2.5 min-w-0">
@@ -939,3 +948,34 @@ function drawChats(scrollToBottom = true) {
 }
 
 registerSection("chats", renderChatsSection);
+
+async function convertChatBubbleToTask(btnEl, encodedText, teammateId) {
+  const rawText = decodeURIComponent(encodedText || "").trim();
+  if (!rawText || !teammateId) return;
+
+  const originalLabel = btnEl.textContent;
+  btnEl.disabled = true;
+  btnEl.textContent = "Assigning...";
+
+  try {
+    const res = await apiRequest("/zen/chat-to-task", "POST", {
+      title: rawText.slice(0, 90),
+      description: rawText,
+      assigned_to_id: Number(teammateId),
+      priority: "MEDIUM",
+      due_in_hours: 24
+    });
+
+    btnEl.textContent = `Assigned (Task #${res.task_id})`;
+    btnEl.style.textDecoration = "none";
+    btnEl.style.opacity = "1";
+
+    if (typeof loadTasks === "function") {
+      await loadTasks();
+    }
+  } catch (err) {
+    btnEl.disabled = false;
+    btnEl.textContent = originalLabel;
+    alert(err.message || "Could not convert message to task.");
+  }
+}

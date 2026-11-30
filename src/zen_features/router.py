@@ -117,7 +117,9 @@ def get_team_capacity(
         workload_pct = min(100, raw_load)
 
         approved_leave = leave_map.get(m.id)
-        att = att_map.get(m.id)
+        att = att_map.get(member.id)
+        if att and att.punch_out is None:
+            presence = "CHECKED_IN"
 
         if approved_leave == "WFH":
             presence = "WFH"

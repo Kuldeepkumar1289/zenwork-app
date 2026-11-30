@@ -9,16 +9,34 @@
     }
     const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
     return isLocal
-      ? "http://localhost:8001/api/v1"
-      : "https://zenwork-backend.onrender.com/api/v1";
+      ? "http://127.0.0.1:8001/api/v1"
+      : "https://zenwork-app.onrender.com/api/v1";
+  }
+
+  function resolveToken() {
+    if (typeof getAuthToken === "function") {
+      const t = getAuthToken();
+      if (t) return t;
+    }
+    return (
+      sessionStorage.getItem("zenwork_token") ||
+      localStorage.getItem("zenwork_token") ||
+      sessionStorage.getItem("access_token") ||
+      localStorage.getItem("access_token") ||
+      sessionStorage.getItem("token") ||
+      localStorage.getItem("token") ||
+      ""
+    );
   }
 
   async function zenFetch(path, opts = {}) {
-    const token =
-      localStorage.getItem("zenwork_token") ||
-      localStorage.getItem("access_token") ||
-      localStorage.getItem("token") ||
-      "";
+    if (typeof apiRequest === "function") {
+      const method = (opts.method || "GET").toUpperCase();
+      const body = opts.body ? JSON.parse(opts.body) : null;
+      return await apiRequest(path, method, body);
+    }
+
+    const token = resolveToken();
     const res = await fetch(`${getBaseUrl()}${path}`, {
       ...opts,
       headers: {

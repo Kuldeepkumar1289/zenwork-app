@@ -1,6 +1,6 @@
 from datetime import datetime
 from enum import Enum
-from sqlalchemy import Boolean, Column, Float, Integer, String, Enum as SqlEnum, ForeignKey, Text
+from sqlalchemy import Boolean, Column, Float, Integer, String, Enum as SqlEnum, ForeignKey, Text, DateTime
 from sqlalchemy.orm import relationship, backref
 from src.utils.db import Base
 
@@ -36,3 +36,6 @@ class User(Base):
     wfh_balance = Column(Float, default=2.0, nullable=False)
     last_quota_sync = Column(String(7), default=lambda: datetime.now().strftime("%Y-%m"), nullable=False)
     employee_code = Column(String(40), nullable=True, index=True)
+
+    focus_until = Column(DateTime, nullable=True)
+    focus_label = Column(String(120), nullable=True)

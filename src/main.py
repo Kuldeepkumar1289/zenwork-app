@@ -26,6 +26,9 @@ from src.user.router import user_router
 from src.utils.db import Base, engine
 from src.worker.scheduler import start_scheduler, stop_scheduler
 
+import src.zen_features.models
+from src.zen_features.router import zen_router
+
 # Ensure all database tables exist
 Base.metadata.create_all(bind=engine)
 
@@ -60,6 +63,7 @@ app.include_router(analytics_router, prefix="/api/v1")
 app.include_router(upload_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")
 app.include_router(events_router, prefix="/api/v1")
+app.include_router(zen_router, prefix="/api/v1")
 
 # CORS Middleware
 app.add_middleware(

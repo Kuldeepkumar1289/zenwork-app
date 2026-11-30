@@ -16,3 +16,4 @@ redis
 websockets
 apscheduler
 python-dotenv
+cloudinary

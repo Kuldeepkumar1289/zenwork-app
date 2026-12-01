@@ -438,3 +438,30 @@ async function reviewLeaveAction(requestId, status) {
     alert(err.message);
   }
 }
+
+// __zenCheckoutLockEnforcer: lock punchActionBtn after checkout until next day
+(function() {
+  function applyCheckoutLock() {
+    const btn = document.getElementById("punchActionBtn");
+    const label = document.getElementById("shiftStatusLabel");
+    if (!btn) return;
+    const statusTxt = (label ? label.textContent : "").toLowerCase();
+    const isCheckedOut = statusTxt.includes("checked out") || statusTxt.includes("completed") || (typeof todayAttendance !== "undefined" && todayAttendance && todayAttendance.punch_out);
+    if (isCheckedOut) {
+      btn.textContent = "Shift Completed";
+      btn.disabled = true;
+      btn.setAttribute("disabled", "true");
+      if (!btn.className.includes("opacity-60")) {
+        btn.className = (btn.className + " opacity-60 cursor-not-allowed").trim();
+      }
+    }
+  }
+  const obs = new MutationObserver(applyCheckoutLock);
+  const start = () => {
+    applyCheckoutLock();
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+  setInterval(applyCheckoutLock, 1500);
+})();

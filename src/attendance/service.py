@@ -116,9 +116,10 @@ def punch_in_user(request: Request, data: PunchInRequest, current_user: User, db
             )
 
     if existing and existing.punch_out is not None:
-        existing.punch_in = now
-        existing.punch_out = None
-        existing.notes = f"{existing.notes or ''} | Resumed session".strip(" |")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You have already checked out for today. Next check-in is available tomorrow."
+        )
         db.commit()
         db.refresh(existing)
         return existing

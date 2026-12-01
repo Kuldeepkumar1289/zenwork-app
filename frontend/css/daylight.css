@@ -413,3 +413,30 @@ small { display: block; font-size: 12px; color: var(--muted); }
     font-size: 12px !important;
   }
 }
+
+ /* HOURLY DAY/NIGHT SAFE CONTRAST (Layout Unchanged) */
+body.is-night .card,
+body.is-night .stat,
+body.is-night .kpi,
+body.is-night .modal-box,
+body.is-night #section-dynamic .bg-white {
+  background: rgba(255, 255, 255, 0.95) !important;
+  color: #0F172A !important;
+}
+
+body.is-night .card h1,
+body.is-night .card h2,
+body.is-night .card h3,
+body.is-night .stat b,
+body.is-night .kpi b,
+body.is-night #section-dynamic .bg-white .text-gray-900,
+body.is-night #section-dynamic .bg-white .text-gray-800 {
+  color: #0F172A !important;
+}
+
+body.is-night .card .muted,
+body.is-night .card small,
+body.is-night #section-dynamic .bg-white .text-gray-500,
+body.is-night #section-dynamic .bg-white .text-gray-400 {
+  color: #475569 !important;
+}

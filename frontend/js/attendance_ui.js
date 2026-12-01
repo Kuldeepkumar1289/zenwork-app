@@ -1,3 +1,31 @@
+
+// __zenLockPunchBtnHelper: lock punch button after checkout until next day
+function __zenSyncPunchButtonState(att) {
+  const btn = document.getElementById("punchActionBtn");
+  const statusLabel = document.getElementById("shiftStatusLabel");
+  const pulseDot = document.getElementById("livePulseDot");
+  if (!btn) return;
+
+  if (!att) {
+    btn.textContent = "Check in";
+    btn.disabled = false;
+    btn.className = btn.className.replace(/opacity-60|cursor-not-allowed/g, "").trim();
+    if (statusLabel) statusLabel.textContent = "Not checked in";
+  } else if (!att.punch_out) {
+    btn.textContent = "Check out";
+    btn.disabled = false;
+    btn.className = btn.className.replace(/opacity-60|cursor-not-allowed/g, "").trim();
+    if (statusLabel) statusLabel.textContent = "Checked in";
+    if (pulseDot) pulseDot.className = "w-1.5 h-1.5 rounded-full bg-[#1E6B52] animate-pulse";
+  } else {
+    btn.textContent = "Shift Completed";
+    btn.disabled = true;
+    if (!btn.className.includes("opacity-60")) btn.className += " opacity-60 cursor-not-allowed";
+    if (statusLabel) statusLabel.textContent = "Checked out for today";
+    if (pulseDot) pulseDot.className = "w-1.5 h-1.5 rounded-full bg-gray-400";
+  }
+}
+
 /* =========================================================
    attendance_ui.js — Scannable Daily Hours Cards & Mobile-First Leaves
    ========================================================= */

@@ -1,591 +1,412 @@
-let userQuotas = { leave_balance: 2, wfh_balance: 2 };
+/* =========================================================
+   attendance_ui.js — Scannable Daily Hours Cards & Mobile-First Leaves
+   ========================================================= */
+
+let currentLeaveFilter = "ALL";
 let cachedLeavesList = [];
-let currentAttFilter = "ALL";
+
+function _fmtHrsPretty(hrs) {
+  const totalMins = Math.max(0, Math.round((Number(hrs) || 0) * 60));
+  const h = Math.floor(totalMins / 60);
+  const m = totalMins % 60;
+  if (h > 0 && m > 0) return `${h}h ${m}m`;
+  if (h > 0) return `${h}h 00m`;
+  return `${m} min`;
+}
 
 async function renderAttendanceSection() {
-    const container = document.getElementById("section-dynamic");
-    const now = new Date();
-    const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const container = document.getElementById("section-dynamic");
+  if (!container) return;
 
-    container.innerHTML = `
-        <div class="flex items-center justify-between flex-wrap gap-3">
+  const now = new Date();
+  const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+
+  container.innerHTML = `
+    <div class="space-y-5">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-semibold text-gray-900">Attendance &amp; Leaves</h1>
+          <p class="text-xs text-gray-500 mt-0.5">Per-day check-in hours, shift logs, and WFH / leave status.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          ${typeof openRegularizeModal === "function" ? `
+            <button onclick="openRegularizeModal()" class="px-3.5 py-2 rounded-xl border border-[#DCE5DF] bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium transition cursor-pointer">
+              Regularize
+            </button>
+          ` : ""}
+          <button onclick="openLeaveModal('WFH')" class="px-3.5 py-2 rounded-xl bg-[#EBF3EF] hover:bg-[#DCECE4] text-[#1E6B52] text-xs font-semibold transition cursor-pointer">
+            + Apply WFH
+          </button>
+          <button onclick="openLeaveModal('CASUAL')" class="px-4 py-2 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white text-xs font-semibold transition cursor-pointer">
+            + Apply Leave
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Responsive KPI Cards (2x2 on Mobile, 4x1 on Desktop) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#1E6B52]">Today's Shift</span>
+          <p id="attTabTimer" class="text-xl sm:text-2xl font-bold text-gray-900 mt-2">0 min</p>
+          <p id="attTabHours" class="text-[11px] text-gray-400 mt-0.5">0.00 hrs logged</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-500">Leave Balance</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">+2 / mo</span>
+          </div>
+          <p id="attLeaveBal" class="text-xl sm:text-2xl font-bold text-gray-900 mt-2">-- days</p>
+          <p class="text-[11px] text-gray-400 mt-0.5">Carry-forward (min -5)</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-500">Monthly WFH</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700">Resets monthly</span>
+          </div>
+          <p id="attWfhBal" class="text-xl sm:text-2xl font-bold text-gray-900 mt-2">-- / 2</p>
+          <p class="text-[11px] text-gray-400 mt-0.5">Refreshes every month</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
+          <span class="text-xs text-gray-500">Today's Mode</span>
+          <p id="attTabMode" class="text-xl sm:text-2xl font-bold text-[#1E6B52] mt-2">Office</p>
+          <p class="text-[11px] text-gray-400 mt-0.5">Active workspace status</p>
+        </div>
+      </div>
+
+      <!-- PER-DAY CHECK-IN HOURS LOG (Visual Day Cards instead of SQL Table) -->
+      <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-[#F0F4F2]">
+          <div>
+            <h2 class="text-sm font-semibold text-gray-900">Daily Check-In &amp; Work Hours</h2>
+            <p id="monthlySummarySub" class="text-xs text-gray-500 mt-0.5">Loading monthly summary...</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="attMonthPicker" class="text-xs text-gray-500 font-medium">Month:</label>
+            <input type="month" id="attMonthPicker" value="${defaultMonth}"
+              onchange="loadMonthlyAttendanceHistory(this.value)"
+              class="px-3 py-1.5 rounded-xl border border-[#DCE5DF] text-xs font-medium text-gray-800 bg-[#F9FBFA] focus:outline-none focus:border-[#1E6B52]">
+          </div>
+        </div>
+
+        <div id="monthlyHistoryCards" class="mt-4 space-y-2.5">
+          <div class="py-8 text-center text-xs text-gray-400">Loading daily check-in hours...</div>
+        </div>
+      </div>
+
+      <!-- LEAVE & WFH APPROVAL QUEUE (Clean Scannable Cards) -->
+      <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-[#F0F4F2]">
+          <div>
+            <h2 class="text-sm font-semibold text-gray-900">Leave &amp; WFH Requests</h2>
+            <p class="text-xs text-gray-500 mt-0.5">Balances update automatically on Manager or HR approval.</p>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs">
+            <button onclick="setLeaveTabFilter('ALL')" id="leave-tab-ALL" class="leave-tab-btn px-3 py-1.5 rounded-lg bg-[#EBF3EF] text-[#1E6B52] font-semibold">All</button>
+            <button onclick="setLeaveTabFilter('LEAVE')" id="leave-tab-LEAVE" class="leave-tab-btn px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50">Leaves</button>
+            <button onclick="setLeaveTabFilter('WFH')" id="leave-tab-WFH" class="leave-tab-btn px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50">WFH</button>
+          </div>
+        </div>
+
+        <div id="leavesCardsList" class="mt-4 space-y-2.5">
+          <div class="py-8 text-center text-xs text-gray-400">Loading requests...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Apply Leave / WFH Modal -->
+    <div id="leaveModal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+      <div class="bg-white rounded-2xl border border-[#E6ECE8] w-full max-w-md p-5 sm:p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-semibold text-gray-900">Apply for Leave or WFH</h3>
+          <button onclick="closeLeaveModal()" class="text-gray-400 hover:text-gray-700 text-lg cursor-pointer">&times;</button>
+        </div>
+        <form id="applyLeaveForm" class="space-y-3.5 text-xs">
+          <div>
+            <label class="block font-medium text-gray-700 mb-1">Request Category</label>
+            <select id="leaveType" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-white focus:border-[#1E6B52] focus:outline-none">
+              <option value="WFH">Work From Home (WFH)</option>
+              <option value="CASUAL">Casual Leave</option>
+              <option value="SICK">Sick Leave</option>
+              <option value="EARNED">Earned Leave</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
             <div>
-                <h1 class="text-2xl font-semibold text-gray-900">Attendance, Leaves &amp; WFH</h1>
-                <p class="text-xs text-gray-500 mt-0.5">Track work sessions, review monthly daily check-ins, and manage leave/WFH quotas.</p>
+              <label class="block font-medium text-gray-700 mb-1">Start Date</label>
+              <input type="date" id="leaveStartDate" required class="w-full px-3 py-2 rounded-xl border border-gray-200">
             </div>
-            <div class="flex items-center gap-2 flex-wrap">
-                <button onclick="openRegModal()" class="px-3.5 py-2 rounded-xl border border-amber-500 text-amber-700 hover:bg-amber-50 text-xs font-semibold transition cursor-pointer">
-                    Regularize Attendance
-                </button>
-                <button onclick="openLeaveModal('WFH')" class="px-3.5 py-2 rounded-xl border border-[#1E6B52] text-[#1E6B52] hover:bg-[#EBF3EF] text-xs font-semibold transition cursor-pointer">
-                    + Apply WFH
-                </button>
-                <button onclick="openLeaveModal('CASUAL')" class="bg-[#1E6B52] hover:bg-[#15523E] text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
-                    + Apply Leave
-                </button>
+            <div>
+              <label class="block font-medium text-gray-700 mb-1">End Date</label>
+              <input type="date" id="leaveEndDate" required class="w-full px-3 py-2 rounded-xl border border-gray-200">
             </div>
-        </div>
+          </div>
+          <div>
+            <label class="block font-medium text-gray-700 mb-1">Short Reason</label>
+            <textarea id="leaveReason" rows="2" required placeholder="Brief reason or WFH plan..."
+              class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#1E6B52] focus:outline-none"></textarea>
+          </div>
+          <div class="pt-2 flex justify-end gap-2">
+            <button type="button" onclick="closeLeaveModal()" class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white font-semibold cursor-pointer">Submit</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
 
-        <!-- 4 KPI Cards -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-4">
-            <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-[#E6ECE8]">
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#1E6B52]">Today's Shift</span>
-                <p id="attTabTimer" class="text-xl sm:text-2xl font-bold text-gray-900 mt-2 whitespace-nowrap">0 min</p>
-                <p id="attTabHours" class="text-[11px] text-gray-400 mt-0.5">0.0 hrs logged</p>
-            </div>
+  document.getElementById("applyLeaveForm").addEventListener("submit", handleLeaveSubmit);
 
-            <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-[#E6ECE8]">
-                <div class="flex items-center justify-between gap-1 flex-wrap">
-                    <p class="text-xs text-gray-500">Leave Balance</p>
-                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#EBF3EF] text-[#1E6B52] whitespace-nowrap">+2 / mo</span>
-                </div>
-                <p id="attLeaveBalance" class="text-xl sm:text-2xl font-bold text-gray-900 mt-2 whitespace-nowrap">2.0 days</p>
-                <p class="text-[11px] text-gray-400 mt-0.5">Carry-forward (min -5 allowed)</p>
-            </div>
-
-            <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-[#E6ECE8]">
-                <div class="flex items-center justify-between gap-1 flex-wrap">
-                    <p class="text-xs text-gray-500">Monthly WFH Left</p>
-                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 whitespace-nowrap">Resets monthly</span>
-                </div>
-                <p id="attWfhBalance" class="text-xl sm:text-2xl font-bold text-gray-900 mt-2 whitespace-nowrap">2 / 2</p>
-                <p class="text-[11px] text-gray-400 mt-0.5">Refreshes to 2 every month</p>
-            </div>
-
-            <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-[#E6ECE8]">
-                <p class="text-xs text-gray-500">Today's Work Mode</p>
-                <p id="attTabMode" class="text-xl sm:text-2xl font-semibold text-[#1E6B52] mt-2">Office</p>
-                <p class="text-[11px] text-gray-400 mt-0.5">Active workspace status</p>
-            </div>
-        </div>
-
-        <!-- Monthly Daily Check-In / Check-Out Log -->
-        <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 mt-4">
-            <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
-                <div>
-                    <h2 class="text-sm font-semibold text-gray-900">Monthly Daily Attendance &amp; Work Hours Log</h2>
-                    <p id="monthlySummarySub" class="text-[11px] text-gray-400">Daily check-in, check-out, and total hours worked across the month.</p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <label for="attHistoryMonth" class="text-xs text-gray-500 font-medium">Month:</label>
-                    <input type="month" id="attHistoryMonth" value="${defaultMonth}" onchange="loadMonthlyAttendanceHistory(this.value)"
-                        class="px-3 py-1.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700">
-                </div>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[620px] text-left border-collapse">
-                    <thead>
-                        <tr class="border-b border-[#F0F4F2] text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-                            <th class="py-2.5 pr-3">Date</th>
-                            <th class="py-2.5 pr-3">Check In</th>
-                            <th class="py-2.5 pr-3">Check Out</th>
-                            <th class="py-2.5 pr-3">Total Duration</th>
-                            <th class="py-2.5 pr-3">Status</th>
-                            <th class="py-2.5">Notes</th>
-                        </tr>
-                    </thead>
-                    <tbody id="monthlyHistoryBody" class="divide-y divide-[#F0F4F2] text-xs">
-                        <tr><td colspan="6" class="py-6 text-center text-gray-400">Loading monthly work log...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Leave & WFH Requests Table -->
-        <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 mt-4">
-            <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
-                <div>
-                    <h2 class="text-sm font-semibold text-gray-900">Leave &amp; WFH Approval Queue</h2>
-                    <p class="text-[11px] text-gray-400">Balances deduct only when approved by a Manager or Admin.</p>
-                </div>
-                <div class="flex items-center gap-1.5 text-xs flex-wrap">
-                    <button onclick="filterAttendanceTable('ALL', this)" class="att-filter-btn px-3 py-1 rounded-lg bg-[#EBF3EF] text-[#1E6B52] font-semibold">All</button>
-                    <button onclick="filterAttendanceTable('LEAVE', this)" class="att-filter-btn px-3 py-1 rounded-lg text-gray-500">Leaves Only</button>
-                    <button onclick="filterAttendanceTable('WFH', this)" class="att-filter-btn px-3 py-1 rounded-lg text-gray-500">WFH Only</button>
-                </div>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[660px] text-left border-collapse">
-                    <thead>
-                        <tr class="border-b border-[#F0F4F2] text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-                            <th class="py-2.5 pr-3">Applicant</th>
-                            <th class="py-2.5 pr-3">Category</th>
-                            <th class="py-2.5 pr-3">Dates</th>
-                            <th class="py-2.5 pr-3">Days</th>
-                            <th class="py-2.5 pr-3">Reason</th>
-                            <th class="py-2.5 pr-3">Status</th>
-                            <th class="py-2.5 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="leavesTableBody" class="divide-y divide-[#F0F4F2] text-xs">
-                        <tr><td colspan="7" class="py-6 text-center text-gray-400">Loading leave &amp; WFH records...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Attendance Regularization Queue -->
-        <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 mt-4">
-            <div class="mb-3">
-                <h2 class="text-sm font-semibold text-gray-900">Attendance Regularization Requests</h2>
-                <p class="text-[11px] text-gray-400">Forgot to check in? Submit your actual shift start time for Manager/Admin approval.</p>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[620px] text-left border-collapse">
-                    <thead>
-                        <tr class="border-b border-[#F0F4F2] text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-                            <th class="py-2.5 pr-3">Employee</th>
-                            <th class="py-2.5 pr-3">Date</th>
-                            <th class="py-2.5 pr-3">Requested Shift</th>
-                            <th class="py-2.5 pr-3">Reason</th>
-                            <th class="py-2.5 pr-3">Status</th>
-                            <th class="py-2.5 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="regTableBody" class="divide-y divide-[#F0F4F2] text-xs">
-                        <tr><td colspan="6" class="py-5 text-center text-gray-400">Loading regularizations...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Apply Leave / WFH Modal -->
-        <div id="leaveModal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-            <div class="bg-white rounded-2xl border border-[#E6ECE8] w-full max-w-md p-5 sm:p-6 shadow-xl">
-                <div class="flex items-center justify-between mb-3">
-                    <h3 id="leaveModalTitle" class="text-base font-semibold text-gray-900">Apply for Time Off</h3>
-                    <button onclick="closeLeaveModal()" class="text-gray-400 hover:text-gray-700 text-lg">&times;</button>
-                </div>
-                <div id="modalQuotaHint" class="mb-3 p-2.5 rounded-xl bg-[#F6F8F7] border border-[#E6ECE8] text-[11px] text-gray-600"></div>
-                <form id="applyLeaveForm" class="space-y-3.5 text-xs">
-                    <div>
-                        <label class="block font-medium text-gray-700 mb-1">Request Category</label>
-                        <select id="leaveType" onchange="updateModalQuotaHint()" class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#1E6B52] focus:outline-none">
-                            <option value="CASUAL">Casual Leave (Carry-forward quota)</option>
-                            <option value="SICK">Sick Leave (Carry-forward quota)</option>
-                            <option value="EARNED">Earned Leave (Carry-forward quota)</option>
-                            <option value="WFH">Work From Home (Monthly quota)</option>
-                        </select>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block font-medium text-gray-700 mb-1">Start Date</label>
-                            <input type="date" id="leaveStartDate" required class="w-full px-3 py-2 rounded-xl border border-gray-200">
-                        </div>
-                        <div>
-                            <label class="block font-medium text-gray-700 mb-1">End Date</label>
-                            <input type="date" id="leaveEndDate" required class="w-full px-3 py-2 rounded-xl border border-gray-200">
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block font-medium text-gray-700 mb-1">Reason / Work Plan</label>
-                        <textarea id="leaveReason" rows="3" required placeholder="Mention reason or WFH deliverables..."
-                            class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#1E6B52] focus:outline-none"></textarea>
-                    </div>
-                    <div class="pt-2 flex justify-end gap-2">
-                        <button type="button" onclick="closeLeaveModal()" class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600">Cancel</button>
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white font-semibold">Submit Request</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- Regularize Attendance Modal -->
-        <div id="regModal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-            <div class="bg-white rounded-2xl border border-[#E6ECE8] w-full max-w-md p-5 sm:p-6 shadow-xl">
-                <div class="flex items-center justify-between mb-3">
-                    <h3 class="text-base font-semibold text-gray-900">Regularize Missed Attendance</h3>
-                    <button onclick="closeRegModal()" class="text-gray-400 hover:text-gray-700 text-lg">&times;</button>
-                </div>
-                <form id="applyRegForm" class="space-y-3.5 text-xs">
-                    <div>
-                        <label class="block font-medium text-gray-700 mb-1">Attendance Date</label>
-                        <input type="date" id="regTargetDate" required class="w-full px-3 py-2 rounded-xl border border-gray-200">
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block font-medium text-gray-700 mb-1">Actual Check-In Time</label>
-                            <input type="time" id="regInTime" value="09:30" required class="w-full px-3 py-2 rounded-xl border border-gray-200">
-                        </div>
-                        <div>
-                            <label class="block font-medium text-gray-700 mb-1">Check-Out (Optional)</label>
-                            <input type="time" id="regOutTime" class="w-full px-3 py-2 rounded-xl border border-gray-200">
-                        </div>
-                    </div>
-                    <p class="text-[11px] text-gray-400">Leave Check-Out blank if you are still working today — your live shift timer will resume once approved.</p>
-                    <div>
-                        <label class="block font-medium text-gray-700 mb-1">Reason</label>
-                        <textarea id="regReason" rows="2" required placeholder="e.g. Forgot to punch in at 9:30 AM due to morning client call..."
-                            class="w-full px-3 py-2 rounded-xl border border-gray-200"></textarea>
-                    </div>
-                    <div class="pt-2 flex justify-end gap-2">
-                        <button type="button" onclick="closeRegModal()" class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600">Cancel</button>
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white font-semibold">Submit Request</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    `;
-
-    document.getElementById("applyLeaveForm").addEventListener("submit", handleLeaveSubmit);
-    document.getElementById("applyRegForm").addEventListener("submit", handleRegSubmit);
-
-    if (todayAttendance) {
-        document.getElementById("attTabHours").textContent = `${todayAttendance.total_hours || 0} hrs logged`;
-        document.getElementById("attTabTimer").textContent = document.getElementById("shiftTimerDisplay")?.textContent || "0 min";
-    }
-
-    await Promise.all([
-        loadMonthlyAttendanceHistory(defaultMonth),
-        loadUserQuotas(),
-        loadLeavesData(),
-        loadRegularizations()
-    ]);
+  await Promise.all([
+    loadQuotasData(),
+    loadMonthlyAttendanceHistory(defaultMonth),
+    loadLeavesData()
+  ]);
 }
 
-/*  Monthly Daily Work Log  */
-async function loadMonthlyAttendanceHistory(monthStr) {
-    const tbody = document.getElementById("monthlyHistoryBody");
-    const subEl = document.getElementById("monthlySummarySub");
-    if (!tbody) return;
+async function loadQuotasData() {
+  try {
+    const q = await apiRequest("/attendance/quotas");
+    const leaveEl = document.getElementById("attLeaveBal");
+    const wfhEl = document.getElementById("attWfhBal");
+    if (leaveEl && q.leave_balance !== undefined) leaveEl.textContent = `${q.leave_balance} days`;
+    if (wfhEl && q.wfh_balance !== undefined) wfhEl.textContent = `${q.wfh_balance} / 2`;
+  } catch (_) {}
+}
 
-    const safeFormatDuration = (hrs) => {
-        if (typeof formatDuration === "function") return formatDuration(hrs);
-        const mins = Math.max(0, Math.round((hrs || 0) * 60));
-        const h = Math.floor(mins / 60);
-        const m = mins % 60;
-        return h > 0 ? `${h}h ${m}m` : `${m} min`;
+async function loadMonthlyAttendanceHistory(monthStr) {
+  const listEl = document.getElementById("monthlyHistoryCards");
+  const subEl = document.getElementById("monthlySummarySub");
+  if (!listEl) return;
+
+  try {
+    const res = await apiRequest(`/attendance/me/history?month=${encodeURIComponent(monthStr)}`);
+    const records = res?.records || [];
+
+    if (subEl) {
+      subEl.innerHTML = `Total: <strong class="text-gray-900">${_fmtHrsPretty(res.total_hours || 0)}</strong> across <strong class="text-gray-900">${res.present_days || 0} day(s)</strong>`;
+    }
+
+    const todayIso = new Date().toISOString().split("T")[0];
+    const todayRec = records.find(r => r.date === todayIso);
+    if (todayRec) {
+      const hrsEl = document.getElementById("attTabHours");
+      const timerEl = document.getElementById("attTabTimer");
+      if (hrsEl) hrsEl.textContent = `${Number(todayRec.total_hours || 0).toFixed(2)} hrs logged`;
+      if (timerEl) timerEl.textContent = _fmtHrsPretty(todayRec.total_hours);
+    }
+
+    if (!records.length) {
+      listEl.innerHTML = `
+        <div class="py-8 text-center rounded-2xl bg-[#F9FBFA] border border-dashed border-[#DCE5DF]">
+          <p class="text-xs font-medium text-gray-600">No check-ins logged in ${monthStr}</p>
+          <p class="text-[11px] text-gray-400 mt-1">Click Check in on the right panel to start tracking your shift.</p>
+        </div>
+      `;
+      return;
+    }
+
+    const fmtClock = (iso) => {
+      if (!iso) return `<span class="text-emerald-700 font-semibold">Active Shift</span>`;
+      const s = iso.endsWith("Z") ? iso : iso + "Z";
+      return new Date(s).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     };
 
-    try {
-        const res = await apiRequest(`/attendance/me/history?month=${encodeURIComponent(monthStr)}`);
-        const records = res?.records || [];
+    const fmtDate = (dStr) => {
+      const d = new Date(dStr + "T00:00:00");
+      return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+    };
 
-        if (subEl) {
-            subEl.innerHTML = `Total Logged: <b>${res.total_hours || 0} hrs</b> across <b>${res.present_days || 0} working day(s)</b> in ${res.month}.`;
-        }
+    const statusStyles = {
+      PRESENT: "bg-[#E6F4EA] text-[#1E6B52]",
+      HALF_DAY: "bg-amber-50 text-amber-700",
+      ON_LEAVE: "bg-purple-50 text-purple-700",
+      ABSENT: "bg-red-50 text-red-700"
+    };
 
-        // Sync Today's Shift KPI card with exact live/logged hours
-        const todayIso = new Date().toISOString().split("T")[0];
-        const todayRec = records.find(r => r.date === todayIso);
-        if (todayRec) {
-            const hrsEl = document.getElementById("attTabHours");
-            const timerEl = document.getElementById("attTabTimer");
-            if (hrsEl) hrsEl.textContent = `${todayRec.total_hours} hrs logged`;
-            if (timerEl) timerEl.textContent = safeFormatDuration(todayRec.total_hours);
-        }
+    listEl.innerHTML = records.map(r => {
+      const hrs = Number(r.total_hours || 0);
+      const isLive = !r.punch_out && Boolean(r.punch_in);
+      const pct = Math.min(100, Math.round((hrs / 8) * 100));
+      const cleanNote = r.notes && r.notes !== "Checked in via Zenwork" ? r.notes : "";
 
-        if (!records.length) {
-            tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-gray-400">No check-in records logged for ${monthStr} yet.</td></tr>`;
-            return;
-        }
+      return `
+        <div class="p-3.5 sm:p-4 rounded-2xl border border-[#E6ECE8] bg-[#FCFDFC] hover:border-[#C5D8CE] transition">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <!-- Left: Date + Status + Shift Time Pills -->
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-semibold text-gray-900">${fmtDate(r.date)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${statusStyles[r.status] || "bg-gray-100 text-gray-700"}">
+                  ${(r.status || "PRESENT").replace("_", " ")}
+                </span>
+                ${isLive ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">● Live</span>` : ""}
+              </div>
 
-        const fmtClock = (iso) => {
-            if (!iso) return `<span class="text-emerald-600 font-semibold">Active Shift</span>`;
-            const s = iso.endsWith("Z") ? iso : iso + "Z";
-            return new Date(s).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        };
+              <div class="flex flex-wrap items-center gap-2 text-xs text-gray-600">
+                <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium">
+                  In: <strong class="text-gray-900">${fmtClock(r.punch_in)}</strong>
+                </span>
+                <span class="text-gray-400">→</span>
+                <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium">
+                  Out: ${fmtClock(r.punch_out)}
+                </span>
+                ${cleanNote ? `<span class="text-[11px] text-gray-500 truncate max-w-xs">• ${cleanNote}</span>` : ""}
+              </div>
+            </div>
 
-        const fmtDate = (dStr) => {
-            const d = new Date(dStr + "T00:00:00");
-            return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-        };
-
-        const statusBadge = {
-            PRESENT:  "bg-[#E6F4EA] text-[#1E6B52]",
-            HALF_DAY: "bg-amber-50 text-amber-700",
-            ON_LEAVE: "bg-purple-50 text-purple-700",
-            ABSENT:   "bg-red-50 text-red-700"
-        };
-
-        tbody.innerHTML = records.map(r => {
-            const durationText = !r.punch_out && r.punch_in
-                ? `${safeFormatDuration(r.total_hours)} (Live)`
-                : safeFormatDuration(r.total_hours);
-
-            return `
-                <tr class="hover:bg-[#F9FBFA]">
-                    <td class="py-3 pr-3 font-semibold text-gray-900 whitespace-nowrap">${fmtDate(r.date)}</td>
-                    <td class="py-3 pr-3 text-gray-700 whitespace-nowrap">${fmtClock(r.punch_in)}</td>
-                    <td class="py-3 pr-3 text-gray-700 whitespace-nowrap">${fmtClock(r.punch_out)}</td>
-                    <td class="py-3 pr-3 font-bold text-[#1E6B52] whitespace-nowrap">${durationText}</td>
-                    <td class="py-3 pr-3 whitespace-nowrap">
-                        <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold ${statusBadge[r.status] || "bg-gray-100 text-gray-600"}">
-                            ${r.status.replace("_", " ")}
-                        </span>
-                    </td>
-                    <td class="py-3 text-gray-500 max-w-xs truncate">${r.notes || "—"}</td>
-                </tr>
-            `;
-        }).join("");
-    } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-5 text-center text-red-500">Could not load monthly attendance log: ${err.message || ""}</td></tr>`;
-    }
+            <!-- Right: Prominent Per-Day Check-In Hours + Target Bar -->
+            <div class="sm:text-right sm:min-w-[145px] pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F0F4F2]">
+              <div class="flex sm:justify-end items-baseline gap-1.5">
+                <span class="text-base font-bold text-[#1E6B52]">${_fmtHrsPretty(hrs)}</span>
+                <span class="text-[11px] text-gray-400">/ 8h</span>
+              </div>
+              <div class="w-full sm:w-32 h-1.5 bg-gray-100 rounded-full overflow-hidden mt-1.5 sm:ml-auto">
+                <div class="h-full bg-[#1E6B52] rounded-full transition-all" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  } catch (err) {
+    listEl.innerHTML = `<p class="py-5 text-center text-xs text-red-500">Could not load attendance log: ${err.message || ""}</p>`;
+  }
 }
 
-/* ---------- Quotas & Leave / WFH Handlers ---------- */
-async function loadUserQuotas() {
-    try {
-        userQuotas = await apiRequest("/attendance/quotas");
-        const leaveEl = document.getElementById("attLeaveBalance");
-        const wfhEl = document.getElementById("attWfhBalance");
-
-        if (leaveEl) {
-            leaveEl.textContent = `${userQuotas.leave_balance} days`;
-            leaveEl.classList.toggle("text-amber-600", userQuotas.leave_balance < 0);
-        }
-        if (wfhEl) {
-            wfhEl.textContent = `${userQuotas.wfh_balance} / 2`;
-            wfhEl.classList.toggle("text-red-600", userQuotas.wfh_balance === 0);
-        }
-    } catch (e) {
-        console.error("Quota fetch error:", e);
-    }
-}
-
-function updateModalQuotaHint() {
-    const type = document.getElementById("leaveType").value;
-    const hint = document.getElementById("modalQuotaHint");
-    const title = document.getElementById("leaveModalTitle");
-    if (type === "WFH") {
-        title.textContent = "Apply for Work From Home (WFH)";
-        hint.innerHTML = `Available WFH this month: <b>${userQuotas.wfh_balance} of 2 days</b>. (Resets to 2 next month)`;
-    } else {
-        title.textContent = "Apply for Leave";
-        hint.innerHTML = `Available Leave Balance: <b>${userQuotas.leave_balance} days</b>. (+2/month; overdraft allowed up to <b>-5 days</b>)`;
-    }
-}
-
-function openLeaveModal(defaultType = "CASUAL") {
-    document.getElementById("leaveType").value = defaultType;
-    updateModalQuotaHint();
-    document.getElementById("leaveModal").classList.remove("hidden");
+function openLeaveModal(defaultType = "WFH") {
+  const modal = document.getElementById("leaveModal");
+  const select = document.getElementById("leaveType");
+  if (select) select.value = defaultType;
+  if (modal) modal.classList.remove("hidden");
 }
 
 function closeLeaveModal() {
-    document.getElementById("leaveModal").classList.add("hidden");
+  document.getElementById("leaveModal")?.classList.add("hidden");
 }
 
 async function handleLeaveSubmit(e) {
-    e.preventDefault();
-    const leave_type = document.getElementById("leaveType").value;
-    const start_date = document.getElementById("leaveStartDate").value;
-    const end_date = document.getElementById("leaveEndDate").value;
-    const reason = document.getElementById("leaveReason").value;
+  e.preventDefault();
+  const payload = {
+    leave_type: document.getElementById("leaveType").value,
+    start_date: document.getElementById("leaveStartDate").value,
+    end_date: document.getElementById("leaveEndDate").value,
+    reason: document.getElementById("leaveReason").value.trim()
+  };
 
-    const days = Math.floor((new Date(end_date) - new Date(start_date)) / 86400000) + 1;
-    if (days <= 0) {
-        if (typeof showToast === "function") showToast("End date must be on or after start date.", "error");
-        return;
-    }
-
-    if (leave_type === "WFH" && userQuotas.wfh_balance - days < 0) {
-        if (typeof showToast === "function") showToast(`Insufficient WFH balance (${userQuotas.wfh_balance} left).`, "error");
-        return;
-    }
-    if (leave_type !== "WFH" && userQuotas.leave_balance - days < -5) {
-        if (typeof showToast === "function") showToast(`Leave overdraft limit exceeded (min -5 days allowed).`, "error");
-        return;
-    }
-
-    try {
-        await apiRequest("/attendance/leaves", "POST", { leave_type, start_date, end_date, reason });
-        closeLeaveModal();
-        e.target.reset();
-        if (typeof showToast === "function") showToast(`${leave_type} request submitted for approval.`, "success");
-        await loadLeavesData();
-    } catch (err) {
-        if (typeof showToast === "function") showToast(err.message || "Failed to submit request.", "error");
-    }
+  try {
+    await apiRequest("/attendance/leaves", "POST", payload);
+    closeLeaveModal();
+    e.target.reset();
+    await loadLeavesData();
+  } catch (err) {
+    alert("Failed to submit: " + err.message);
+  }
 }
 
-function filterAttendanceTable(filterType, btn) {
-    currentAttFilter = filterType;
-    document.querySelectorAll(".att-filter-btn").forEach(b => {
-        b.classList.remove("bg-[#EBF3EF]", "text-[#1E6B52]", "font-semibold");
-        b.classList.add("text-gray-500");
-    });
-    btn.classList.add("bg-[#EBF3EF]", "text-[#1E6B52]", "font-semibold");
-    btn.classList.remove("text-gray-500");
-    renderFilteredLeavesTable();
+function setLeaveTabFilter(filterKey) {
+  currentLeaveFilter = filterKey;
+  document.querySelectorAll(".leave-tab-btn").forEach(btn => {
+    btn.classList.remove("bg-[#EBF3EF]", "text-[#1E6B52]", "font-semibold");
+    btn.classList.add("text-gray-500");
+  });
+  const active = document.getElementById(`leave-tab-${filterKey}`);
+  if (active) {
+    active.classList.add("bg-[#EBF3EF]", "text-[#1E6B52]", "font-semibold");
+    active.classList.remove("text-gray-500");
+  }
+  renderLeavesCards();
 }
 
 async function loadLeavesData() {
-    try {
-        cachedLeavesList = await apiRequest("/attendance/leaves");
+  try {
+    const leaves = await apiRequest("/attendance/leaves");
+    cachedLeavesList = Array.isArray(leaves) ? leaves : [];
 
-        const todayStr = new Date().toISOString().split("T")[0];
-        const activeWfh = cachedLeavesList.find(l => l.leave_type === "WFH" && l.status === "APPROVED" && l.start_date <= todayStr && l.end_date >= todayStr);
-        if (activeWfh) {
-            document.getElementById("attTabMode").textContent = "WFH (Remote)";
-        }
-        renderFilteredLeavesTable();
-    } catch (err) {
-        console.error(err);
-    }
+    const todayStr = new Date().toISOString().split("T")[0];
+    const activeWfh = cachedLeavesList.find(
+      l => l.leave_type === "WFH" && l.status === "APPROVED" && l.start_date <= todayStr && l.end_date >= todayStr
+    );
+    const modeEl = document.getElementById("attTabMode");
+    if (modeEl && activeWfh) modeEl.textContent = "WFH";
+
+    renderLeavesCards();
+  } catch (err) {
+    console.error(err);
+  }
 }
 
-function renderFilteredLeavesTable() {
-    const tbody = document.getElementById("leavesTableBody");
-    const list = cachedLeavesList.filter(item => {
-        if (currentAttFilter === "WFH") return item.leave_type === "WFH";
-        if (currentAttFilter === "LEAVE") return item.leave_type !== "WFH";
-        return true;
-    });
+function renderLeavesCards() {
+  const listEl = document.getElementById("leavesCardsList");
+  if (!listEl) return;
 
-    if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-gray-400">No requests in this category.</td></tr>`;
-        return;
-    }
+  const filtered = cachedLeavesList.filter(item => {
+    if (currentLeaveFilter === "ALL") return true;
+    if (currentLeaveFilter === "WFH") return item.leave_type === "WFH";
+    return item.leave_type !== "WFH";
+  });
 
-const canApprove = Boolean(
-    currentUser &&
-    (currentUser.role_tier === "MANAGER" || currentUser.role_tier === "HR")
-);
+  if (!filtered.length) {
+    listEl.innerHTML = `
+      <div class="py-7 text-center rounded-2xl bg-[#F9FBFA] border border-dashed border-[#DCE5DF]">
+        <p class="text-xs text-gray-500">No requests in this view.</p>
+      </div>
+    `;
+    return;
+  }
 
-    tbody.innerHTML = list.map(item => {
-        const statusBadges = {
-            "PENDING": "bg-amber-50 text-amber-700 border border-amber-200",
-            "APPROVED": "bg-[#E6F4EA] text-[#1E6B52]",
-            "REJECTED": "bg-red-50 text-red-700"
-        };
-        const typeBadge = item.leave_type === "WFH"
-            ? `<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-semibold whitespace-nowrap">WFH (-${item.days_count}d)</span>`
-            : `<span class="px-2 py-0.5 rounded-md bg-[#EBF3EF] text-[#1E6B52] font-semibold whitespace-nowrap">${item.leave_type} LEAVE (-${item.days_count}d)</span>`;
+  const canApprove = Boolean(
+    currentUser && (currentUser.role_tier === "MANAGER" || currentUser.role_tier === "HR")
+  );
 
-        const applicantName = item.applicant ? item.applicant.full_name : `User #${item.user_id}`;
+  const statusBadges = {
+    PENDING: "bg-amber-50 text-amber-700 border border-amber-200",
+    APPROVED: "bg-[#E6F4EA] text-[#1E6B52]",
+    REJECTED: "bg-red-50 text-red-700"
+  };
 
-        return `
-            <tr class="hover:bg-[#F9FBFA]">
-                <td class="py-3 pr-3 font-medium text-gray-900 whitespace-nowrap">${applicantName}</td>
-                <td class="py-3 pr-3">${typeBadge}</td>
-                <td class="py-3 pr-3 text-gray-600 whitespace-nowrap">${item.start_date} → ${item.end_date}</td>
-                <td class="py-3 pr-3 font-medium whitespace-nowrap">${item.days_count}d</td>
-                <td class="py-3 pr-3 text-gray-500 max-w-xs truncate">${item.reason}</td>
-                <td class="py-3 pr-3">
-                    <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold ${statusBadges[item.status]}">${item.status}</span>
-                </td>
-                <td class="py-3 text-right whitespace-nowrap space-x-2">
-                    ${(canApprove && item.status === "PENDING") ? `
-                        <button onclick="reviewLeaveAction(${item.id}, 'APPROVED')" class="px-2.5 py-1 rounded-lg bg-[#1E6B52] text-white text-[11px] hover:bg-[#15523E]">Approve</button>
-                        <button onclick="reviewLeaveAction(${item.id}, 'REJECTED')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] hover:bg-red-100">Reject</button>
-                    ` : `<span class="text-[11px] text-gray-400">—</span>`}
-                </td>
-            </tr>
-        `;
-    }).join("");
+  listEl.innerHTML = filtered.map(item => {
+    const applicantName = item.applicant ? item.applicant.full_name : `Member #${item.user_id}`;
+    const isWfh = item.leave_type === "WFH";
+    const categoryChip = isWfh
+      ? `<span class="px-2 py-0.5 rounded-md bg-[#EBF3EF] text-[#1E6B52] font-semibold text-[10px]">WFH</span>`
+      : `<span class="px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 font-semibold text-[10px]">${item.leave_type}</span>`;
+
+    return `
+      <div class="p-3.5 rounded-2xl border border-[#E6ECE8] bg-[#FCFDFC] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="space-y-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-gray-900">${applicantName}</span>
+            ${categoryChip}
+            <span class="text-[11px] text-gray-500 font-medium">${item.start_date} → ${item.end_date} (${item.days_count}d)</span>
+          </div>
+          <p class="text-xs text-gray-600 truncate">${item.reason}</p>
+        </div>
+
+        <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold ${statusBadges[item.status] || "bg-gray-100 text-gray-600"}">
+            ${item.status}
+          </span>
+          ${(canApprove && item.status === "PENDING") ? `
+            <button onclick="reviewLeaveAction(${item.id}, 'APPROVED')" class="px-3 py-1.5 rounded-xl bg-[#1E6B52] text-white text-[11px] font-semibold hover:bg-[#15523E] cursor-pointer">Approve</button>
+            <button onclick="reviewLeaveAction(${item.id}, 'REJECTED')" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-[11px] font-semibold hover:bg-red-100 cursor-pointer">Reject</button>
+          ` : (currentUser?.role_tier === "ADMIN" && item.status === "PENDING") ? `
+            <span class="text-[10px] text-gray-400">Manager / HR</span>
+          ` : ""}
+        </div>
+      </div>
+    `;
+  }).join("");
 }
 
 async function reviewLeaveAction(requestId, status) {
-    try {
-        await apiRequest(`/attendance/leaves/${requestId}/review`, "PATCH", { status });
-        if (typeof showToast === "function") showToast(`Request ${status.toLowerCase()}.`, "success");
-        await Promise.all([loadUserQuotas(), loadLeavesData()]);
-    } catch (err) {
-        if (typeof showToast === "function") showToast(err.message, "error");
-    }
-}
-
-/*  Attendance Regularization Handlers  */
-function openRegModal() {
-    const todayLocal = new Date();
-    const yyyy = todayLocal.getFullYear();
-    const mm = String(todayLocal.getMonth() + 1).padStart(2, "0");
-    const dd = String(todayLocal.getDate()).padStart(2, "0");
-    document.getElementById("regTargetDate").value = `${yyyy}-${mm}-${dd}`;
-    document.getElementById("regModal").classList.remove("hidden");
-}
-
-function closeRegModal() {
-    document.getElementById("regModal").classList.add("hidden");
-}
-
-async function handleRegSubmit(e) {
-    e.preventDefault();
-    const dateStr = document.getElementById("regTargetDate").value;
-    const inStr = document.getElementById("regInTime").value;
-    const outStr = document.getElementById("regOutTime").value;
-    const reason = document.getElementById("regReason").value.trim();
-
-    const payload = {
-        target_date: dateStr,
-        requested_punch_in: new Date(`${dateStr}T${inStr}`).toISOString(),
-        requested_punch_out: outStr ? new Date(`${dateStr}T${outStr}`).toISOString() : null,
-        reason
-    };
-
-    try {
-        await apiRequest("/attendance/regularize", "POST", payload);
-        closeRegModal();
-        e.target.reset();
-        if (typeof showToast === "function") showToast("Regularization request submitted.", "success");
-        await loadRegularizations();
-    } catch (err) {
-        if (typeof showToast === "function") showToast(err.message || "Regularization failed.", "error");
-    }
-}
-
-async function loadRegularizations() {
-    const tbody = document.getElementById("regTableBody");
-    if (!tbody) return;
-    try {
-        const list = await apiRequest("/attendance/regularizations");
-        if (!list || !list.length) {
-            tbody.innerHTML = `<tr><td colspan="6" class="py-5 text-center text-gray-400">No regularization requests yet.</td></tr>`;
-            return;
-        }
-        const canApprove = currentUser && (currentUser.role_tier === "ADMIN" || currentUser.role_tier === "MANAGER");
-        const badges = {
-            PENDING: "bg-amber-50 text-amber-700 border border-amber-200",
-            APPROVED: "bg-[#E6F4EA] text-[#1E6B52]",
-            REJECTED: "bg-red-50 text-red-700"
-        };
-
-        tbody.innerHTML = list.map(r => {
-            const fmtT = iso => {
-                if (!iso) return "Active Shift";
-                const s = iso.endsWith("Z") ? iso : iso + "Z";
-                return new Date(s).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-            };
-            const name = r.applicant ? r.applicant.full_name : `User #${r.user_id}`;
-            return `
-                <tr class="hover:bg-[#F9FBFA]">
-                    <td class="py-3 pr-3 font-medium text-gray-900 whitespace-nowrap">${name}</td>
-                    <td class="py-3 pr-3 text-gray-600 whitespace-nowrap">${r.target_date}</td>
-                    <td class="py-3 pr-3 font-medium text-gray-800 whitespace-nowrap">${fmtT(r.requested_punch_in)} → ${fmtT(r.requested_punch_out)}</td>
-                    <td class="py-3 pr-3 text-gray-500 max-w-xs truncate">${r.reason}</td>
-                    <td class="py-3 pr-3"><span class="px-2.5 py-1 rounded-full text-[10px] font-semibold ${badges[r.status]}">${r.status}</span></td>
-                    <td class="py-3 text-right whitespace-nowrap space-x-2">
-                        ${(canApprove && item.status === "PENDING")
-                            ? `
-                                <button onclick="reviewLeaveAction(${item.id}, 'APPROVED')" class="px-2.5 py-1 rounded-lg bg-[#1E6B52] text-white text-[11px] hover:bg-[#15523E]">Approve</button>
-                                <button onclick="reviewLeaveAction(${item.id}, 'REJECTED')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] hover:bg-red-100">Reject</button>
-                            `
-                            : `<span class="text-[11px] text-gray-400">${currentUser?.role_tier === "ADMIN" && item.status === "PENDING" ? "Manager / HR only" : "—"}</span>`
-                        }
-                    </td>
-                </tr>`;
-        }).join("");
-    } catch (err) {
-        console.error(err);
-    }
-}
-
-async function reviewRegAction(requestId, status) {
-    try {
-        await apiRequest(`/attendance/regularizations/${requestId}/review`, "PATCH", { status });
-        if (typeof showToast === "function") showToast(`Regularization ${status.toLowerCase()}.`, "success");
-        const monthVal = document.getElementById("attHistoryMonth")?.value;
-        await Promise.all([
-            loadRegularizations(),
-            loadTodayAttendance(),
-            monthVal ? loadMonthlyAttendanceHistory(monthVal) : Promise.resolve()
-        ]);
-        if (todayAttendance) {
-            document.getElementById("attTabHours").textContent = `${todayAttendance.total_hours || 0} hrs logged`;
-            document.getElementById("attTabTimer").textContent = document.getElementById("shiftTimerDisplay")?.textContent || "0 min";
-        }
-    } catch (err) {
-        if (typeof showToast === "function") showToast(err.message, "error");
-    }
+  try {
+    await apiRequest(`/attendance/leaves/${requestId}/review`, "PATCH", { status });
+    await Promise.all([loadLeavesData(), loadQuotasData()]);
+  } catch (err) {
+    alert(err.message);
+  }
 }

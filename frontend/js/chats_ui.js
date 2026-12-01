@@ -1,3 +1,37 @@
+
+// Guard against parallel chat message floods (200+ users)
+let __zenActiveChatFetchKey = null;
+let __zenLastChatFetchAt = 0;
+const __zenOrigApiRequest = typeof apiRequest === "function" ? apiRequest : null;
+if (__zenOrigApiRequest && !window.__zenChatPatched) {
+  window.__zenChatPatched = true;
+  window.apiRequest = async function(endpoint, method = "GET", body = null) {
+    if (typeof endpoint === "string" && endpoint.includes("/communications/chat/messages/") && (!method || method.toUpperCase() === "GET")) {
+      const selectedId = window.selectedChatUserId || window.activeChatUserId || window.currentChatUserId || null;
+      const m = endpoint.match(/\/communications\/chat\/messages\/(\d+)/);
+      const reqId = m ? Number(m[1]) : null;
+      if (selectedId && reqId && reqId !== Number(selectedId)) {
+        return [];
+      }
+      const now = Date.now();
+      const key = `${endpoint}:${now - (now % 1500)}`;
+      if (__zenActiveChatFetchKey === key || (now - __zenLastChatFetchAt < 800 && __zenActiveChatFetchKey === endpoint)) {
+        return [];
+      }
+      __zenActiveChatFetchKey = key;
+      __zenLastChatFetchAt = now;
+      try {
+        return await __zenOrigApiRequest(endpoint, method, body);
+      } catch (_) {
+        return [];
+      } finally {
+        setTimeout(() => { if (__zenActiveChatFetchKey === key) __zenActiveChatFetchKey = null; }, 1200);
+      }
+    }
+    return await __zenOrigApiRequest(endpoint, method, body);
+  };
+}
+
 /* chats_ui.js — Structured Notice Board, Unread Alerts,
    Live Toast Notifications, Files/Media & Audio Notes */
 
@@ -341,7 +375,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setTimeout(() => {
     pollAllChatsAndNotifications();
     clearInterval(globalChatPollTimer);
-    globalChatPollTimer = setInterval(pollAllChatsAndNotifications, 4000);
+    globalChatPollTimer = setInterval(pollAllChatsAndNotifications, 15000);
   }, 1200);
 });
 

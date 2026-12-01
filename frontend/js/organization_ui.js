@@ -309,3 +309,22 @@ function renderOrgBody() {
   `;
 }
 if (typeof registerSection === "function") { registerSection("organization", renderOrganizationSection); }
+
+// Fast-load timeout & error safety for Organization view
+window.__zenOrgFastGuard = true;
+if (typeof loadOrganizationData === "function") {
+  const __origLoadOrg = loadOrganizationData;
+  loadOrganizationData = async function() {
+    const body = document.getElementById("orgBodyContainer");
+    try {
+      await Promise.race([
+        __origLoadOrg(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Organization load timed out")), 6000))
+      ]);
+    } catch (err) {
+      if (body && body.textContent.includes("Loading organization")) {
+        body.innerHTML = `<div class="bg-white rounded-2xl border border-[#E6ECE8] p-5 text-xs text-gray-600">Could not load full org tree quickly: ${err.message}. Click Organization again to retry.</div>`;
+      }
+    }
+  };
+}

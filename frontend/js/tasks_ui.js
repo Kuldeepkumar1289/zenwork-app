@@ -331,3 +331,25 @@ async function promptBlocker(taskId) {
     alert(err.message);
   }
 }
+// Fast-load safety for Tasks view with 100+ tasks & 200+ users
+window.__zenTasksFastGuard = true;
+if (typeof renderTasksSection === "function") {
+  const __origRenderTasks = renderTasksSection;
+  renderTasksSection = async function() {
+    try {
+      await Promise.race([
+        __origRenderTasks(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Tasks load timed out")), 6000))
+      ]);
+    } catch (err) {
+      const listEl = document.getElementById("masterTasksCards");
+      if (listEl && listEl.textContent.includes("Loading tasks")) {
+        if (typeof renderMasterTasksList === "function") {
+          renderMasterTasksList();
+        } else {
+          listEl.innerHTML = `<div class="py-6 text-center text-xs text-gray-500">Tasks taking longer than expected. Refresh to retry.</div>`;
+        }
+      }
+    }
+  };
+}

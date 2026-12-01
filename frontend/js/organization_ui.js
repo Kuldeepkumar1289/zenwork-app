@@ -308,3 +308,4 @@ function renderOrgBody() {
     </section>
   `;
 }
+if (typeof registerSection === "function") { registerSection("organization", renderOrganizationSection); }

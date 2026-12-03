@@ -62,8 +62,6 @@
     }
   };
 
-  let __isApplyingTheme = false;
-
   function getPaletteForDate(now = new Date()) {
     const h = now.getHours();
     if (h >= 5 && h < 12) return PALETTES.MORNING;
@@ -111,6 +109,8 @@
       }
 
       .btn-primary:hover,
+      .nav-item.is-active:hover,
+      #punchActionBtn:not(:disabled):hover,
       button[class*="bg-[#1E6B52]"]:hover {
         background: var(--accent-hover) !important;
         background-color: var(--accent-hover) !important;
@@ -128,12 +128,6 @@
       #statHours {
         white-space: nowrap !important;
         font-size: clamp(1.2rem, 1.7vw, 1.6rem) !important;
-      }
-
-      /* Recolor any HTML/CSS sun orb elements */
-      [class*="sun"], [id*="sun"], [class*="sky-orb"], [id*="skyOrb"] {
-        background: var(--sun-core) !important;
-        box-shadow: 0 0 0 6px var(--sun-halo), 0 0 22px var(--sun-halo) !important;
       }
     `;
     document.head.appendChild(style);
@@ -155,7 +149,6 @@
   }
 
   function syncSkySunOrb(palette) {
-    // Update SVG gradients and larger sun/halo circles inside the sky arc SVG
     document.querySelectorAll("svg").forEach(svg => {
       const text = svg.textContent || "";
       if (!text.includes("12a") && !text.includes("12p")) return;
@@ -169,13 +162,10 @@
         const fill = (circle.getAttribute("fill") || "").toLowerCase();
         const stroke = (circle.getAttribute("stroke") || "").toLowerCase();
 
-        // Outer soft glow circle (r >= 12)
         if (r >= 12) {
           circle.setAttribute("fill", palette.sunHalo);
           circle.style.fill = palette.sunHalo;
-        }
-        // Main sun orb circle (r between 5 and 12, typically white-stroked)
-        else if (r >= 5 || stroke === "#fff" || stroke === "#ffffff" || stroke === "white") {
+        } else if (r >= 5 || stroke === "#fff" || stroke === "#ffffff" || stroke === "white") {
           if (!fill.startsWith("url(")) {
             circle.setAttribute("fill", palette.sunCore);
             circle.style.fill = palette.sunCore;
@@ -186,66 +176,55 @@
     });
   }
 
-  function applyZenTimeTheme(customDate) {
-    if (__isApplyingTheme) return;
-    __isApplyingTheme = true;
-    try {
-      injectThemeOverrideStyles();
-      const palette = getPaletteForDate(customDate || new Date());
-
-      document.documentElement.dataset.zenTheme = palette.key;
-      setVarsOnTarget(document.documentElement, palette);
-      if (document.body) {
-        document.body.dataset.zenTheme = palette.key;
-        setVarsOnTarget(document.body, palette);
+  function updateSkyLabel(palette) {
+    if (!document.body) return;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (/(Balanced daylight|Fresh morning light|Warm golden sunset|Calm twilight night)/.test(node.nodeValue)) {
+        node.nodeValue = node.nodeValue.replace(
+          /(Balanced daylight|Fresh morning light|Warm golden sunset|Calm twilight night)/,
+          palette.label
+        );
       }
-
-      syncSkySunOrb(palette);
-
-      document.querySelectorAll("*").forEach(el => {
-        if (el.children.length === 0 && typeof el.textContent === "string") {
-          if (/(Balanced daylight|Fresh morning light|Warm golden sunset|Calm twilight night)/.test(el.textContent)) {
-            el.textContent = el.textContent.replace(
-              /(Balanced daylight|Fresh morning light|Warm golden sunset|Calm twilight night)/,
-              palette.label
-            );
-          }
-        }
-      });
-
-      const loginBtn = document.querySelector('button[type="submit"]');
-      if (loginBtn && window.location.pathname.includes("login")) {
-        loginBtn.style.setProperty("background", palette.accent, "important");
-        loginBtn.style.setProperty("border-color", palette.accent, "important");
-        loginBtn.style.setProperty("color", palette.accentInk, "important");
-      }
-
-      return palette;
-    } finally {
-      __isApplyingTheme = false;
     }
+  }
+
+  function applyZenTimeTheme(customDate) {
+    injectThemeOverrideStyles();
+    const palette = getPaletteForDate(customDate || new Date());
+
+    document.documentElement.dataset.zenTheme = palette.key;
+    setVarsOnTarget(document.documentElement, palette);
+    if (document.body) {
+      document.body.dataset.zenTheme = palette.key;
+      setVarsOnTarget(document.body, palette);
+    }
+
+    syncSkySunOrb(palette);
+    updateSkyLabel(palette);
+
+    const loginBtn = document.querySelector('button[type="submit"]');
+    if (loginBtn && window.location.pathname.includes("login")) {
+      loginBtn.style.setProperty("background", palette.accent, "important");
+      loginBtn.style.setProperty("border-color", palette.accent, "important");
+      loginBtn.style.setProperty("color", palette.accentInk, "important");
+    }
+
+    return palette;
   }
 
   window.applyZenTimeTheme = applyZenTimeTheme;
 
-  function initThemeObserver() {
+  function bootTheme() {
     applyZenTimeTheme();
-    if (document.body) {
-      const observer = new MutationObserver(() => applyZenTimeTheme());
-      observer.observe(document.body, {
-        attributes: true,
-        subtree: true,
-        childList: true,
-        attributeFilter: ["style", "class", "data-sky", "data-theme"]
-      });
-    }
+    setTimeout(() => applyZenTimeTheme(), 800);
+    setInterval(() => applyZenTimeTheme(), 60000);
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initThemeObserver);
+    document.addEventListener("DOMContentLoaded", bootTheme);
   } else {
-    initThemeObserver();
+    bootTheme();
   }
-
-  setInterval(() => applyZenTimeTheme(), 60000);
 })();

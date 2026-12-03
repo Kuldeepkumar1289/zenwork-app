@@ -280,7 +280,6 @@ function _renderCleanMemberCard(u, managerName = null, opts = {}) {
                   class="w-7 h-7 mt-1 rounded-lg border border-[#DCE5DF] bg-white hover:bg-[#EBF3EF] text-gray-700 font-bold text-xs flex items-center justify-center shrink-0 cursor-pointer">
                   <span id="org-tree-arrow-${u.id}">▾</span>
                 </button>`
-              : `<span class="w-7 h-7 mt-1 rounded-lg bg-[#F4F7F5] text-gray-300 text-xs flex items-center justify-center shrink-0 select-none">•</span>`
           ) : ""}
 
           <div class="w-11 h-11 rounded-xl bg-[#1E6B52] text-white font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">

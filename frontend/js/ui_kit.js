@@ -344,6 +344,8 @@ function renderOrgTreeBody() {
   if (!tierBar || !treeHost) return;
 
   const flatAll = window.flattenOrgTree(__orgCachedTree);
+  const hasDirectReports = flatAll.some(m => Array.isArray(m.subordinates) && m.subordinates.length > 0);
+  document.getElementById("orgTreeControls")?.classList.toggle("hidden", !hasDirectReports);
   const counts = {};
   for (const m of flatAll) {
     counts[m.role_tier] = (counts[m.role_tier] || 0) + 1;
@@ -413,6 +415,7 @@ window.renderOrganizationSection = async function() {
           <input type="text" id="orgSearchInput" value="${esc(__orgSearchQuery)}" oninput="setOrgSearchFilter(this.value)"
             placeholder="Search name, role, or ID..."
             class="px-3 py-2 rounded-xl border border-[#DCE5DF] bg-white text-xs focus:outline-none focus:border-[#1E6B52]">
+          <span id="orgTreeControls" class="hidden inline-flex items-center gap-2">
           <button type="button" onclick="expandAllOrgBranches(true)"
             class="px-3 py-2 rounded-xl border border-[#DCE5DF] bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer">
             Expand All
@@ -421,6 +424,7 @@ window.renderOrganizationSection = async function() {
             class="px-3 py-2 rounded-xl border border-[#DCE5DF] bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer">
             Collapse
           </button>
+        </span>
         </div>
       </div>
 

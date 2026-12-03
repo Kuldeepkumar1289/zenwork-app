@@ -105,9 +105,29 @@ def punch_in_user(request: Request, data: PunchInRequest, current_user: User, db
             detail="You are already punched in for today."
         )
 
+    if existing and existing.punch_out is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You have already checked out for today. Next check-in is available tomorrow."
+        )
+
+    has_approved_wfh = db.query(LeaveRequest).filter(
+        LeaveRequest.user_id == current_user.id,
+        LeaveRequest.leave_type == LeaveType.WFH,
+        LeaveRequest.status == LeaveRequestStatus.APPROVED,
+        LeaveRequest.start_date <= today,
+        LeaveRequest.end_date >= today
+    ).first() is not None
+
     lat = getattr(data, "latitude", None)
     lng = getattr(data, "longitude", None)
-    if lat is not None and lng is not None:
+
+    if not has_approved_wfh:
+        if lat is None or lng is None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Location access is required for office check-in unless you have an approved WFH for today."
+            )
         distance = calculate_distance(COMPANY_LAT, COMPANY_LNG, lat, lng)
         if distance > MAX_RADIUS_METERS:
             raise HTTPException(
@@ -115,29 +135,20 @@ def punch_in_user(request: Request, data: PunchInRequest, current_user: User, db
                 detail=f"Geofence Error: You are {round(distance)} meters away from the office."
             )
 
-    if existing and existing.punch_out is not None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="You have already checked out for today. Next check-in is available tomorrow."
-        )
-        db.commit()
-        db.refresh(existing)
-        return existing
-
+    default_note = "Checked in (Approved WFH)" if has_approved_wfh else "Checked in (Office Geofence)"
     record = Attendance(
         user_id=current_user.id,
         date=today,
         punch_in=now,
         total_hours=0.0,
-        notes=getattr(data, "notes", None) or "Checked in via Zenwork",
+        notes=getattr(data, "notes", None) or default_note,
         status=AttendanceStatus.PRESENT
     )
     db.add(record)
     db.commit()
     db.refresh(record)
     return record
-
-
+    
 def punch_out_user(data: PunchOutRequest, current_user: User, db: Session) -> Attendance:
     now = get_utc_now()
     today = now.date()

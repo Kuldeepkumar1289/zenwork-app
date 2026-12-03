@@ -425,7 +425,7 @@ async function loadTodayAttendance() {
                 const ss = totalSecs % 60;
                 const pad2 = (n) => String(n).padStart(2, "0");
 
-                const liveStr = `${hh}h${pad2(mm)}m ${pad2(ss)}s`; const hrsDecimal = (totalSecs / 3600).toFixed(2); const pct = Math.min(100, Math.round(((totalSecs / 3600) / 8) * 100));  if (timerDisplay) { timerDisplay.style.fontVariantNumeric = "tabular-nums"; timerDisplay.textContent = liveStr; } if (statHours) { statHours.style.fontVariantNumeric = "tabular-nums"; statHours.textContent = liveStr; } if (statAttBadge) statAttBadge.textContent = "Active";  const attTabTimer = document.getElementById("attTabTimer"); const attTabHours = document.getElementById("attTabHours"); const liveRowTimer = document.getElementById("liveShiftRowTimer"); const liveRowBar = document.getElementById("liveShiftRowBar");  if (attTabTimer) { attTabTimer.style.fontVariantNumeric = "tabular-nums"; attTabTimer.textContent = liveStr; } if (attTabHours) attTabHours.textContent = `${hrsDecimal} hrs logged`;
+                const liveStr = `${hh}h ${pad2(mm)}m ${pad2(ss)}s`; const hrsDecimal = (totalSecs / 3600).toFixed(2); const pct = Math.min(100, Math.round(((totalSecs / 3600) / 8) * 100));  if (timerDisplay) { timerDisplay.style.fontVariantNumeric = "tabular-nums"; timerDisplay.textContent = liveStr; } if (statHours) { statHours.style.fontVariantNumeric = "tabular-nums"; statHours.textContent = liveStr; } if (statAttBadge) statAttBadge.textContent = "Active";  const attTabTimer = document.getElementById("attTabTimer"); const attTabHours = document.getElementById("attTabHours"); const liveRowTimer = document.getElementById("liveShiftRowTimer"); const liveRowBar = document.getElementById("liveShiftRowBar");  if (attTabTimer) { attTabTimer.style.fontVariantNumeric = "tabular-nums"; attTabTimer.textContent = liveStr; } if (attTabHours) attTabHours.textContent = `${hrsDecimal} hrs logged`;
                 if (liveRowTimer) liveRowTimer.textContent = liveStr;
                 if (liveRowBar) liveRowBar.style.width = `${pct}%`;
 
@@ -849,15 +849,6 @@ function formatDuration(totalHours) {
     const mm = totalMins % 60;
     return mm === 0 ? `${hh}h` : `${hh}h ${mm}m`;
 }
-
-document.addEventListener("keydown", (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-    e.preventDefault();
-    const searchInput = document.querySelector("input[placeholder*='Search']");
-    if (searchInput) searchInput.focus();
-  }
-});
-
 
 // __zenCleanPunchState: sync punch button cleanly without DOM mutation loops
 function zenApplyPunchState(att) {

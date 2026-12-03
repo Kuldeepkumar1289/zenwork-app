@@ -274,13 +274,12 @@ function _renderCleanMemberCard(u, managerName = null, opts = {}) {
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <!-- Left: Tree Expand Toggle + Avatar + Details -->
         <div class="flex items-start gap-3 min-w-0">
-          ${showTreeToggle ? (
-            hasChildren
-              ? `<button type="button" onclick="toggleOrgTreeBranch(${u.id})" title="Show / Hide direct reports"
-                  class="w-7 h-7 mt-1 rounded-lg border border-[#DCE5DF] bg-white hover:bg-[#EBF3EF] text-gray-700 font-bold text-xs flex items-center justify-center shrink-0 cursor-pointer">
-                  <span id="org-tree-arrow-${u.id}">▾</span>
-                </button>`
-          ) : ""}
+          ${(showTreeToggle && hasChildren) ? `
+            <button type="button" onclick="toggleOrgTreeBranch(${u.id})" title="Show / Hide direct reports"
+              class="w-7 h-7 mt-1 rounded-lg border border-[#DCE5DF] bg-white hover:bg-[#EBF3EF] text-gray-700 font-bold text-xs flex items-center justify-center shrink-0 cursor-pointer">
+              <span id="org-tree-arrow-${u.id}">▾</span>
+            </button>
+          ` : ""}
 
           <div class="w-11 h-11 rounded-xl bg-[#1E6B52] text-white font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
             ${avatarSrc

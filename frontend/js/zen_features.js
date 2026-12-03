@@ -1,4 +1,4 @@
-/* frontend/js/zen_features.js — Unified UI for Zenwork Power Suite */
+/* frontend/js/zen_features.js — Unified UI for Team & Productivity Tools */
 (() => {
   function getBaseUrl() {
     if (typeof API_BASE_URL !== "undefined" && API_BASE_URL) {
@@ -29,6 +29,26 @@
     );
   }
 
+  function formatPresence(presence) {
+    const map = {
+      CHECKED_IN: "Checked In",
+      WFH: "Work From Home",
+      ON_LEAVE: "On Leave",
+      OFFLINE: "Offline",
+    };
+    return map[String(presence || "").toUpperCase()] || "Offline";
+  }
+
+  function formatAvailability(availability) {
+    const map = {
+      AVAILABLE: "Free to Help",
+      BALANCED: "Steady Load",
+      OVERLOADED: "Heavy Load",
+      ON_LEAVE: "Away Today",
+    };
+    return map[String(availability || "").toUpperCase()] || "Steady Load";
+  }
+
   async function zenFetch(path, opts = {}) {
     if (typeof apiRequest === "function") {
       const method = (opts.method || "GET").toUpperCase();
@@ -55,7 +75,7 @@
     const fab = document.createElement("button");
     fab.id = "zenSuiteFab";
     fab.type = "button";
-    fab.textContent = "Zen Power Suite";
+    fab.textContent = "Team & Focus Tools";
     Object.assign(fab.style, {
       position: "fixed",
       right: "22px",
@@ -103,13 +123,13 @@
       <div style="background:#FFFFFF;width:100%;max-width:880px;max-height:88vh;overflow:auto;border-radius:20px;padding:24px;box-shadow:0 24px 60px rgba(15,23,42,0.25);font-family:inherit;color:#0F172A;">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #E2E8F0;padding-bottom:12px;margin-bottom:16px;">
           <div>
-            <h2 style="margin:0;font-size:19px;">Zenwork Power Suite</h2>
-            <p style="margin:3px 0 0;font-size:12px;color:#475569;">Deep Focus Mode | Live Workload Shield | Morning & EOD Pulse | Client Magic Links | Peer Kudos</p>
+            <h2 style="margin:0;font-size:19px;">Team & Productivity Tools</h2>
+            <p style="margin:3px 0 0;font-size:12px;color:#475569;">Focus timer, daily work summary, team workload, client progress links, and teammate appreciation</p>
           </div>
           <button id="zenCloseBtn" style="border:1px solid #CBD5E1;background:#F8FAFC;border-radius:10px;padding:6px 14px;cursor:pointer;font-weight:600;font-size:12px;">Close</button>
         </div>
         <div id="zenSuiteBody" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:14px;">
-          <div style="padding:14px;border:1px solid #E2E8F0;border-radius:14px;background:#F8FAFC;font-size:13px;">Loading live workspace intelligence...</div>
+          <div style="padding:14px;border:1px solid #E2E8F0;border-radius:14px;background:#F8FAFC;font-size:13px;">Loading today's workspace update...</div>
         </div>
       </div>
     `;
@@ -125,7 +145,12 @@
       ]);
 
       const memberOptions = capacity
-        .map((m) => `<option value="${m.user_id}">${m.full_name} (${m.workload_pct}% load | ${m.presence})</option>`)
+        .map(
+          (m) =>
+            `<option value="${m.user_id}">${m.full_name} (${m.workload_pct}% load • ${formatPresence(
+              m.presence
+            )})</option>`
+        )
         .join("");
 
       const capacityRows = capacity
@@ -136,14 +161,18 @@
               : m.availability === "ON_LEAVE"
               ? "#92400E"
               : "#065F46";
-          const focusTag = m.in_focus ? ` | Focus: ${m.focus_label}` : "";
+          const focusTag = m.in_focus ? ` • Focusing: ${m.focus_label}` : "";
           return `
             <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #E2E8F0;font-size:12px;">
               <div>
                 <strong>${m.full_name}</strong>
-                <div style="color:#64748B;">${m.presence}${focusTag}</div>
+                <div style="color:#64748B;">${formatPresence(m.presence)} • ${formatAvailability(
+            m.availability
+          )}${focusTag}</div>
               </div>
-              <span style="font-weight:700;color:${badgeColor};">${m.workload_pct}% (${m.active_tasks} tasks)</span>
+              <span style="font-weight:700;color:${badgeColor};">${m.workload_pct}% load (${
+            m.active_tasks
+          } tasks)</span>
             </div>
           `;
         })
@@ -154,7 +183,7 @@
         .map(
           (l, idx) => `
           <div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 0;border-bottom:1px solid #E2E8F0;">
-            <span>#${idx + 1} <strong>${l.full_name}</strong> (${l.on_time_streak} on-time streak)</span>
+            <span>#${idx + 1} <strong>${l.full_name}</strong> (${l.on_time_streak} tasks on time)</span>
             <span style="font-weight:700;">${l.zen_points} pts</span>
           </div>
         `
@@ -170,7 +199,7 @@
             <div style="font-size:11px;padding:7px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;margin-top:6px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
                 <strong>${lk.title} (${lk.task_count} tasks)</strong>
-                <a href="${shareUrl}" target="_blank" rel="noopener" style="color:#059669;font-weight:600;text-decoration:none;">Open Portal</a>
+                <a href="${shareUrl}" target="_blank" rel="noopener" style="color:#059669;font-weight:600;text-decoration:none;">Preview Client View</a>
               </div>
               <code style="word-break:break-all;color:#0284C7;">${shareUrl}</code>
             </div>
@@ -178,55 +207,61 @@
         })
         .join("");
 
+      const summaryHeadline = `Team today: ${pulse.checked_in_now}/${pulse.team_total} checked in • ${
+        pulse.wfh_today
+      } WFH • ${pulse.completed_last_24h} tasks done (24h) • ${
+        (pulse.due_within_24h || []).length
+      } due soon`;
+
       document.getElementById("zenSuiteBody").innerHTML = `
         <div style="padding:14px;border:1px solid #E2E8F0;border-radius:14px;background:#F8FAFC;">
-          <h3 style="margin:0 0 8px;font-size:14px;">1. Zen Deep Focus Mode</h3>
-          <input id="zenFocusLabel" placeholder="Focus session label (e.g. API Security Sprint)" style="width:100%;padding:7px;border:1px solid #CBD5E1;border-radius:8px;margin-bottom:8px;font-size:12px;"/>
+          <h3 style="margin:0 0 8px;font-size:14px;">1. Focus Timer (Do Not Disturb)</h3>
+          <input id="zenFocusLabel" placeholder="What are you working on? (e.g. Client report)" style="width:100%;box-sizing:border-box;padding:7px;border:1px solid #CBD5E1;border-radius:8px;margin-bottom:8px;font-size:12px;"/>
           <div style="display:flex;gap:6px;">
-            <button id="zenStartFocus" style="flex:1;padding:7px;border:none;border-radius:8px;background:#059669;color:#FFFFFF;font-weight:600;cursor:pointer;font-size:12px;">Start 45m Focus</button>
+            <button id="zenStartFocus" style="flex:1;padding:7px;border:none;border-radius:8px;background:#059669;color:#FFFFFF;font-weight:600;cursor:pointer;font-size:12px;">Start 45-Min Focus</button>
             <button id="zenStopFocus" style="padding:7px 12px;border:1px solid #CBD5E1;border-radius:8px;background:#FFFFFF;cursor:pointer;font-size:12px;font-weight:600;">Stop</button>
           </div>
         </div>
 
         <div style="padding:14px;border:1px solid #E2E8F0;border-radius:14px;background:#F8FAFC;">
-          <h3 style="margin:0 0 8px;font-size:14px;">2. Morning & Auto-EOD Pulse</h3>
-          <p style="margin:0 0 6px;font-size:12px;color:#0369A1;font-weight:600;">${pulse.headline}</p>
-          <textarea readonly rows="3" style="width:100%;padding:7px;border:1px solid #CBD5E1;border-radius:8px;font-size:11px;background:#FFFFFF;">${eod.auto_checkout_note}</textarea>
+          <h3 style="margin:0 0 8px;font-size:14px;">2. Daily Work Summary</h3>
+          <p style="margin:0 0 6px;font-size:12px;color:#0369A1;font-weight:600;">${summaryHeadline}</p>
+          <textarea readonly rows="3" style="width:100%;box-sizing:border-box;padding:7px;border:1px solid #CBD5E1;border-radius:8px;font-size:11px;background:#FFFFFF;">${eod.auto_checkout_note}</textarea>
         </div>
 
         <div style="padding:14px;border:1px solid #E2E8F0;border-radius:14px;background:#F8FAFC;">
-          <h3 style="margin:0 0 8px;font-size:14px;">3. Live Workload & Burnout Shield</h3>
-          ${capacityRows || "<p style='font-size:12px;'>No members found.</p>"}
+          <h3 style="margin:0 0 8px;font-size:14px;">3. Team Workload & Availability</h3>
+          ${capacityRows || "<p style='font-size:12px;'>No team members found.</p>"}
         </div>
 
         <div style="padding:14px;border:1px solid #E2E8F0;border-radius:14px;background:#F8FAFC;">
-          <h3 style="margin:0 0 8px;font-size:14px;">4. Client Magic Progress Link</h3>
-          <input id="zenMagicTitle" placeholder="Milestone title (e.g. Sprint 4 Client View)" style="width:100%;padding:7px;border:1px solid #CBD5E1;border-radius:8px;margin-bottom:6px;font-size:12px;"/>
-          <button id="zenCreateMagic" style="width:100%;padding:7px;border:none;border-radius:8px;background:#2563EB;color:#FFFFFF;font-weight:600;cursor:pointer;font-size:12px;">Generate Zero-Login Link</button>
+          <h3 style="margin:0 0 8px;font-size:14px;">4. Share Progress Link With Client</h3>
+          <input id="zenMagicTitle" placeholder="Project or milestone name (e.g. Website Launch)" style="width:100%;box-sizing:border-box;padding:7px;border:1px solid #CBD5E1;border-radius:8px;margin-bottom:6px;font-size:12px;"/>
+          <button id="zenCreateMagic" style="width:100%;padding:7px;border:none;border-radius:8px;background:#2563EB;color:#FFFFFF;font-weight:600;cursor:pointer;font-size:12px;">Create Shareable Link (No Login Needed)</button>
           ${linkRows}
         </div>
 
         <div style="padding:14px;border:1px solid #E2E8F0;border-radius:14px;background:#F8FAFC;grid-column:1/-1;">
-          <h3 style="margin:0 0 8px;font-size:14px;">5. Peer Kudos & On-Time Streak Leaderboard</h3>
+          <h3 style="margin:0 0 8px;font-size:14px;">5. Appreciate a Teammate & Leaderboard</h3>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">
             <div>${topLeaders}</div>
             <div>
-              <select id="zenKudosUser" style="width:100%;padding:6px;border:1px solid #CBD5E1;border-radius:8px;margin-bottom:6px;font-size:12px;">${memberOptions}</select>
-              <select id="zenKudosBadge" style="width:100%;padding:6px;border:1px solid #CBD5E1;border-radius:8px;margin-bottom:6px;font-size:12px;">
-                <option value="BLOCKER_BUSTER">Badge: Blocker Buster</option>
-                <option value="CLEAN_DELIVERY">Badge: Clean Delivery</option>
-                <option value="FAST_REVIEWER">Badge: Fast Reviewer</option>
-                <option value="TEAM_ANCHOR">Badge: Team Anchor</option>
+              <select id="zenKudosUser" style="width:100%;box-sizing:border-box;padding:6px;border:1px solid #CBD5E1;border-radius:8px;margin-bottom:6px;font-size:12px;">${memberOptions}</select>
+              <select id="zenKudosBadge" style="width:100%;box-sizing:border-box;padding:6px;border:1px solid #CBD5E1;border-radius:8px;margin-bottom:6px;font-size:12px;">
+                <option value="BLOCKER_BUSTER">Reason: Helped Unblock Work</option>
+                <option value="CLEAN_DELIVERY">Reason: On-Time Delivery</option>
+                <option value="FAST_REVIEWER">Reason: Fast Reviewer</option>
+                <option value="TEAM_ANCHOR">Reason: Team Pillar</option>
               </select>
-              <input id="zenKudosMsg" placeholder="Recognition note..." style="width:100%;padding:6px;border:1px solid #CBD5E1;border-radius:8px;margin-bottom:6px;font-size:12px;"/>
-              <button id="zenSendKudos" style="width:100%;padding:7px;border:none;border-radius:8px;background:#7C3AED;color:#FFFFFF;font-weight:600;cursor:pointer;font-size:12px;">Send Kudos (+10 pts)</button>
+              <input id="zenKudosMsg" placeholder="Write a short thank-you note..." style="width:100%;box-sizing:border-box;padding:6px;border:1px solid #CBD5E1;border-radius:8px;margin-bottom:6px;font-size:12px;"/>
+              <button id="zenSendKudos" style="width:100%;padding:7px;border:none;border-radius:8px;background:#7C3AED;color:#FFFFFF;font-weight:600;cursor:pointer;font-size:12px;">Send Appreciation (+10 pts)</button>
             </div>
           </div>
         </div>
       `;
 
       document.getElementById("zenStartFocus").onclick = async () => {
-        const label = document.getElementById("zenFocusLabel").value || "Deep Work Sprint";
+        const label = document.getElementById("zenFocusLabel").value || "Focused Work";
         await zenFetch("/zen/focus/start", {
           method: "POST",
           body: JSON.stringify({ minutes: 45, label }),
@@ -238,7 +273,7 @@
         openZenSuiteModal();
       };
       document.getElementById("zenCreateMagic").onclick = async () => {
-        const title = document.getElementById("zenMagicTitle").value || "Client Live Progress";
+        const title = document.getElementById("zenMagicTitle").value || "Client Progress Update";
         await zenFetch("/zen/magic-links", {
           method: "POST",
           body: JSON.stringify({ title, expires_in_days: 7 }),

@@ -471,3 +471,171 @@ body.is-night #section-dynamic .bg-white .text-gray-400 {
   margin-top: 0 !important;
   margin-left: auto !important;
 }
+
+/* __zenResponsivePolish */
+/* Laptop: keep greeting wide on the left and Date above Time on the far right */
+.hero {
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: space-between !important;
+  gap: 24px !important;
+}
+
+.hero > div:first-child {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+#heroGreeting {
+  white-space: nowrap;
+}
+
+#heroDateTimeGroup {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  justify-content: flex-end !important;
+  text-align: right !important;
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+  gap: 2px !important;
+}
+
+#heroDate, #heroTime {
+  width: auto !important;
+  white-space: nowrap !important;
+  text-align: right !important;
+  margin: 0 !important;
+}
+
+/* Mobile: airy spacing, compact horizontal check-in card, and zero overlapping buttons */
+@media (max-width: 860px) {
+  #heroGreeting {
+    white-space: normal !important;
+    font-size: 28px !important;
+    line-height: 1.12 !important;
+  }
+
+  .hero {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+  }
+
+  #heroDateTimeGroup {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    margin-left: 0 !important;
+    gap: 10px !important;
+  }
+
+  #heroDate, #heroTime {
+    text-align: left !important;
+    font-size: 12.5px !important;
+  }
+
+  #heroTime::before {
+    content: "|";
+    margin-right: 10px;
+    opacity: 0.45;
+  }
+
+  /* Compact single-row mobile check-in bar instead of tall stacked box */
+  .mobile-checkin-card {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    padding: 12px 14px !important;
+    margin-top: 8px !important;
+    border-radius: 16px !important;
+  }
+
+  .mobile-checkin-card > div {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+    gap: 2px !important;
+  }
+
+  .mobile-checkin-card button {
+    width: auto !important;
+    min-width: 108px !important;
+    padding: 8px 14px !important;
+    font-size: 12.5px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* De-crowd KPI cards & sky status bar on narrow screens */
+  .glass, .card, .stat, .kpi {
+    border-radius: 16px !important;
+  }
+
+  .stats {
+    gap: 10px !important;
+  }
+
+  .stat {
+    padding: 12px !important;
+    gap: 6px !important;
+  }
+
+  .stat b, #statHours {
+    font-size: 20px !important;
+  }
+
+  .stat .link, .stat button, .stat a {
+    padding: 3px 9px !important;
+    font-size: 11px !important;
+  }
+
+  .scrub {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    font-size: 11.5px !important;
+  }
+
+  #timeOutput {
+    font-size: 11px !important;
+    padding: 4px 10px !important;
+    border-radius: 12px !important;
+  }
+
+  /* Keep Live Team Status rows cleanly aligned on mobile */
+  .live-member-card {
+    padding: 10px 12px !important;
+    border-radius: 14px !important;
+  }
+
+  .live-member-card > div {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+  }
+
+  .live-member-card small {
+    display: block !important;
+    font-size: 11px !important;
+  }
+
+  /* Compact floating Team & Focus Tools button + bottom scroll clearance */
+  .content {
+    padding-bottom: 92px !important;
+  }
+
+  button[onclick*="Focus"],
+  .focus-fab,
+  #focusToolsFab,
+  #zenPowerLauncher {
+    padding: 7px 12px !important;
+    font-size: 11px !important;
+    bottom: 12px !important;
+    right: 12px !important;
+  }
+}

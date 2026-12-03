@@ -325,7 +325,7 @@ function _renderCleanMemberCard(u, managerName = null, opts = {}) {
         </div>
 
         <!-- Right: One-Click Contact Buttons (Email, WhatsApp, LinkedIn) -->
-        <div class="flex items-center lg:justify-end shrink-0 ${showTreeToggle ? "pl-10 lg:pl-0" : "pl-14 lg:pl-0"}">
+        <div class="flex items-center lg:justify-end shrink-0 ${(showTreeToggle && hasChildren) ? "pl-10 lg:pl-0" : "pl-14 lg:pl-0"}">
           ${_orgContactButtons(u)}
         </div>
       </div>

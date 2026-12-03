@@ -68,26 +68,26 @@ async function renderOrganizationSection() {
   container.innerHTML = `
     <div class="space-y-5">
       <!-- Page Header -->
-      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
         <div>
           <p class="text-[10px] font-semibold uppercase tracking-wider text-[#1E6B52]">TEAM DIRECTORY &amp; HIERARCHY</p>
-          <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 leading-tight mt-0.5">${_orgEsc(companyName)} Organization</h1>
-          <p class="text-xs text-gray-500 mt-1">Reporting tree, 6-tier role structure, live status, and one-click team contacts.</p>
+          <h1 class="text-2xl font-bold text-gray-900 leading-tight mt-0.5">${_orgEsc(companyName)} Organization</h1>
+          <p class="text-xs text-gray-500 mt-0.5">Reporting tree, 6-tier role structure, live status, and one-click team contacts.</p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
           <div class="seg">
             <button type="button" id="orgTabTree" class="${orgViewMode === "tree" ? "on" : ""}" onclick="switchOrgView('tree')">Reporting Tree</button>
             <button type="button" id="orgTabRoles" class="${orgViewMode === "roles" ? "on" : ""}" onclick="switchOrgView('roles')">Role Structure</button>
           </div>
-          <input type="search" id="orgSearch" value="${_orgEsc(orgSearchQuery)}" placeholder="Find by name, role, or ID..."
+          <input type="search" id="orgSearch" value="${_orgEsc(orgSearchQuery)}" placeholder="Search name, role, ID..."
             oninput="filterOrgMembers(this.value)"
-            class="search-box text-xs">
+            class="w-44 sm:w-52 px-3 py-1.5 rounded-xl border border-[#DCE5DF] bg-white text-xs text-gray-800 focus:outline-none focus:border-[#1E6B52]">
         </div>
       </div>
 
-      <!-- KPI Summary Grid -->
-      <div id="orgKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+      <!-- Compact KPI Summary Strip -->
+      <div id="orgKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3"></div>
 
       <!-- Main Org / Role Content -->
       <div id="orgBodyContainer" class="space-y-4">
@@ -181,28 +181,48 @@ function renderOrgKpis() {
   ).length;
 
   grid.innerHTML = `
-    <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
-      <span class="text-xs text-gray-500">Total Members</span>
-      <p class="text-2xl font-extrabold text-gray-900 mt-1.5">${total}</p>
-      <p class="text-[11px] text-gray-500 mt-1 leading-snug">${roleBreakdownText}</p>
+    <div class="bg-white px-3.5 py-2.5 rounded-xl border border-[#E6ECE8] flex items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-8 h-8 rounded-lg bg-[#EBF3EF] text-[#1E6B52] flex items-center justify-center text-xs font-bold shrink-0">👥</span>
+        <div class="min-w-0">
+          <p class="text-xs font-semibold text-gray-800 truncate">Total Members</p>
+          <p class="text-[10px] text-gray-400 truncate">${roleBreakdownText}</p>
+        </div>
+      </div>
+      <span class="text-xl font-extrabold text-gray-900 tabular-nums shrink-0">${total}</span>
     </div>
 
-    <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
-      <span class="text-xs text-gray-500">Checked In Now</span>
-      <p class="text-2xl font-extrabold text-[#1E6B52] mt-1.5">${checkedInCount}</p>
-      <p class="text-[11px] text-gray-500 mt-1">Active in workspace</p>
+    <div class="bg-white px-3.5 py-2.5 rounded-xl border border-[#E6ECE8] flex items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-8 h-8 rounded-lg bg-[#DCFCE7] text-[#166534] flex items-center justify-center text-xs font-bold shrink-0">●</span>
+        <div class="min-w-0">
+          <p class="text-xs font-semibold text-gray-800 truncate">Checked In</p>
+          <p class="text-[10px] text-gray-400 truncate">Active now</p>
+        </div>
+      </div>
+      <span class="text-xl font-extrabold text-[#1E6B52] tabular-nums shrink-0">${checkedInCount}</span>
     </div>
 
-    <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
-      <span class="text-xs text-gray-500">WFH / On Leave</span>
-      <p class="text-2xl font-extrabold text-gray-900 mt-1.5">${wfhLeaveCount}</p>
-      <p class="text-[11px] text-gray-500 mt-1">Remote or approved off</p>
+    <div class="bg-white px-3.5 py-2.5 rounded-xl border border-[#E6ECE8] flex items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-8 h-8 rounded-lg bg-[#F3E8FF] text-[#6B21A8] flex items-center justify-center text-xs font-bold shrink-0">🏠</span>
+        <div class="min-w-0">
+          <p class="text-xs font-semibold text-gray-800 truncate">WFH / Leave</p>
+          <p class="text-[10px] text-gray-400 truncate">Remote or off</p>
+        </div>
+      </div>
+      <span class="text-xl font-extrabold text-gray-900 tabular-nums shrink-0">${wfhLeaveCount}</span>
     </div>
 
-    <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
-      <span class="text-xs text-gray-500">Leadership &amp; Leads</span>
-      <p class="text-2xl font-extrabold text-gray-900 mt-1.5">${leadsCount}</p>
-      <p class="text-[11px] text-gray-500 mt-1">Admins, HR, Managers &amp; TLs</p>
+    <div class="bg-white px-3.5 py-2.5 rounded-xl border border-[#E6ECE8] flex items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-8 h-8 rounded-lg bg-[#FEF3C7] text-[#92400E] flex items-center justify-center text-xs font-bold shrink-0">★</span>
+        <div class="min-w-0">
+          <p class="text-xs font-semibold text-gray-800 truncate">Leads</p>
+          <p class="text-[10px] text-gray-400 truncate">Admins, HR &amp; Mgrs</p>
+        </div>
+      </div>
+      <span class="text-xl font-extrabold text-gray-900 tabular-nums shrink-0">${leadsCount}</span>
     </div>
   `;
 }

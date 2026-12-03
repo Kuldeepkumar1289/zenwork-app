@@ -11,7 +11,9 @@
       accentSoft: "#E6F4EA",
       accentInk: "#FFFFFF",
       headerText: "#0F172A",
-      headerSub: "#475569"
+      headerSub: "#475569",
+      sunCore: "#F59E0B",
+      sunHalo: "rgba(245, 158, 11, 0.34)"
     },
     DAYLIGHT: {
       key: "DAYLIGHT",
@@ -24,7 +26,9 @@
       accentSoft: "#E0F2FE",
       accentInk: "#FFFFFF",
       headerText: "#0F172A",
-      headerSub: "#475569"
+      headerSub: "#475569",
+      sunCore: "#F59E0B",
+      sunHalo: "rgba(245, 158, 11, 0.30)"
     },
     EVENING: {
       key: "EVENING",
@@ -37,7 +41,9 @@
       accentSoft: "#FFEDD5",
       accentInk: "#FFFFFF",
       headerText: "#1C1917",
-      headerSub: "#57534E"
+      headerSub: "#57534E",
+      sunCore: "#EA580C",
+      sunHalo: "rgba(234, 88, 12, 0.42)"
     },
     NIGHT: {
       key: "NIGHT",
@@ -50,7 +56,9 @@
       accentSoft: "#DBEAFE",
       accentInk: "#FFFFFF",
       headerText: "#F8FAFC",
-      headerSub: "#CBD5E1"
+      headerSub: "#CBD5E1",
+      sunCore: "#E2E8F0",
+      sunHalo: "rgba(147, 197, 253, 0.42)"
     }
   };
 
@@ -75,14 +83,12 @@
         transition: background 0.5s ease;
       }
 
-      /* Clear hardcoded blue sky pseudo-layers or wrapper gradients */
       body::before, body::after,
       .app-shell, .sky-backdrop, .sky-layer, .sky-gradient {
         background: transparent !important;
         background-image: none !important;
       }
 
-      /* Header & Sky Text Contrast */
       #heroGreeting, #greetingText, #heroDate, #headerDate, #breadcrumbTitle, #topUserName {
         color: var(--header-text) !important;
       }
@@ -90,7 +96,6 @@
         color: var(--header-sub) !important;
       }
 
-      /* Override linear-gradient & solid accent buttons across Dashboard and Login */
       .btn-primary,
       .nav-item.is-active,
       .seg button.on,
@@ -106,8 +111,6 @@
       }
 
       .btn-primary:hover,
-      .nav-item.is-active:hover,
-      #punchActionBtn:not(:disabled):hover,
       button[class*="bg-[#1E6B52]"]:hover {
         background: var(--accent-hover) !important;
         background-color: var(--accent-hover) !important;
@@ -122,10 +125,15 @@
         color: var(--accent) !important;
       }
 
-      /* Keep dashboard attendance timer on a single line */
       #statHours {
         white-space: nowrap !important;
         font-size: clamp(1.2rem, 1.7vw, 1.6rem) !important;
+      }
+
+      /* Recolor any HTML/CSS sun orb elements */
+      [class*="sun"], [id*="sun"], [class*="sky-orb"], [id*="skyOrb"] {
+        background: var(--sun-core) !important;
+        box-shadow: 0 0 0 6px var(--sun-halo), 0 0 22px var(--sun-halo) !important;
       }
     `;
     document.head.appendChild(style);
@@ -142,6 +150,40 @@
     target.style.setProperty("--accent-ink", palette.accentInk, "important");
     target.style.setProperty("--header-text", palette.headerText, "important");
     target.style.setProperty("--header-sub", palette.headerSub, "important");
+    target.style.setProperty("--sun-core", palette.sunCore, "important");
+    target.style.setProperty("--sun-halo", palette.sunHalo, "important");
+  }
+
+  function syncSkySunOrb(palette) {
+    // Update SVG gradients and larger sun/halo circles inside the sky arc SVG
+    document.querySelectorAll("svg").forEach(svg => {
+      const text = svg.textContent || "";
+      if (!text.includes("12a") && !text.includes("12p")) return;
+
+      svg.querySelectorAll("radialGradient stop").forEach((stop, idx) => {
+        stop.setAttribute("stop-color", idx === 0 ? palette.sunCore : palette.sunHalo);
+      });
+
+      svg.querySelectorAll("circle").forEach(circle => {
+        const r = parseFloat(circle.getAttribute("r") || "0");
+        const fill = (circle.getAttribute("fill") || "").toLowerCase();
+        const stroke = (circle.getAttribute("stroke") || "").toLowerCase();
+
+        // Outer soft glow circle (r >= 12)
+        if (r >= 12) {
+          circle.setAttribute("fill", palette.sunHalo);
+          circle.style.fill = palette.sunHalo;
+        }
+        // Main sun orb circle (r between 5 and 12, typically white-stroked)
+        else if (r >= 5 || stroke === "#fff" || stroke === "#ffffff" || stroke === "white") {
+          if (!fill.startsWith("url(")) {
+            circle.setAttribute("fill", palette.sunCore);
+            circle.style.fill = palette.sunCore;
+          }
+          circle.style.filter = `drop-shadow(0 0 8px ${palette.sunHalo})`;
+        }
+      });
+    });
   }
 
   function applyZenTimeTheme(customDate) {
@@ -157,6 +199,8 @@
         document.body.dataset.zenTheme = palette.key;
         setVarsOnTarget(document.body, palette);
       }
+
+      syncSkySunOrb(palette);
 
       document.querySelectorAll("*").forEach(el => {
         if (el.children.length === 0 && typeof el.textContent === "string") {
@@ -190,6 +234,8 @@
       const observer = new MutationObserver(() => applyZenTimeTheme());
       observer.observe(document.body, {
         attributes: true,
+        subtree: true,
+        childList: true,
         attributeFilter: ["style", "class", "data-sky", "data-theme"]
       });
     }

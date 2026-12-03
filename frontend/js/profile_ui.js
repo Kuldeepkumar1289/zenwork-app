@@ -70,28 +70,27 @@ async function renderProfileSection() {
             const mCode = member.employee_code || `#${member.id}`;
 
             return `
-                <div class="p-2.5 rounded-xl bg-[#F9FBFA] border border-[#E6ECE8] flex items-center justify-between gap-2">
-                    <div class="min-w-0">
-                        <p class="text-xs font-semibold text-gray-900 truncate">
-                            ${esc(member.full_name)} <span class="font-mono text-[10px] text-gray-400">(${esc(mCode)})</span>
-                        </p>
-                        <p class="text-[11px] text-gray-500 truncate">${esc(member.designation || member.role_tier)}</p>
+                <div class="p-3 rounded-xl bg-[#F9FBFA] border border-[#E6ECE8] space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-semibold text-gray-900 truncate">${esc(member.full_name)}</p>
+                        <span class="font-mono text-[10px] text-gray-400 shrink-0">${esc(mCode)}</span>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    <p class="text-[11px] text-gray-500 truncate">${esc(member.designation || member.role_tier)}</p>
+                    <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
                         <a href="${mEmailHref}" title="Email ${esc(member.email)}"
                             class="px-2.5 py-1 rounded-lg bg-white border border-gray-200 hover:border-[#1E6B52] text-gray-700 hover:text-[#1E6B52] text-[11px] font-semibold transition">
-                            Email
+                            ✉ Email
                         </a>
                         ${mWaHref ? `
-                            <a href="${mWaHref}" target="_blank" rel="noopener noreferrer" title="Chat on WhatsApp (${esc(member.whatsapp_number)})"
+                            <a href="${mWaHref}" target="_blank" rel="noopener noreferrer" title="WhatsApp ${esc(member.whatsapp_number)}"
                                 class="px-2.5 py-1 rounded-lg bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#166534] text-[11px] font-semibold transition">
-                                WhatsApp
+                                💬 WhatsApp
                             </a>
                         ` : ""}
                         ${mLiHref ? `
                             <a href="${esc(mLiHref)}" target="_blank" rel="noopener noreferrer" title="Open LinkedIn Profile"
                                 class="px-2.5 py-1 rounded-lg bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] text-[11px] font-semibold transition">
-                                LinkedIn
+                                in LinkedIn
                             </a>
                         ` : ""}
                     </div>
@@ -104,92 +103,97 @@ async function renderProfileSection() {
         <div class="flex items-center justify-between flex-wrap gap-3">
             <div>
                 <p class="text-[10px] font-semibold uppercase tracking-wider text-[#1E6B52]">ACCOUNT &amp; PREFERENCES</p>
-                <h1 class="text-2xl font-semibold text-gray-900 mt-0.5">Your space in the workspace.</h1>
-                <p class="text-xs text-gray-500 mt-0.5">Manage your profile picture, clickable team contacts, and workspace security.</p>
+                <h1 class="text-2xl font-semibold text-gray-900 mt-0.5">My Profile</h1>
+                <p class="text-xs text-gray-500 mt-0.5">Manage your photo, contact links, and workspace preferences.</p>
             </div>
         </div>
 
         <div class="grid grid-cols-12 gap-4 sm:gap-5 items-start mt-4">
-            <!-- LEFT: Profile Picture + Personal Details -->
+            <!-- LEFT: Profile Card & Form -->
             <div class="col-span-12 lg:col-span-8 bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-6 space-y-5">
-                <div class="flex items-start justify-between flex-wrap gap-4 pb-5 border-b border-[#F0F4F2]">
-                    <div class="flex items-start gap-3.5 sm:gap-4 min-w-0">
-                        <div id="profileAvatarPreview" class="w-16 h-16 rounded-2xl bg-[#1E6B52] text-white flex items-center justify-center text-lg font-bold shrink-0 overflow-hidden border border-[#E6ECE8]">
-                            ${avatarSrc
-                                ? `<img src="${avatarSrc}" alt="" onerror="this.parentElement.textContent='${userInitials}'" class="w-full h-full object-cover">`
-                                : userInitials}
+
+                <!-- Clean Top Identity + Quick Contact Bar -->
+                <div class="pb-5 border-b border-[#F0F4F2] space-y-4">
+                    <div class="flex items-center justify-between flex-wrap gap-3">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div id="profileAvatarPreview" class="w-16 h-16 rounded-2xl bg-[#1E6B52] text-white flex items-center justify-center text-lg font-bold shrink-0 overflow-hidden border border-[#E6ECE8]">
+                                ${avatarSrc
+                                    ? `<img src="${avatarSrc}" alt="" onerror="this.parentElement.textContent='${userInitials}'" class="w-full h-full object-cover">`
+                                    : userInitials}
+                            </div>
+                            <div class="min-w-0">
+                                <h2 class="text-base font-semibold text-gray-900 truncate">${esc(currentUser.full_name)}</h2>
+                                <p class="text-xs text-gray-500 truncate">${esc(currentUser.designation)}</p>
+                                <div class="flex items-center gap-2 flex-wrap mt-1.5">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#E6F4EA] text-[#1E6B52]">
+                                        ${esc(currentUser.role_tier)} TIER
+                                    </span>
+                                    ${liveStatusPill}
+                                </div>
+                            </div>
                         </div>
-                        <div class="min-w-0">
-                            <h2 class="text-base font-semibold text-gray-900 truncate">${esc(currentUser.full_name)}</h2>
-                            <p class="text-xs text-gray-500 truncate">${esc(currentUser.designation)} • ${esc(currentUser.email)}</p>
-                            <div class="flex items-center gap-2 flex-wrap mt-1.5">
-                                <span class="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#E6F4EA] text-[#1E6B52]">
-                                    ${esc(currentUser.role_tier)} TIER
-                                </span>
-                                ${liveStatusPill}
-                            </div>
 
-                            <!-- Direct Clickable Contact Pills -->
-                            <div class="flex items-center gap-2 flex-wrap mt-3">
-                                <a href="${emailHref}"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F8FAFC] hover:bg-[#EEF2F6] border border-[#CBD5E1] text-gray-800 text-[11px] font-semibold transition">
-                                    <span>✉</span>
-                                    <span>${esc(currentUser.email)}</span>
-                                </a>
-
-                                ${waHref ? `
-                                    <a href="${waHref}" target="_blank" rel="noopener noreferrer"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#ECFDF5] hover:bg-[#D1FAE5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-semibold transition">
-                                        <span>💬</span>
-                                        <span>WhatsApp (${esc(currentUser.whatsapp_number)})</span>
-                                    </a>
-                                ` : `
-                                    <button type="button" onclick="document.getElementById('profWhatsapp')?.focus()"
-                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-dashed border-gray-300 text-gray-500 hover:text-[#1E6B52] hover:border-[#1E6B52] text-[11px] font-medium transition cursor-pointer">
-                                        + Add WhatsApp
-                                    </button>
-                                `}
-
-                                ${liHref ? `
-                                    <a href="${esc(liHref)}" target="_blank" rel="noopener noreferrer"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] text-[#1D4ED8] text-[11px] font-semibold transition">
-                                        <span>in</span>
-                                        <span>LinkedIn Profile</span>
-                                    </a>
-                                ` : `
-                                    <button type="button" onclick="document.getElementById('profLinkedin')?.focus()"
-                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-dashed border-gray-300 text-gray-500 hover:text-[#1D4ED8] hover:border-[#1D4ED8] text-[11px] font-medium transition cursor-pointer">
-                                        + Add LinkedIn (Optional)
-                                    </button>
-                                `}
-                            </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <input type="file" id="profileDpInput" accept="image/*" class="hidden" onchange="openDpCropperModal(event)">
+                            <button type="button" id="uploadDpBtn" onclick="document.getElementById('profileDpInput').click()"
+                                class="px-3.5 py-2 rounded-xl bg-[#EBF3EF] hover:bg-[#DCEBE3] text-[#1E6B52] text-xs font-semibold transition cursor-pointer whitespace-nowrap">
+                                Change Photo
+                            </button>
+                            ${avatarSrc ? `
+                                <button type="button" onclick="removeProfileDp()"
+                                    class="px-3 py-2 rounded-xl border border-gray-200 hover:bg-red-50 hover:text-red-600 text-gray-500 text-xs font-semibold transition cursor-pointer whitespace-nowrap">
+                                    Remove
+                                </button>
+                            ` : ""}
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2">
-                        <input type="file" id="profileDpInput" accept="image/*" class="hidden" onchange="openDpCropperModal(event)">
-                        <button type="button" id="uploadDpBtn" onclick="document.getElementById('profileDpInput').click()"
-                            class="px-3.5 py-2 rounded-xl bg-[#EBF3EF] hover:bg-[#DCEBE3] text-[#1E6B52] text-xs font-semibold transition cursor-pointer">
-                            Change Photo
-                        </button>
-                        ${avatarSrc ? `
-                            <button type="button" onclick="removeProfileDp()"
-                                class="px-3 py-2 rounded-xl border border-gray-200 hover:bg-red-50 hover:text-red-600 text-gray-500 text-xs font-semibold transition cursor-pointer">
-                                Remove
+                    <!-- Single-Row Clickable Contact Strip -->
+                    <div class="flex items-center gap-2 flex-wrap pt-1">
+                        <a href="${emailHref}" title="Send email to ${esc(currentUser.email)}"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F8FAFC] hover:bg-[#EEF2F6] border border-[#CBD5E1] text-gray-800 text-xs font-semibold transition whitespace-nowrap">
+                            <span>✉</span>
+                            <span>Email</span>
+                        </a>
+
+                        ${waHref ? `
+                            <a href="${waHref}" target="_blank" rel="noopener noreferrer" title="Chat on WhatsApp (${esc(currentUser.whatsapp_number)})"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#ECFDF5] hover:bg-[#D1FAE5] border border-[#A7F3D0] text-[#065F46] text-xs font-semibold transition whitespace-nowrap">
+                                <span>💬</span>
+                                <span>WhatsApp</span>
+                            </a>
+                        ` : `
+                            <button type="button" onclick="document.getElementById('profWhatsapp')?.focus()"
+                                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-dashed border-gray-300 text-gray-500 hover:text-[#1E6B52] hover:border-[#1E6B52] text-xs font-medium transition cursor-pointer whitespace-nowrap">
+                                + Add WhatsApp
                             </button>
-                        ` : ""}
+                        `}
+
+                        ${liHref ? `
+                            <a href="${esc(liHref)}" target="_blank" rel="noopener noreferrer" title="Open LinkedIn Profile"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] text-[#1D4ED8] text-xs font-semibold transition whitespace-nowrap">
+                                <span class="font-bold">in</span>
+                                <span>LinkedIn</span>
+                            </a>
+                        ` : `
+                            <button type="button" onclick="document.getElementById('profLinkedin')?.focus()"
+                                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-dashed border-gray-300 text-gray-500 hover:text-[#1D4ED8] hover:border-[#1D4ED8] text-xs font-medium transition cursor-pointer whitespace-nowrap">
+                                + Add LinkedIn
+                            </button>
+                        `}
                     </div>
                 </div>
 
+                <!-- Structured 2-Column Profile Form -->
                 <form id="profileUpdateForm" class="space-y-4 text-xs">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block font-medium text-gray-700 mb-1">Full Name</label>
+                            <label class="block font-medium text-gray-700 mb-1.5">Full Name</label>
                             <input type="text" id="profFullName" value="${esc(currentUser.full_name)}" required
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1E6B52]">
                         </div>
                         <div>
-                            <label class="block font-medium text-gray-700 mb-1">Designation</label>
+                            <label class="block font-medium text-gray-700 mb-1.5">Designation</label>
                             <input type="text" id="profDesignation" value="${esc(currentUser.designation)}" required
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1E6B52]">
                         </div>
@@ -197,43 +201,40 @@ async function renderProfileSection() {
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block font-medium text-gray-700 mb-1">Work Email (Click-to-Mail)</label>
+                            <label class="block font-medium text-gray-700 mb-1.5">Work Email</label>
                             <input type="email" value="${esc(currentUser.email)}" disabled
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-[#F6F8F7] text-gray-500 cursor-not-allowed">
                         </div>
                         <div>
-                            <label class="block font-medium text-gray-700 mb-1">Organization (Locked)</label>
+                            <label class="block font-medium text-gray-700 mb-1.5">Organization</label>
                             <input type="text" value="${esc((currentUser.company_name || 'Zenwork Studio') + (currentUser.company_code ? ' (' + currentUser.company_code + ')' : ''))}" disabled
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-[#F6F8F7] text-gray-500 cursor-not-allowed">
                         </div>
                     </div>
 
-                    <!-- Team Contact Links (WhatsApp & Optional LinkedIn) -->
                     <div class="pt-4 border-t border-[#F0F4F2] space-y-3">
-                        <div>
-                            <h3 class="text-xs font-semibold text-gray-900">Direct Team Contact Links</h3>
-                            <p class="text-[11px] text-gray-400">Visible to teammates in <b>${esc(currentUser.company_name || "your workspace")}</b> so they can reach you in one click.</p>
+                        <div class="flex items-center justify-between flex-wrap gap-1">
+                            <h3 class="text-xs font-semibold text-gray-900">Team Contact Links</h3>
+                            <span class="text-[11px] text-gray-400">Shared with teammates in ${esc(currentUser.company_name || "your workspace")}</span>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label class="block font-medium text-gray-700 mb-1">WhatsApp Number (Optional)</label>
+                                <label class="block font-medium text-gray-700 mb-1.5">WhatsApp Number <span class="text-gray-400 font-normal">(Optional)</span></label>
                                 <input type="tel" id="profWhatsapp" value="${esc(currentUser.whatsapp_number || "")}"
-                                    placeholder="e.g. +91 98765 43210"
+                                    placeholder="+91 98765 43210"
                                     class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1E6B52]">
-                                <p class="text-[10px] text-gray-400 mt-1">Opens direct WhatsApp chat when teammates click your contact.</p>
                             </div>
                             <div>
-                                <label class="block font-medium text-gray-700 mb-1">LinkedIn Profile URL (Optional)</label>
+                                <label class="block font-medium text-gray-700 mb-1.5">LinkedIn URL <span class="text-gray-400 font-normal">(Optional)</span></label>
                                 <input type="url" id="profLinkedin" value="${esc(currentUser.linkedin_url || "")}"
-                                    placeholder="https://www.linkedin.com/in/your-profile"
+                                    placeholder="https://linkedin.com/in/username"
                                     class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1D4ED8]">
-                                <p class="text-[10px] text-gray-400 mt-1">Optional professional link for same-company teammates.</p>
                             </div>
                         </div>
                     </div>
 
-                    <div class="pt-4 border-t border-[#F0F4F2] space-y-3">
+                    <div class="pt-4 border-t border-[#F0F4F2] space-y-2.5">
                         <h3 class="text-xs font-semibold text-gray-900">Workspace Settings</h3>
                         <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#F6F8F7] border border-[#E6ECE8] cursor-pointer">
                             <div>
@@ -259,63 +260,51 @@ async function renderProfileSection() {
                 </form>
             </div>
 
-            <!-- RIGHT: Account Metadata, Team Contacts & Security Card -->
+            <!-- RIGHT: Clean Metadata, Team Directory & Session Card -->
             <div class="col-span-12 lg:col-span-4 space-y-4">
-                <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 space-y-3 text-xs">
-                    <h3 class="text-sm font-semibold text-gray-900">Account Information</h3>
-                    <div class="flex justify-between py-1.5 border-b border-[#F6F8F7]">
+                <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 space-y-2.5 text-xs">
+                    <h3 class="text-sm font-semibold text-gray-900 pb-1">Account Information</h3>
+                    <div class="flex justify-between items-center py-1.5 border-b border-[#F6F8F7]">
                         <span class="text-gray-400">Employee ID</span>
                         <span class="font-mono font-semibold text-gray-800">${esc(displayEmpId)}</span>
                     </div>
-                    <div class="flex justify-between py-1.5 border-b border-[#F6F8F7]">
+                    <div class="flex justify-between items-center py-1.5 border-b border-[#F6F8F7]">
                         <span class="text-gray-400">Organization</span>
                         <span class="font-medium text-gray-800">${esc(currentUser.company_name || "Zenwork Studio")}</span>
                     </div>
-                    <div class="flex justify-between py-1.5 border-b border-[#F6F8F7]">
+                    <div class="flex justify-between items-center py-1.5 border-b border-[#F6F8F7]">
                         <span class="text-gray-400">Access Level</span>
                         <span class="font-semibold text-[#1E6B52]">${esc(currentUser.role_tier)}</span>
                     </div>
-                    <div class="flex justify-between py-1.5 border-b border-[#F6F8F7]">
+                    <div class="flex justify-between items-center pt-1.5">
                         <span class="text-gray-400">Reporting Manager</span>
                         <span class="font-medium text-gray-800">${esc(managerLabel)}</span>
                     </div>
-                    <div class="flex justify-between items-center py-1.5 border-b border-[#F6F8F7]">
-                        <span class="text-gray-400">Email</span>
-                        <a href="${emailHref}" class="font-medium text-[#1E6B52] hover:underline truncate max-w-[185px]">${esc(currentUser.email)}</a>
-                    </div>
-                    <div class="flex justify-between items-center py-1.5 border-b border-[#F6F8F7]">
-                        <span class="text-gray-400">WhatsApp</span>
-                        ${waHref
-                            ? `<a href="${waHref}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#166534] hover:underline">${esc(currentUser.whatsapp_number)} ↗</a>`
-                            : `<span class="text-gray-400">Not added</span>`}
-                    </div>
-                    <div class="flex justify-between items-center py-1.5">
-                        <span class="text-gray-400">LinkedIn</span>
-                        ${liHref
-                            ? `<a href="${esc(liHref)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#1D4ED8] hover:underline">Open Profile ↗</a>`
-                            : `<span class="text-gray-400">Optional</span>`}
-                    </div>
                 </div>
 
-                <!-- Same-Company Teammate Quick Contacts -->
+                <!-- Same-Company Team Contacts -->
                 <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 space-y-3 text-xs">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-2">
                         <div>
                             <h3 class="text-sm font-semibold text-gray-900">Team Contacts</h3>
-                            <p class="text-[11px] text-gray-400">Click to email, WhatsApp, or view LinkedIn</p>
+                            <p class="text-[11px] text-gray-400">Reach teammates in one click</p>
                         </div>
-                        <button type="button" onclick="switchSection('organization')" class="text-[11px] font-semibold text-[#1E6B52] hover:underline cursor-pointer">
+                        <button type="button" onclick="switchSection('organization')" class="text-[11px] font-semibold text-[#1E6B52] hover:underline cursor-pointer whitespace-nowrap shrink-0">
                             Org View &rarr;
                         </button>
                     </div>
                     <div class="space-y-2 max-h-64 overflow-y-auto">
-                        ${teamContactCards || `<p class="text-[11px] text-gray-400 py-2">No other teammates added to ${esc(currentUser.company_name || "this workspace")} yet.</p>`}
+                        ${teamContactCards || `
+                            <div class="p-3 rounded-xl bg-[#F9FBFA] border border-dashed border-[#DCE5DF] text-[11px] text-gray-500">
+                                No teammates added yet. Onboard members from <b>Admin Control</b> to connect here.
+                            </div>
+                        `}
                     </div>
                 </div>
 
                 <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 space-y-3 text-xs">
                     <h3 class="text-sm font-semibold text-gray-900">Security &amp; Session</h3>
-                    <p class="text-[11px] text-gray-500">Signed in with JWT Bearer authentication. Sign out from all devices if using a shared system.</p>
+                    <p class="text-[11px] text-gray-500 leading-relaxed">Signed in with JWT authentication. Sign out if you are using a shared device.</p>
                     <button onclick="logout()" class="w-full py-2.5 px-4 rounded-xl border border-red-200 text-red-600 font-semibold hover:bg-red-50 transition cursor-pointer">
                         Sign out of workspace
                     </button>

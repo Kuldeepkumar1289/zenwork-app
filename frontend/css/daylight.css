@@ -440,3 +440,34 @@ body.is-night #section-dynamic .bg-white .text-gray-500,
 body.is-night #section-dynamic .bg-white .text-gray-400 {
   color: #475569 !important;
 }
+/* __zenStructuredPolish */
+.stat b, #statHours {
+  font-size: clamp(20px, 1.9vw, 26px) !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+}
+
+.live-pulse-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+.live-member-card {
+  justify-content: space-between !important;
+  padding: 10px 14px !important;
+}
+
+.live-member-card > div {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+.live-member-card .mt-1 {
+  margin-top: 0 !important;
+  margin-left: auto !important;
+}

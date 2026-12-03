@@ -54,6 +54,8 @@
     }
   };
 
+  let __isApplyingTheme = false;
+
   function getPaletteForDate(now = new Date()) {
     const h = now.getHours();
     if (h >= 5 && h < 12) return PALETTES.MORNING;
@@ -67,50 +69,47 @@
     const style = document.createElement("style");
     style.id = "zenCircadianThemeStyles";
     style.textContent = `
-      :root {
-        --sky-top: #C6E6FF;
-        --sky-mid: #DFF1FF;
-        --sky-bottom: #F2F9FF;
-        --accent: #0369A1;
-        --accent-hover: #075985;
-        --accent-soft: #E0F2FE;
-        --accent-ink: #FFFFFF;
-        --header-text: #0F172A;
-        --header-sub: #475569;
-      }
-
       html, body {
-        background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 45%, var(--sky-bottom) 100%) fixed !important;
-        transition: background 0.6s ease, color 0.4s ease;
+        background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 42%, var(--sky-bottom) 100%) fixed !important;
+        background-image: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 42%, var(--sky-bottom) 100%) !important;
+        transition: background 0.5s ease;
       }
 
-      /* Header & Sky Text Adaptation */
-      #heroGreeting, #greetingText, #heroDate, #headerDate, #breadcrumbTitle {
+      /* Clear hardcoded blue sky pseudo-layers or wrapper gradients */
+      body::before, body::after,
+      .app-shell, .sky-backdrop, .sky-layer, .sky-gradient {
+        background: transparent !important;
+        background-image: none !important;
+      }
+
+      /* Header & Sky Text Contrast */
+      #heroGreeting, #greetingText, #heroDate, #headerDate, #breadcrumbTitle, #topUserName {
         color: var(--header-text) !important;
       }
-      .topbar-left, .topbar-left span {
-        color: var(--header-sub) !important;
-      }
-      #topUserName {
-        color: var(--header-text) !important;
-      }
-      #topUserRole {
+      .topbar-left, .topbar-left span, #topUserRole {
         color: var(--header-sub) !important;
       }
 
-      /* Unified Accent Across Buttons, Active Tabs & Badges */
+      /* Override linear-gradient & solid accent buttons across Dashboard and Login */
       .btn-primary,
       .nav-item.is-active,
       .seg button.on,
+      #punchActionBtn:not(:disabled),
+      #mobileCheckInBtn:not(:disabled),
       button[class*="bg-[#1E6B52]"],
       a[class*="bg-[#1E6B52]"] {
+        background: var(--accent) !important;
         background-color: var(--accent) !important;
+        background-image: none !important;
         border-color: var(--accent) !important;
         color: var(--accent-ink) !important;
       }
 
       .btn-primary:hover,
+      .nav-item.is-active:hover,
+      #punchActionBtn:not(:disabled):hover,
       button[class*="bg-[#1E6B52]"]:hover {
+        background: var(--accent-hover) !important;
         background-color: var(--accent-hover) !important;
       }
 
@@ -126,62 +125,81 @@
       /* Keep dashboard attendance timer on a single line */
       #statHours {
         white-space: nowrap !important;
-        font-size: clamp(1.25rem, 1.8vw, 1.65rem) !important;
+        font-size: clamp(1.2rem, 1.7vw, 1.6rem) !important;
       }
     `;
     document.head.appendChild(style);
   }
 
+  function setVarsOnTarget(target, palette) {
+    if (!target) return;
+    target.style.setProperty("--sky-top", palette.skyTop, "important");
+    target.style.setProperty("--sky-mid", palette.skyMid, "important");
+    target.style.setProperty("--sky-bottom", palette.skyBottom, "important");
+    target.style.setProperty("--accent", palette.accent, "important");
+    target.style.setProperty("--accent-hover", palette.accentHover, "important");
+    target.style.setProperty("--accent-soft", palette.accentSoft, "important");
+    target.style.setProperty("--accent-ink", palette.accentInk, "important");
+    target.style.setProperty("--header-text", palette.headerText, "important");
+    target.style.setProperty("--header-sub", palette.headerSub, "important");
+  }
+
   function applyZenTimeTheme(customDate) {
-    injectThemeOverrideStyles();
-    const palette = getPaletteForDate(customDate || new Date());
-    const root = document.documentElement;
+    if (__isApplyingTheme) return;
+    __isApplyingTheme = true;
+    try {
+      injectThemeOverrideStyles();
+      const palette = getPaletteForDate(customDate || new Date());
 
-    root.dataset.zenTheme = palette.key;
-    root.style.setProperty("--sky-top", palette.skyTop);
-    root.style.setProperty("--sky-mid", palette.skyMid);
-    root.style.setProperty("--sky-bottom", palette.skyBottom);
-    root.style.setProperty("--accent", palette.accent);
-    root.style.setProperty("--accent-hover", palette.accentHover);
-    root.style.setProperty("--accent-soft", palette.accentSoft);
-    root.style.setProperty("--accent-ink", palette.accentInk);
-    root.style.setProperty("--header-text", palette.headerText);
-    root.style.setProperty("--header-sub", palette.headerSub);
-
-    // Sync sky phase label if present on dashboard
-    document.querySelectorAll("*").forEach(el => {
-      if (el.children.length === 0 && typeof el.textContent === "string") {
-        if (el.textContent.includes("Balanced daylight") ||
-            el.textContent.includes("Fresh morning light") ||
-            el.textContent.includes("Warm golden sunset") ||
-            el.textContent.includes("Calm twilight night")) {
-          el.textContent = el.textContent.replace(
-            /(Balanced daylight|Fresh morning light|Warm golden sunset|Calm twilight night)/,
-            palette.label
-          );
-        }
+      document.documentElement.dataset.zenTheme = palette.key;
+      setVarsOnTarget(document.documentElement, palette);
+      if (document.body) {
+        document.body.dataset.zenTheme = palette.key;
+        setVarsOnTarget(document.body, palette);
       }
-    });
 
-    // Sync login.html primary button if on login screen
-    const loginBtn = document.querySelector('button[type="submit"]');
-    if (loginBtn && window.location.pathname.includes("login")) {
-      loginBtn.style.backgroundColor = palette.accent;
-      loginBtn.style.borderColor = palette.accent;
-      loginBtn.style.color = palette.accentInk;
+      document.querySelectorAll("*").forEach(el => {
+        if (el.children.length === 0 && typeof el.textContent === "string") {
+          if (/(Balanced daylight|Fresh morning light|Warm golden sunset|Calm twilight night)/.test(el.textContent)) {
+            el.textContent = el.textContent.replace(
+              /(Balanced daylight|Fresh morning light|Warm golden sunset|Calm twilight night)/,
+              palette.label
+            );
+          }
+        }
+      });
+
+      const loginBtn = document.querySelector('button[type="submit"]');
+      if (loginBtn && window.location.pathname.includes("login")) {
+        loginBtn.style.setProperty("background", palette.accent, "important");
+        loginBtn.style.setProperty("border-color", palette.accent, "important");
+        loginBtn.style.setProperty("color", palette.accentInk, "important");
+      }
+
+      return palette;
+    } finally {
+      __isApplyingTheme = false;
     }
-
-    return palette;
   }
 
   window.applyZenTimeTheme = applyZenTimeTheme;
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => applyZenTimeTheme());
-  } else {
+  function initThemeObserver() {
     applyZenTimeTheme();
+    if (document.body) {
+      const observer = new MutationObserver(() => applyZenTimeTheme());
+      observer.observe(document.body, {
+        attributes: true,
+        attributeFilter: ["style", "class", "data-sky", "data-theme"]
+      });
+    }
   }
 
-  // Re-check every 60 seconds so theme shifts automatically as time passes
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initThemeObserver);
+  } else {
+    initThemeObserver();
+  }
+
   setInterval(() => applyZenTimeTheme(), 60000);
 })();

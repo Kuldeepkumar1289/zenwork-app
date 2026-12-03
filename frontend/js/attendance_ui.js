@@ -439,29 +439,34 @@ async function reviewLeaveAction(requestId, status) {
   }
 }
 
-// __zenCheckoutLockEnforcer: lock punchActionBtn after checkout until next day
-(function() {
-  function applyCheckoutLock() {
-    const btn = document.getElementById("punchActionBtn");
-    const label = document.getElementById("shiftStatusLabel");
-    if (!btn) return;
-    const statusTxt = (label ? label.textContent : "").toLowerCase();
-    const isCheckedOut = statusTxt.includes("checked out") || statusTxt.includes("completed") || (typeof todayAttendance !== "undefined" && todayAttendance && todayAttendance.punch_out);
-    if (isCheckedOut) {
-      btn.textContent = "Shift Completed";
-      btn.disabled = true;
-      btn.setAttribute("disabled", "true");
-      if (!btn.className.includes("opacity-60")) {
-        btn.className = (btn.className + " opacity-60 cursor-not-allowed").trim();
-      }
-    }
+
+// __zenCleanPunchState: sync punch button cleanly without DOM mutation loops
+function zenApplyPunchState(att) {
+  const btn = document.getElementById("punchActionBtn");
+  const statusLabel = document.getElementById("shiftStatusLabel");
+  const pulseDot = document.getElementById("livePulseDot");
+  if (!btn) return;
+
+  if (!att) {
+    btn.textContent = "Check in";
+    btn.disabled = false;
+    btn.removeAttribute("disabled");
+    btn.classList.remove("opacity-60", "cursor-not-allowed");
+    if (statusLabel) statusLabel.textContent = "Not checked in";
+    if (pulseDot) pulseDot.className = "w-1.5 h-1.5 rounded-full bg-gray-400";
+  } else if (!att.punch_out) {
+    btn.textContent = "Check out";
+    btn.disabled = false;
+    btn.removeAttribute("disabled");
+    btn.classList.remove("opacity-60", "cursor-not-allowed");
+    if (statusLabel) statusLabel.textContent = "Checked in";
+    if (pulseDot) pulseDot.className = "w-1.5 h-1.5 rounded-full bg-[#1E6B52] animate-pulse";
+  } else {
+    btn.textContent = "Shift Completed";
+    btn.disabled = true;
+    btn.setAttribute("disabled", "true");
+    btn.classList.add("opacity-60", "cursor-not-allowed");
+    if (statusLabel) statusLabel.textContent = "Checked out for today";
+    if (pulseDot) pulseDot.className = "w-1.5 h-1.5 rounded-full bg-gray-400";
   }
-  const obs = new MutationObserver(applyCheckoutLock);
-  const start = () => {
-    applyCheckoutLock();
-    if (document.body) obs.observe(document.body, { childList: true, subtree: true, characterData: true });
-  };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-  setInterval(applyCheckoutLock, 1500);
-})();
+}

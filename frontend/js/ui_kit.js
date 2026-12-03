@@ -10,6 +10,10 @@ const API = {
 // 2. Section Registry: maps sidebar tab names -> render functions
 const SECTION_RENDERERS = {};
 function registerSection(name, renderFn) {
+  if (name === "organization" && typeof window.renderOrganizationSection === "function") {
+    SECTION_RENDERERS[name] = window.renderOrganizationSection;
+    return;
+  }
   SECTION_RENDERERS[name] = renderFn;
 }
 
@@ -89,18 +93,18 @@ window.buildContactActionsHtml = function(person) {
   }
 
   return `
-    <div class="zen-contact-links" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+    <div class="flex items-center gap-1.5 flex-wrap">
       ${emailHref ? `<a href="${emailHref}" onclick="event.stopPropagation()" title="Email ${esc(person.email)}"
-        style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:8px;font-size:11px;font-weight:600;background:#F8FAFC;color:#0F172A;border:1px solid #CBD5E1;text-decoration:none;">
-        ✉ Email
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#F8FAFC] hover:bg-[#EEF2F6] text-gray-800 border border-[#CBD5E1] transition whitespace-nowrap">
+        <span>✉</span><span>Email</span>
       </a>` : ""}
       ${waHref ? `<a href="${waHref}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Chat on WhatsApp (${esc(person.whatsapp_number)})"
-        style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:8px;font-size:11px;font-weight:600;background:#DCFCE7;color:#166534;border:1px solid #86EFAC;text-decoration:none;">
-        💬 WhatsApp
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#166534] border border-[#86EFAC] transition whitespace-nowrap">
+        <span>💬</span><span>WhatsApp</span>
       </a>` : ""}
       ${liHref ? `<a href="${esc(liHref)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Open LinkedIn Profile"
-        style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:8px;font-size:11px;font-weight:600;background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;text-decoration:none;">
-        in LinkedIn
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] border border-[#BFDBFE] transition whitespace-nowrap">
+        <span class="font-bold">in</span><span>LinkedIn</span>
       </a>` : ""}
     </div>
   `;
@@ -206,39 +210,268 @@ window.LivePresence = (() => {
   return { refresh, getUser, formatId, formatNameWithId, getStatus, badgeHtml };
 })();
 
-// Auto-inject clickable Email, WhatsApp, and LinkedIn buttons onto Organization member cards
-document.addEventListener("DOMContentLoaded", () => {
-  const dynHost = document.getElementById("section-dynamic");
-  if (!dynHost) return;
+// 5. Structured Organization, Role Structure & Interactive Reporting Tree
+const ZEN_ROLE_TIERS = [
+  { key: "ADMIN",     label: "Super Admin",     desc: "Workspace owner & full control",   badge: "bg-amber-50 text-amber-800 border-amber-200" },
+  { key: "HR",        label: "HR",              desc: "Leave/WFH & people operations",    badge: "bg-purple-50 text-purple-800 border-purple-200" },
+  { key: "MANAGER",   label: "Manager",         desc: "Department head & approvals",      badge: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+  { key: "TEAM_LEAD", label: "Team Lead",       desc: "Squad lead & task review",         badge: "bg-blue-50 text-blue-800 border-blue-200" },
+  { key: "MEMBER",    label: "Member",          desc: "Core team contributor",            badge: "bg-gray-100 text-gray-800 border-gray-200" },
+  { key: "INTERN",    label: "Intern",          desc: "Trainee & learning track",         badge: "bg-slate-50 text-slate-700 border-slate-200" }
+];
 
-  const injectOrgContacts = async () => {
-    const title = document.getElementById("breadcrumbTitle")?.textContent?.trim().toLowerCase();
-    if (title !== "organization" || !window.LivePresence) return;
+let __orgRoleFilter = "ALL";
+let __orgSearchQuery = "";
+let __orgCachedTree = [];
 
-    const { usersById } = await window.LivePresence.refresh();
-    const members = Object.values(usersById || {});
-    if (!members.length) return;
+window.toggleOrgBranch = function(nodeId) {
+  const box = document.getElementById(`org-children-${nodeId}`);
+  const arrow = document.getElementById(`org-arrow-${nodeId}`);
+  if (!box) return;
+  const isHidden = box.classList.toggle("hidden");
+  if (arrow) arrow.textContent = isHidden ? "▸" : "▾";
+};
 
-    dynHost.querySelectorAll("div, article, li").forEach(card => {
-      if (card.dataset.zenContactsAttached) return;
-      const text = card.textContent || "";
-      const matched = members.find(m => m.email && text.includes(m.email) && text.length < 600);
-      if (matched) {
-        card.dataset.zenContactsAttached = "1";
-        const wrap = document.createElement("div");
-        wrap.innerHTML = window.buildContactActionsHtml(matched);
-        card.appendChild(wrap.firstElementChild);
-      }
-    });
-  };
-
-  const observer = new MutationObserver(() => {
-    injectOrgContacts();
+window.expandAllOrgBranches = function(expand) {
+  document.querySelectorAll("[id^='org-children-']").forEach(el => {
+    el.classList.toggle("hidden", !expand);
   });
-  observer.observe(dynHost, { childList: true, subtree: true });
+  document.querySelectorAll("[id^='org-arrow-']").forEach(el => {
+    el.textContent = expand ? "▾" : "▸";
+  });
+};
+
+window.setOrgRoleFilter = function(roleKey) {
+  __orgRoleFilter = roleKey;
+  renderOrgTreeBody();
+};
+
+window.setOrgSearchFilter = function(q) {
+  __orgSearchQuery = String(q || "").trim().toLowerCase();
+  renderOrgTreeBody();
+};
+
+function _orgNodeMatchesFilter(node) {
+  const roleOk = __orgRoleFilter === "ALL" || node.role_tier === __orgRoleFilter;
+  const q = __orgSearchQuery;
+  const textOk = !q ||
+    String(node.full_name || "").toLowerCase().includes(q) ||
+    String(node.designation || "").toLowerCase().includes(q) ||
+    String(node.email || "").toLowerCase().includes(q) ||
+    String(node.employee_code || "").toLowerCase().includes(q) ||
+    String(node.role_tier || "").toLowerCase().includes(q);
+  return roleOk && textOk;
+}
+
+function _filterTreeKeepAncestors(nodes) {
+  const out = [];
+  for (const n of nodes || []) {
+    const filteredSubs = _filterTreeKeepAncestors(n.subordinates || []);
+    if (_orgNodeMatchesFilter(n) || filteredSubs.length > 0) {
+      out.push({ ...n, subordinates: filteredSubs });
+    }
+  }
+  return out;
+}
+
+function _renderOrgNodeCard(node, depth = 0, parentName = "") {
+  const tierMeta = ZEN_ROLE_TIERS.find(r => r.key === node.role_tier) || ZEN_ROLE_TIERS[4];
+  const empCode = node.employee_code || `#${node.id}`;
+  const isSelf = typeof currentUser !== "undefined" && currentUser && currentUser.id === node.id;
+  const hasSubs = Array.isArray(node.subordinates) && node.subordinates.length > 0;
+  const highlighted = (__orgRoleFilter !== "ALL" || __orgSearchQuery) && _orgNodeMatchesFilter(node);
+
+  const avatarHtml = node.avatar_url && typeof resolveAvatarSrc === "function"
+    ? `<img src="${resolveAvatarSrc(node.avatar_url)}" alt="" onerror="this.parentElement.textContent='${initials(node.full_name)}'" class="w-full h-full object-cover">`
+    : initials(node.full_name);
+
+  const liveBadge = window.LivePresence ? window.LivePresence.badgeHtml(node.id, true) : "";
+  const contactsHtml = window.buildContactActionsHtml(node);
+
+  return `
+    <div class="${depth > 0 ? "mt-2.5" : "mt-3 first:mt-0"}">
+      <div class="p-3.5 sm:p-4 rounded-2xl border ${highlighted ? "border-[#1E6B52] bg-[#F4FBF8]" : "border-[#E6ECE8] bg-white"} hover:border-[#B7CFC3] transition">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <!-- Left: Expand Toggle + Avatar + Identity -->
+          <div class="flex items-start sm:items-center gap-3 min-w-0">
+            ${hasSubs ? `
+              <button type="button" onclick="toggleOrgBranch(${node.id})" title="Expand / Collapse direct reports"
+                class="w-7 h-7 rounded-lg border border-[#DCE5DF] bg-[#F8FAFC] hover:bg-[#EBF3EF] text-gray-700 font-bold text-xs flex items-center justify-center shrink-0 cursor-pointer">
+                <span id="org-arrow-${node.id}">▾</span>
+              </button>
+            ` : `
+              <span class="w-7 h-7 rounded-lg bg-[#F8FAFC] text-gray-300 text-xs flex items-center justify-center shrink-0 select-none">•</span>
+            `}
+
+            <div class="w-11 h-11 rounded-xl bg-[#1E6B52] text-white font-bold text-sm flex items-center justify-center shrink-0 overflow-hidden">
+              ${avatarHtml}
+            </div>
+
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm font-semibold text-gray-900">${esc(node.full_name)}</span>
+                <span class="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-md bg-gray-100 text-gray-600">${esc(empCode)}</span>
+                <span class="px-2.5 py-0.5 rounded-md border text-[10px] font-semibold ${tierMeta.badge}">${esc(tierMeta.label)}</span>
+                ${isSelf ? `<span class="px-2 py-0.5 rounded-md bg-[#E6F4EA] text-[#1E6B52] text-[10px] font-semibold">You</span>` : ""}
+              </div>
+
+              <div class="flex items-center gap-2 flex-wrap text-xs text-gray-500">
+                <span>${esc(node.designation || tierMeta.label)}</span>
+                ${parentName ? `<span class="text-gray-300">•</span><span class="text-[11px] text-gray-500">Reports to <strong class="text-gray-700">${esc(parentName)}</strong></span>` : `<span class="text-gray-300">•</span><span class="text-[11px] font-medium text-[#1E6B52]">Top Leadership</span>`}
+                ${hasSubs ? `<span class="text-gray-300">•</span><span class="text-[11px] font-semibold text-gray-600">${node.subordinates.length} direct report${node.subordinates.length > 1 ? "s" : ""}</span>` : ""}
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Live Status + Clickable Contacts -->
+          <div class="flex flex-wrap items-center gap-2 lg:justify-end pl-10 lg:pl-0">
+            ${liveBadge}
+            ${contactsHtml}
+          </div>
+        </div>
+      </div>
+
+      ${hasSubs ? `
+        <div id="org-children-${node.id}" class="ml-5 sm:ml-8 pl-3.5 sm:pl-5 border-l-2 border-[#C5D8CE]">
+          ${node.subordinates.map(child => _renderOrgNodeCard(child, depth + 1, node.full_name)).join("")}
+        </div>
+      ` : ""}
+    </div>
+  `;
+}
+
+function renderOrgTreeBody() {
+  const tierBar = document.getElementById("orgRoleStructureBar");
+  const treeHost = document.getElementById("orgReportingTreeHost");
+  if (!tierBar || !treeHost) return;
+
+  const flatAll = window.flattenOrgTree(__orgCachedTree);
+  const counts = {};
+  for (const m of flatAll) {
+    counts[m.role_tier] = (counts[m.role_tier] || 0) + 1;
+  }
+
+  tierBar.innerHTML = `
+    <button type="button" onclick="setOrgRoleFilter('ALL')"
+      class="p-3 rounded-xl border text-left transition cursor-pointer ${__orgRoleFilter === "ALL" ? "border-[#1E6B52] bg-[#EBF3EF]" : "border-[#E6ECE8] bg-[#FCFDFC] hover:border-[#C5D8CE]"}">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold text-gray-900">All Roles</span>
+        <span class="text-xs font-bold text-[#1E6B52]">${flatAll.length}</span>
+      </div>
+      <p class="text-[10px] text-gray-500 mt-1">Full workspace directory</p>
+    </button>
+    ${ZEN_ROLE_TIERS.map((tier, idx) => {
+      const cnt = counts[tier.key] || 0;
+      const active = __orgRoleFilter === tier.key;
+      return `
+        <button type="button" onclick="setOrgRoleFilter('${tier.key}')"
+          class="p-3 rounded-xl border text-left transition cursor-pointer ${active ? "border-[#1E6B52] bg-[#EBF3EF]" : "border-[#E6ECE8] bg-[#FCFDFC] hover:border-[#C5D8CE]"}">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">L${idx + 1} • ${esc(tier.label)}</span>
+            <span class="text-xs font-bold text-gray-900">${cnt}</span>
+          </div>
+          <p class="text-[10px] text-gray-500 mt-1 truncate">${esc(tier.desc)}</p>
+        </button>
+      `;
+    }).join("")}
+  `;
+
+  const visibleTree = (__orgRoleFilter === "ALL" && !__orgSearchQuery)
+    ? __orgCachedTree
+    : _filterTreeKeepAncestors(__orgCachedTree);
+
+  if (!visibleTree.length) {
+    treeHost.innerHTML = `
+      <div class="py-10 text-center rounded-2xl bg-[#F9FBFA] border border-dashed border-[#DCE5DF]">
+        <p class="text-xs font-semibold text-gray-600">No members match the selected role or search filter.</p>
+        <button type="button" onclick="__orgRoleFilter='ALL';__orgSearchQuery='';document.getElementById('orgSearchInput').value='';renderOrgTreeBody();"
+          class="mt-2 px-3 py-1.5 rounded-lg bg-[#1E6B52] text-white text-xs font-semibold cursor-pointer">
+          Reset Filters
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  treeHost.innerHTML = visibleTree.map(root => _renderOrgNodeCard(root, 0, "")).join("");
+}
+
+window.renderOrganizationSection = async function() {
+  const container = document.getElementById("section-dynamic");
+  if (!container) return;
+
+  const companyName = (typeof currentUser !== "undefined" && currentUser?.company_name) || "Workspace";
+
+  container.innerHTML = `
+    <div class="space-y-5">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-[#1E6B52]">TEAM DIRECTORY &amp; HIERARCHY</p>
+          <h1 class="text-xl sm:text-2xl font-semibold text-gray-900 mt-0.5">${esc(companyName)} Organization</h1>
+          <p class="text-xs text-gray-500 mt-0.5">Role structure, reporting lines, live presence, and direct team contacts.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="text" id="orgSearchInput" value="${esc(__orgSearchQuery)}" oninput="setOrgSearchFilter(this.value)"
+            placeholder="Search name, role, or ID..."
+            class="px-3 py-2 rounded-xl border border-[#DCE5DF] bg-white text-xs focus:outline-none focus:border-[#1E6B52]">
+          <button type="button" onclick="expandAllOrgBranches(true)"
+            class="px-3 py-2 rounded-xl border border-[#DCE5DF] bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer">
+            Expand All
+          </button>
+          <button type="button" onclick="expandAllOrgBranches(false)"
+            class="px-3 py-2 rounded-xl border border-[#DCE5DF] bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer">
+            Collapse
+          </button>
+        </div>
+      </div>
+
+      <!-- 1. Role Structure Strip -->
+      <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-gray-900">Role Structure (Hierarchy Levels)</h2>
+            <p class="text-[11px] text-gray-500">Click any tier to filter members across the reporting tree.</p>
+          </div>
+          <span class="text-[11px] font-medium text-gray-400">L1 Top Authority &rarr; L6 Trainee</span>
+        </div>
+        <div id="orgRoleStructureBar" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5">
+          <div class="col-span-full py-4 text-center text-xs text-gray-400">Loading role structure...</div>
+        </div>
+      </div>
+
+      <!-- 2. Reporting Tree -->
+      <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5">
+        <div class="flex items-center justify-between flex-wrap gap-2 pb-3 mb-3 border-b border-[#F0F4F2]">
+          <div>
+            <h2 class="text-sm font-semibold text-gray-900">Reporting Tree</h2>
+            <p class="text-[11px] text-gray-500">Click Email, WhatsApp, or LinkedIn on any teammate card to connect immediately.</p>
+          </div>
+        </div>
+        <div id="orgReportingTreeHost">
+          <div class="py-8 text-center text-xs text-gray-400">Loading reporting tree...</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  try {
+    if (window.LivePresence) await window.LivePresence.refresh(true);
+    const tree = await apiRequest(API.orgTree);
+    __orgCachedTree = Array.isArray(tree) ? tree : [];
+    renderOrgTreeBody();
+  } catch (err) {
+    const host = document.getElementById("orgReportingTreeHost");
+    if (host) host.innerHTML = `<p class="py-6 text-center text-xs text-red-500">Could not load organization tree: ${esc(err.message)}</p>`;
+  }
+};
+
+SECTION_RENDERERS["organization"] = window.renderOrganizationSection;
+document.addEventListener("DOMContentLoaded", () => {
+  SECTION_RENDERERS["organization"] = window.renderOrganizationSection;
 });
 
-// 5. Reusable HTML Component Builders
+// 6. Reusable HTML Component Builders
 function pageHead(title, subtitle, actionHtml = "") {
   return `
     <div class="page-head">

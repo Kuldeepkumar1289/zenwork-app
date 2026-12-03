@@ -6,6 +6,7 @@ from sqlalchemy import text, func
 from sqlalchemy.orm import Session
 
 from src.user.controller import (
+    ROLE_RANK,
     authenticate_user,
     build_org_tree,
     change_user_password,
@@ -114,10 +115,13 @@ def get_org_tree(
     ).all()
 
     valid_ids = {u.id for u in company_users}
-    top_leaders = [
-        u for u in company_users
-        if u.manager_id is None or u.manager_id == u.id or u.manager_id not in valid_ids
-    ]
+    top_leaders = sorted(
+        [
+            u for u in company_users
+            if u.manager_id is None or u.manager_id == u.id or u.manager_id not in valid_ids
+        ],
+        key=lambda u: (ROLE_RANK.get(u.role_tier, 99), (u.full_name or "").lower(), u.id)
+    )
 
     visited: set[int] = set()
     tree = []
@@ -127,7 +131,7 @@ def get_org_tree(
             tree.append(node)
 
     # Safety fallback: include any remaining disconnected/cyclic users at root
-    for u in company_users:
+    for u in sorted(company_users, key=lambda x: (ROLE_RANK.get(x.role_tier, 99), x.id)):
         if u.id not in visited:
             node = build_org_tree(u, visited)
             if node:

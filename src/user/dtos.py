@@ -68,6 +68,7 @@ class OrgNodeResponse(BaseModel):
     email: EmailStr
     role_tier: RoleTier
     designation: str
+    manager_id: Optional[int] = None
     avatar_url: Optional[str] = None
     whatsapp_number: Optional[str] = None
     linkedin_url: Optional[str] = None

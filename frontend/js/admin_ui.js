@@ -8,6 +8,31 @@ function flattenOrgTree(nodes, list = []) {
     return list;
 }
 
+const ADMIN_ROLE_ORDER = {
+    ADMIN: 1,
+    HR: 2,
+    MANAGER: 3,
+    TEAM_LEAD: 4,
+    MEMBER: 5,
+    INTERN: 6
+};
+
+function buildManagerSelectOptions(users, selectedManagerId, excludeUserId = null) {
+    const supervisors = users
+        .filter(u => u.id !== excludeUserId && ["ADMIN", "HR", "MANAGER", "TEAM_LEAD"].includes(u.role_tier))
+        .sort((a, b) => (ADMIN_ROLE_ORDER[a.role_tier] || 99) - (ADMIN_ROLE_ORDER[b.role_tier] || 99));
+
+    const topLabel = selectedManagerId == null ? "selected" : "";
+    let opts = `<option value="" ${topLabel}>Top Level (No Manager)</option>`;
+
+    for (const sup of supervisors) {
+        const code = sup.employee_code ? `[${sup.employee_code}] ` : "";
+        const sel = Number(selectedManagerId) === Number(sup.id) ? "selected" : "";
+        opts += `<option value="${sup.id}" ${sel}>${code}${sup.full_name} • ${sup.role_tier}</option>`;
+    }
+    return opts;
+}
+
 async function renderAdminSection() {
     const container = document.getElementById("section-dynamic");
 
@@ -23,7 +48,7 @@ async function renderAdminSection() {
             <div>
                 <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-600">MASTER CONTROL</span>
                 <h1 class="text-2xl font-semibold text-gray-900">Super Admin Panel</h1>
-                <p class="text-xs text-gray-500 mt-0.5">Onboard employees into <b>${currentUser.company_name}</b>, manage roles, and configure Office Wi-Fi check-in rules.</p>
+                <p class="text-xs text-gray-500 mt-0.5">Onboard employees into <b>${currentUser.company_name}</b>, manage roles &amp; reporting lines, and configure Office Wi-Fi check-in rules.</p>
             </div>
         </div>
 
@@ -113,17 +138,18 @@ async function renderAdminSection() {
                 <div>
                     <label class="block font-medium text-gray-700 mb-1">Role Tier</label>
                     <select id="admNewEmpRole" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white">
-                        <option value="INTERN">INTERN</option>
-                        <option value="MEMBER" selected>MEMBER</option>
-                        <option value="TEAM_LEAD">TEAM_LEAD</option>
-                        <option value="MANAGER">MANAGER</option>
-                        <option value="HR">HR</option>
+                        <option value="INTERN">INTERN (L6)</option>
+                        <option value="MEMBER" selected>MEMBER (L5)</option>
+                        <option value="TEAM_LEAD">TEAM_LEAD (L4)</option>
+                        <option value="MANAGER">MANAGER (L3)</option>
+                        <option value="HR">HR (L2)</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block font-medium text-gray-700 mb-1">Reporting Manager ID (Optional)</label>
-                    <input type="number" id="admNewEmpMgr" placeholder="e.g. 1"
-                        class="w-full px-3 py-2 rounded-xl border border-gray-200">
+                    <label class="block font-medium text-gray-700 mb-1">Reporting Manager / Lead</label>
+                    <select id="admNewEmpMgr" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white">
+                        <option value="">Top Level (No Manager)</option>
+                    </select>
                 </div>
                 <div class="sm:col-span-2 lg:col-span-3 flex justify-end pt-1">
                     <button type="submit" id="admAddEmpBtn" class="w-full sm:w-auto py-2.5 px-5 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white font-semibold cursor-pointer">
@@ -135,24 +161,24 @@ async function renderAdminSection() {
             <div id="admCreatedCredsBox" class="hidden mt-4 p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#065F46]"></div>
         </div>
 
-        <!-- User Role & Co-Admin Delegation Table -->
+        <!-- User Role & Reporting Structure Table -->
         <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 mt-4">
             <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
                 <div>
-                    <h2 class="text-sm font-semibold text-gray-900">Workspace Members &amp; Role Permissions</h2>
-                    <p class="text-[11px] text-gray-400">Promote trusted members to Manager or Co-Admin, or reset an employee's Face ID</p>
+                    <h2 class="text-sm font-semibold text-gray-900">Workspace Members, Role Structure &amp; Reporting Lines</h2>
+                    <p class="text-[11px] text-gray-400">Assign reporting managers, update role tiers (Max 3 Admins), or reset an employee's Face ID</p>
                 </div>
                 <span id="adminSlotBadge" class="text-xs font-medium px-3 py-1 rounded-full bg-[#EBF3EF] text-[#1E6B52]">Admins: 1 / 3</span>
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[680px] text-left border-collapse">
+                <table class="w-full min-w-[740px] text-left border-collapse">
                     <thead>
                         <tr class="border-b border-[#F0F4F2] text-[11px] font-semibold uppercase tracking-wider text-gray-400">
                             <th class="py-2.5">ID</th>
                             <th class="py-2.5">Employee</th>
                             <th class="py-2.5">Designation</th>
-                            <th class="py-2.5">Manager ID</th>
+                            <th class="py-2.5">Reports To</th>
                             <th class="py-2.5">Role Tier</th>
                             <th class="py-2.5 text-right">Actions</th>
                         </tr>
@@ -280,7 +306,9 @@ async function loadAdminDashboardData() {
             apiRequest("/users/org-tree")
         ]);
 
-        const users = flattenOrgTree(orgTree);
+        const users = flattenOrgTree(orgTree).sort(
+            (a, b) => (ADMIN_ROLE_ORDER[a.role_tier] || 99) - (ADMIN_ROLE_ORDER[b.role_tier] || 99)
+        );
 
         document.getElementById("admTotalUsers").textContent = overview.total_users;
         document.getElementById("admTotalTasks").textContent = overview.total_tasks;
@@ -291,10 +319,17 @@ async function loadAdminDashboardData() {
         const adminCount = users.filter(u => u.role_tier === "ADMIN").length;
         document.getElementById("adminSlotBadge").textContent = `Admins: ${adminCount} / 3`;
 
+        const newEmpMgrSelect = document.getElementById("admNewEmpMgr");
+        if (newEmpMgrSelect) {
+            newEmpMgrSelect.innerHTML = buildManagerSelectOptions(users, currentUser.id, null);
+        }
+
         const tbody = document.getElementById("adminUsersTableBody");
         tbody.innerHTML = users.map(u => {
             const isSelf = u.id === currentUser.id;
             const displayId = u.employee_code || `#${parseInt(u.id, 10) || u.id}`;
+            const mgrOptions = buildManagerSelectOptions(users, u.manager_id, u.id);
+
             return `
                 <tr class="hover:bg-[#F9FBFA]">
                     <td class="py-3 text-gray-700 font-mono font-semibold">${displayId}</td>
@@ -304,8 +339,9 @@ async function loadAdminDashboardData() {
                     </td>
                     <td class="py-3 text-gray-600">${u.designation}</td>
                     <td class="py-3">
-                        <input type="number" id="mgr-${u.id}" value="${u.manager_id || ''}" placeholder="None"
-                            class="w-16 px-2 py-1 rounded-lg border border-gray-200 text-xs">
+                        <select id="mgr-${u.id}" class="max-w-[200px] px-2.5 py-1 rounded-lg border border-gray-200 bg-white text-xs">
+                            ${mgrOptions}
+                        </select>
                     </td>
                     <td class="py-3">
                         <select id="role-${u.id}" class="px-2.5 py-1 rounded-lg border border-gray-200 text-xs font-medium ${u.role_tier === 'ADMIN' ? 'bg-amber-50 text-amber-800 border-amber-200' : ''}">
@@ -343,12 +379,13 @@ async function saveUserAdminChanges(userId) {
     const mgrVal = document.getElementById(`mgr-${userId}`).value;
     const payload = {
         role_tier,
-        manager_id: mgrVal ? parseInt(mgrVal) : null
+        manager_id: mgrVal ? parseInt(mgrVal, 10) : null
     };
 
     try {
         await apiRequest(`/admin/users/${userId}`, "PATCH", payload);
-        if (typeof showToast === "function") showToast("User permissions updated!", "success");
+        if (window.LivePresence) await window.LivePresence.refresh(true);
+        if (typeof showToast === "function") showToast("Role & reporting manager updated!", "success");
         await loadAdminDashboardData();
     } catch (err) {
         if (typeof showToast === "function") showToast(err.message, "error");

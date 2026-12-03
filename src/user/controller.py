@@ -24,6 +24,15 @@ from src.utils.security import create_access_token, hash_password, verify_passwo
 
 PASSWORD_RESET_OTPS = {}
 
+ROLE_RANK = {
+    RoleTier.ADMIN: 1,
+    RoleTier.HR: 2,
+    RoleTier.MANAGER: 3,
+    RoleTier.TEAM_LEAD: 4,
+    RoleTier.MEMBER: 5,
+    RoleTier.INTERN: 6,
+}
+
 
 def _generate_temp_password(length: int = 10) -> str:
     alphabet = string.ascii_letters + string.digits + "@#"
@@ -130,7 +139,7 @@ def create_employee_by_admin(data: AdminInviteEmployeeRequest, admin_user: User,
     if data.manager_id:
         manager = db.query(User).filter(
             User.id == data.manager_id,
-            User.company_name == admin_user.company_name
+            func.lower(func.trim(User.company_name)) == (admin_user.company_name or "").strip().lower()
         ).first()
         if not manager:
             raise HTTPException(
@@ -198,8 +207,13 @@ def build_org_tree(user: User, visited: set[int] | None = None):
     visited.add(user.id)
 
     clean_company = (user.company_name or "").strip().lower()
+    ordered_subs = sorted(
+        user.subordinates,
+        key=lambda u: (ROLE_RANK.get(u.role_tier, 99), (u.full_name or "").lower(), u.id)
+    )
+
     subs = []
-    for sub in user.subordinates:
+    for sub in ordered_subs:
         if sub.id not in visited and (sub.company_name or "").strip().lower() == clean_company:
             node = build_org_tree(sub, visited)
             if node:
@@ -214,6 +228,7 @@ def build_org_tree(user: User, visited: set[int] | None = None):
         "email": user.email,
         "role_tier": user.role_tier,
         "designation": user.designation,
+        "manager_id": user.manager_id,
         "avatar_url": getattr(user, "avatar_url", None),
         "whatsapp_number": getattr(user, "whatsapp_number", None),
         "linkedin_url": getattr(user, "linkedin_url", None),

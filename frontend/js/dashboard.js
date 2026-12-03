@@ -479,25 +479,10 @@ async function loadTodayAttendance() {
 }
 
 async function handlePunchToggle() {
-    const desktopBtn = document.getElementById("punchActionBtn");
-    const mobileBtn = document.getElementById("mobileCheckInBtn");
-    if (desktopBtn) desktopBtn.disabled = true;
-    if (mobileBtn) mobileBtn.disabled = true;
-
-    try {
-        if (!todayAttendance || !todayAttendance.punch_in) {
-            await apiRequest("/attendance/punch-in", "POST", { notes: "Checked in via Zenwork" });
-            showToast("Checked in! Your work session timer has started.", "success");
-        } else if (!todayAttendance.punch_out) {
-            await apiRequest("/attendance/punch-out", "POST", { notes: "Checked out via Zenwork" });
-            showToast("Checked out! Today's work hours have been logged.", "success");
-        }
-        await loadTodayAttendance();
-    } catch (err) {
-        showToast(err.message || "Unable to update attendance right now.", "error");
-        if (desktopBtn) desktopBtn.disabled = false;
-        if (mobileBtn) mobileBtn.disabled = false;
+    if (typeof zenVerifyAndPunch === "function") {
+        return await zenVerifyAndPunch();
     }
+    showToast("Camera verification module is still loading. Refresh and try again.", "error");
 }
 
 // 4. ANNOUNCEMENTS, PERFORMANCE & QUERIES COUNT

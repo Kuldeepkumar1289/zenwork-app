@@ -27,12 +27,13 @@ The dashboard is the application home after authentication. Use `login.html` to 
 - **Chats and communications:** notices, chat invitations, direct messages, media sharing, and WebSocket notification events.
 - **Queries:** cross-department requests with priority, assignment, and resolution notes.
 - **Admin Control:** company overview, employee management, and administrative task/attendance overrides.
-- **Zen Power Suite:** team capacity and presence, focus sessions, morning and end-of-day summaries, blocker-to-query workflow, chat-to-task conversion, read-only client progress links, kudos, and leaderboard.
+ **Team & Focus Tools:** a 45-minute focus timer, daily work summary, team workload and availability, client progress-link creation and preview, and teammate appreciation with a leaderboard. Additional blocker/query and chat-to-task operations are available through the Zen API; they are not controls in this panel.
 - **Profile and settings:** profile details, avatar, and password change/reset.
 
+4. If work is blocked, report the blocker from the task. Use **Queries** for cross-department help. The Zen API also supports creating a linked high-priority query and resolving it while resuming its blocked task; these actions are not currently exposed in the Team & Focus Tools panel.
 ## Using the Workspace
-
-### Create a workspace and onboard employees
+ The **Team & Focus Tools** panel lets a user enter a title and create a client progress link. The UI uses the API defaults: all company tasks and a seven-day expiry. Existing links can be previewed from the panel. The API supports selecting task IDs, setting an expiry from 1 to 90 days, and revoking links, but those options are not currently provided by this panel. The public portal is read-only; treat its URL as a secret until it expires or is revoked.
+ The dashboard's **Performance** view provides the performance scorecard. **Team & Focus Tools** shows team workload and presence, focus state, the daily summary, kudos, and the leaderboard according to the signed-in user's company data.
 
 1. Open [the sign-in page](https://zenwork-frontend-1qja.onrender.com/login.html) and choose the company registration option.
 2. Enter the company name, optional company code, administrator name, work email, and a password of at least six characters. Registration creates the company workspace and its first admin account.

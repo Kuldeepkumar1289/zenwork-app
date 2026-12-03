@@ -438,6 +438,7 @@ function renderOrgBody() {
 
   // Nested Reporting Tree View
   const visibleTree = orgSearchQuery ? _filterOrgTreeNodes(cachedOrgTree) : cachedOrgTree;
+  const hasAnyDirectReports = visibleTree.some(n => Array.isArray(n.subordinates) && n.subordinates.length > 0);
 
   if (!visibleTree.length) {
     body.innerHTML = `
@@ -456,6 +457,7 @@ function renderOrgBody() {
           <p class="text-xs text-gray-500 mt-0.5">Visual manager-to-team hierarchy. Click Email, WhatsApp, or LinkedIn on any card to connect.</p>
         </div>
         <div class="flex items-center gap-2">
+          ${hasAnyDirectReports ? `
           <button type="button" onclick="toggleAllOrgTreeBranches(true)"
             class="px-2.5 py-1.5 rounded-lg border border-[#DCE5DF] bg-white hover:bg-gray-50 text-[11px] font-semibold text-gray-700 cursor-pointer">
             Expand All
@@ -464,6 +466,7 @@ function renderOrgBody() {
             class="px-2.5 py-1.5 rounded-lg border border-[#DCE5DF] bg-white hover:bg-gray-50 text-[11px] font-semibold text-gray-700 cursor-pointer">
             Collapse
           </button>
+        ` : ""}
           <span class="px-3 py-1 rounded-full text-xs font-semibold bg-[#EBF3EF] text-[#1E6B52] whitespace-nowrap">
             ${cachedOrgUsers.length} active
           </span>

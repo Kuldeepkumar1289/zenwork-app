@@ -872,29 +872,6 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// __zenPunchPatched: enforce shift-completed lock after check-out until next day
-(function() {
-  const observer = new MutationObserver(() => {
-    const btn = document.getElementById("punchActionBtn");
-    const label = document.getElementById("shiftStatusLabel");
-    if (!btn || !label) return;
-    const txt = (label.textContent || "").toLowerCase();
-    if ((txt.includes("checked out") || txt.includes("completed") || txt.includes("half_day") || txt.includes("present")) && btn.textContent.trim().toLowerCase() === "check in") {
-      btn.textContent = "Shift Completed";
-      btn.disabled = true;
-      if (!btn.className.includes("opacity-60")) btn.className += " opacity-60 cursor-not-allowed";
-    }
-  });
-  if (document.body) {
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-  } else {
-    document.addEventListener("DOMContentLoaded", () => {
-      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-    });
-  }
-})();
-
-
 
 // __zenCleanPunchState: sync punch button cleanly without DOM mutation loops
 function zenApplyPunchState(att) {

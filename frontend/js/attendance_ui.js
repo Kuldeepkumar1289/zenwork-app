@@ -554,17 +554,18 @@ async function loadMonthlyAttendanceHistory(monthStr) {
 
             <div class="sm:text-right sm:min-w-[145px] pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F0F4F2]">
               <div class="flex sm:justify-end items-baseline gap-1.5">
-                <span class="text-base font-bold text-[#1E6B52]">${_fmtHrsPretty(hrs)}</span>
+                <span ${isLive ? 'id="liveShiftRowTimer"' : ''} class="text-base font-bold text-[#1E6B52] tabular-nums">${_fmtHrsPretty(hrs)}</span>
                 <span class="text-[11px] text-gray-400">/ 8h</span>
               </div>
               <div class="w-full sm:w-32 h-1.5 bg-gray-100 rounded-full overflow-hidden mt-1.5 sm:ml-auto">
-                <div class="h-full bg-[#1E6B52] rounded-full transition-all" style="width: ${pct}%"></div>
+                <div ${isLive ? 'id="liveShiftRowBar"' : ''} class="h-full bg-[#1E6B52] rounded-full transition-all" style="width: ${pct}%"></div>
               </div>
             </div>
           </div>
         </div>
       `;
     }).join("");
+    if (typeof window.__zenTickLiveClock === "function") window.__zenTickLiveClock();
   } catch (err) {
     listEl.innerHTML = `<p class="py-5 text-center text-xs text-red-500">Could not load attendance log: ${err.message || ""}</p>`;
   }

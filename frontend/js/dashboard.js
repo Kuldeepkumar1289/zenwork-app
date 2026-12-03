@@ -8,9 +8,9 @@ function showToast(message, type = "info") {
     if (existing) existing.remove();
 
     const colors = {
-        success: { bg: "#ECFDF5", border: "#A7F3D0", text: "#065F46", icon: "✓" },
+        success: { bg: "#ECFDF5", border: "#A7F3D0", text: "#065F46", icon: "" },
         error:   { bg: "#FEF2F2", border: "#FECACA", text: "#991B1B", icon: "!" },
-        info:    { bg: "#F8FAFC", border: "#CBD5E1", text: "#0F172A", icon: "•" }
+        info:    { bg: "#F8FAFC", border: "#CBD5E1", text: "#0F172A", icon: "|" }
     };
     const theme = colors[type] || colors.info;
 
@@ -36,7 +36,6 @@ function showToast(message, type = "info") {
         transition: opacity 0.25s ease;
     `;
     toast.innerHTML = `
-        <span style="width:20px;height:20px;border-radius:999px;background:${theme.text};color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;">${theme.icon}</span>
         <span>${message}</span>
     `;
     document.body.appendChild(toast);
@@ -174,26 +173,15 @@ function renderTasksTable(tasksList) {
         const dueText = task.due_date ? new Date(task.due_date).toLocaleDateString([], { month: 'short', day: 'numeric' }) : "Today";
 
         return `
-            <tr class="hover:bg-[#F9FBFA] transition">
-                <td class="py-3 flex items-center gap-2.5">
-                    <input type="checkbox" ${isDone ? "checked disabled" : ""} onchange="markTaskDone(${task.id})"
-                        class="w-4 h-4 rounded accent-[#1E6B52] cursor-pointer">
-                    <span class="font-medium ${isDone ? 'line-through text-gray-400' : 'text-gray-900'}">${task.title}</span>
-                </td>
-                <td class="py-3 text-gray-500">${task.priority}</td>
-                <td class="py-3">
-                    <span class="px-2.5 py-1 rounded-md text-[10px] font-semibold ${statusStyles[task.status] || ''}">
+            <tr class="hover:bg-[#F9FBFA] transition"><td class="py-3 flex items-center gap-2.5"><input type="checkbox" ${isDone ? "checked disabled" : ""} onchange="markTaskDone(${task.id})"
+                        class="w-4 h-4 rounded accent-[#1E6B52] cursor-pointer"><span class="font-medium ${isDone ? 'line-through text-gray-400' : 'text-gray-900'}">${task.title}</span></td><td class="py-3 text-gray-500">${task.priority}</td><td class="py-3"><span class="px-2.5 py-1 rounded-md text-[10px] font-semibold ${statusStyles[task.status] || ''}">
                         ${task.status.replace("_", " ")}
-                    </span>
-                </td>
-                <td class="py-3 text-amber-700 font-medium">${dueText}</td>
-                <td class="py-3 text-right">
+                    </span></td><td class="py-3 text-amber-700 font-medium">${dueText}</td><td class="py-3 text-right">
                     ${!isDone
                         ? `<button onclick="markTaskDone(${task.id})" class="text-[11px] font-medium text-[#1E6B52] hover:underline">Complete</button>`
-                        : `<span class="text-[11px] text-gray-400">✓ Done</span>`
+                        : `<span class="text-[11px] text-gray-400"> Done</span>`
                     }
-                </td>
-            </tr>
+                </td></tr>
         `;
     }).join("");
 }
@@ -290,32 +278,17 @@ function handleSearchFilter(query) {
     const secHtml = matchedSections.map(s => `
         <button type="button" onclick="closeSearchResultsPopup(); switchSection('${s.key}');"
             style="width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:0;background:transparent;display:flex;justify-content:space-between;align-items:center;cursor:pointer;"
-            onmouseover="this.style.background='#F1F5F9'" onmouseout="this.style.background='transparent'">
-            <div>
-                <div style="font-weight:700;color:#0F172A;">${s.label}</div>
-                <div style="font-size:11px;color:#64748B;">${s.desc}</div>
-            </div>
-            <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:#E2E8F0;color:#334155;">Section</span>
-        </button>
+            onmouseover="this.style.background='#F1F5F9'" onmouseout="this.style.background='transparent'"><div><div style="font-weight:700;color:#0F172A;">${s.label}</div><div style="font-size:11px;color:#64748B;">${s.desc}</div></div><span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:#E2E8F0;color:#334155;">Section</span></button>
     `).join("");
 
     const taskHtml = matchedTasks.map(t => `
         <button type="button" onclick="closeSearchResultsPopup(); switchSection('tasks');"
             style="width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:0;background:transparent;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;"
-            onmouseover="this.style.background='#F1F5F9'" onmouseout="this.style.background='transparent'">
-            <div style="min-width:0;">
-                <div style="font-weight:600;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.title}</div>
-                <div style="font-size:11px;color:#64748B;">${t.priority || "MEDIUM"} &bull; ${(t.status || "TODO").replace("_", " ")}</div>
-            </div>
-            <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:#DCFCE7;color:#166534;flex-shrink:0;">Task</span>
-        </button>
+            onmouseover="this.style.background='#F1F5F9'" onmouseout="this.style.background='transparent'"><div style="min-width:0;"><div style="font-weight:600;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.title}</div><div style="font-size:11px;color:#64748B;">${t.priority || "MEDIUM"} &bull; ${(t.status || "TODO").replace("_", " ")}</div></div><span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:#DCFCE7;color:#166534;flex-shrink:0;">Task</span></button>
     `).join("");
 
     popup.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 6px 8px;border-bottom:1px solid #E2E8F0;margin-bottom:6px;">
-            <span style="font-size:11px;font-weight:700;color:#475569;">Search results for "${trimmed}"</span>
-            <button type="button" onclick="closeSearchResultsPopup()" style="border:0;background:none;color:#64748B;font-weight:700;cursor:pointer;">✕</button>
-        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 6px 8px;border-bottom:1px solid #E2E8F0;margin-bottom:6px;"><span style="font-size:11px;font-weight:700;color:#475569;">Search results for "${trimmed}"</span><button type="button" onclick="closeSearchResultsPopup()" style="border:0;background:none;color:#64748B;font-weight:700;cursor:pointer;">X</button></div>
         ${secHtml}${taskHtml}
         ${(!secHtml && !taskHtml) ? `<div style="padding:14px;text-align:center;color:#64748B;">No matching tasks or sections found.</div>` : ""}
     `;
@@ -432,7 +405,7 @@ async function loadTodayAttendance() {
                 syncMobileAttendanceUI({
                     btnText: "Check out",
                     btnDisabled: false,
-                    statusText: "Checked in • Live",
+                    statusText: "Checked in | Live",
                     timerText: liveStr
                 });
             };
@@ -493,20 +466,11 @@ async function loadAnnouncements() {
         const notices = await apiRequest("/communications/");
         if (!notices || !notices.length) {
             feed.innerHTML = `
-                <div class="p-2.5 rounded-xl bg-[#F6F8F7] flex items-center justify-between">
-                    <div><p class="font-semibold text-gray-800"># general-workspace</p><p class="text-[11px] text-gray-400">Welcome to Zenwork!</p></div>
-                    <span class="px-1.5 py-0.5 text-[10px] rounded bg-[#E6F4EA] text-[#1E6B52] font-semibold">1</span>
-                </div>`;
+                <div class="p-2.5 rounded-xl bg-[#F6F8F7] flex items-center justify-between"><div><p class="font-semibold text-gray-800"># general-workspace</p><p class="text-[11px] text-gray-400">Welcome to Zenwork!</p></div><span class="px-1.5 py-0.5 text-[10px] rounded bg-[#E6F4EA] text-[#1E6B52] font-semibold">1</span></div>`;
             return;
         }
         feed.innerHTML = notices.slice(0, 2).map(n => `
-            <div class="p-2.5 rounded-xl bg-[#F6F8F7] flex items-center justify-between">
-                <div class="truncate pr-2">
-                    <p class="font-semibold text-gray-800 truncate"># ${n.title}</p>
-                    <p class="text-[11px] text-gray-400 truncate">${n.content}</p>
-                </div>
-                <span class="px-1.5 py-0.5 text-[10px] rounded bg-[#E6F4EA] text-[#1E6B52] font-semibold">New</span>
-            </div>
+            <div class="p-2.5 rounded-xl bg-[#F6F8F7] flex items-center justify-between"><div class="truncate pr-2"><p class="font-semibold text-gray-800 truncate"># ${n.title}</p><p class="text-[11px] text-gray-400 truncate">${n.content}</p></div><span class="px-1.5 py-0.5 text-[10px] rounded bg-[#E6F4EA] text-[#1E6B52] font-semibold">New</span></div>
         `).join("");
     } catch (e) {}
 }
@@ -584,7 +548,7 @@ async function renderDashboardLiveTeamPulse() {
     const checkedIn = people.filter(p => window.LivePresence.getStatus(p.id).state === "CHECKED_IN").length;
     const wfhOrLeave = people.filter(p => ["WFH", "ON_LEAVE"].includes(window.LivePresence.getStatus(p.id).state)).length;
     if (chipEl) {
-        chipEl.textContent = `${checkedIn} Checked in • ${wfhOrLeave} WFH/Leave`;
+        chipEl.textContent = `${checkedIn} Checked in | ${wfhOrLeave} WFH/Leave`;
     }
 
     if (!people.length) {
@@ -602,14 +566,7 @@ async function renderDashboardLiveTeamPulse() {
             : (p.designation || p.role_tier);
 
         return `
-            <div class="live-member-card">
-                <span class="avatar sm">${typeof initials === "function" ? initials(p.full_name) : p.full_name[0]}</span>
-                <div class="flex-1 min-w-0">
-                    <b>${typeof esc === "function" ? esc(p.full_name) : p.full_name} <span class="font-mono text-[11px] opacity-70">[${window.LivePresence.formatId(p)}]</span></b>
-                    <small class="truncate">${typeof esc === "function" ? esc(activityText) : activityText}</small>
-                    <div class="mt-1">${window.LivePresence.badgeHtml(p.id, true)}</div>
-                </div>
-            </div>
+            <div class="live-member-card"><span class="avatar sm">${typeof initials === "function" ? initials(p.full_name) : p.full_name[0]}</span><div class="flex-1 min-w-0"><b>${typeof esc === "function" ? esc(p.full_name) : p.full_name} <span class="font-mono text-[11px] opacity-70">[${window.LivePresence.formatId(p)}]</span></b><small class="truncate">${typeof esc === "function" ? esc(activityText) : activityText}</small><div class="mt-1">${window.LivePresence.badgeHtml(p.id, true)}</div></div></div>
         `;
     }).join("");
 }
@@ -624,7 +581,7 @@ async function openTaskModal() {
         const people = Object.values(usersById);
         selectEl.innerHTML = `<option value="">Select teammate...</option>` + people.map(u => {
             const st = window.LivePresence.getStatus(u.id).label;
-            return `<option value="${u.id}">${window.LivePresence.formatNameWithId(u)} • ${u.role_tier} (${st})</option>`;
+            return `<option value="${u.id}">${window.LivePresence.formatNameWithId(u)} | ${u.role_tier} (${st})</option>`;
         }).join("");
     }
 }
@@ -720,10 +677,7 @@ function switchSection(sectionName) {
         dashView.classList.add("hidden");
         dynView.classList.remove("hidden");
         dynView.innerHTML = `
-            <div class="bg-white p-6 rounded-2xl border border-[#E6ECE8]">
-                <h2 class="text-lg font-semibold text-gray-900 capitalize">${sectionName} Workspace</h2>
-                <p class="text-xs text-gray-500 mt-1">Workspace module ready.</p>
-            </div>`;
+            <div class="bg-white p-6 rounded-2xl border border-[#E6ECE8]"><h2 class="text-lg font-semibold text-gray-900 capitalize">${sectionName} Workspace</h2><p class="text-xs text-gray-500 mt-1">Workspace module ready.</p></div>`;
     }
 }
 
@@ -776,10 +730,7 @@ document.addEventListener("DOMContentLoaded", () => {
         color: #0F172A;
       `;
     box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <b style="font-size:13px;color:#0F172A;">${title}</b>
-        <button type="button" onclick="document.getElementById('zenPopover')?.remove()" style="font-size:13px;color:#64748B;cursor:pointer;">✕</button>
-      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><b style="font-size:13px;color:#0F172A;">${title}</b><button type="button" onclick="document.getElementById('zenPopover')?.remove()" style="font-size:13px;color:#64748B;cursor:pointer;">X</button></div>
       ${bodyHtml}
     `;
     document.body.appendChild(box);
@@ -803,27 +754,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const chatNotifRows = unreadChats.map(c => `
         <div onclick="document.getElementById('zenPopover')?.remove(); switchSection('chats'); setTimeout(() => openChat('dm-${c.partnerId}'), 120);"
-          style="padding:8px 10px;border-radius:10px;background:#EEF2FF;border:1px solid #C7D2FE;margin-bottom:6px;font-size:12px;cursor:pointer;">
-          <div style="display:flex;justify-content:space-between;font-weight:700;color:#1E1B4B;">
-            <span>${c.title}</span>
-            <span style="font-size:10px;color:#4F46E5;">${c.time}</span>
-          </div>
-          <div style="color:#475569;font-size:11px;margin-top:2px;">${c.sub}</div>
-        </div>
+          style="padding:8px 10px;border-radius:10px;background:#EEF2FF;border:1px solid #C7D2FE;margin-bottom:6px;font-size:12px;cursor:pointer;"><div style="display:flex;justify-content:space-between;font-weight:700;color:#1E1B4B;"><span>${c.title}</span><span style="font-size:10px;color:#4F46E5;">${c.time}</span></div><div style="color:#475569;font-size:11px;margin-top:2px;">${c.sub}</div></div>
       `).join("");
 
       const taskRows = pendingTasks.slice(0, 3).map(t => `
-        <div style="padding:8px 10px;border-radius:10px;background:#F8FAFC;margin-bottom:6px;font-size:12px;">
-          <div style="font-weight:600;color:#0F172A;">${t.title}</div>
-          <div style="color:#64748B;font-size:11px;">Status: ${t.status} • Priority: ${t.priority}</div>
-        </div>
+        <div style="padding:8px 10px;border-radius:10px;background:#F8FAFC;margin-bottom:6px;font-size:12px;"><div style="font-weight:600;color:#0F172A;">${t.title}</div><div style="color:#64748B;font-size:11px;">Status: ${t.status} | Priority: ${t.priority}</div></div>
       `).join("");
 
       showHeaderPopover(notifBtn, "notif", "Workspace Notifications", `
         <div style="font-size:12px;color:#475569;margin-bottom:8px;line-height:1.5;">
-          • <b>${unreadChats.length}</b> unread chat alert(s)<br>
-          • <b>${pendingTasks.length}</b> active task(s) in your queue<br>
-          • <b>${openQ}</b> open query awaiting response
+          | <b>${unreadChats.length}</b> unread chat alert(s)<br>
+          | <b>${pendingTasks.length}</b> active task(s) in your queue<br>
+          | <b>${openQ}</b> open query awaiting response
         </div>
         ${chatNotifRows}
         ${taskRows || (!chatNotifRows ? `<p style="font-size:12px;color:#94A3B8;margin:6px 0;">You're all caught up!</p>` : "")}

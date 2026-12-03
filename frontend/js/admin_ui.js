@@ -28,7 +28,7 @@ function buildManagerSelectOptions(users, selectedManagerId, excludeUserId = nul
     for (const sup of supervisors) {
         const code = sup.employee_code ? `[${sup.employee_code}] ` : "";
         const sel = Number(selectedManagerId) === Number(sup.id) ? "selected" : "";
-        opts += `<option value="${sup.id}" ${sel}>${code}${sup.full_name} • ${sup.role_tier}</option>`;
+        opts += `<option value="${sup.id}" ${sel}>${code}${sup.full_name} | ${sup.role_tier}</option>`;
     }
     return opts;
 }
@@ -44,151 +44,24 @@ async function renderAdminSection() {
     }
 
     container.innerHTML = `
-        <div class="flex items-center justify-between flex-wrap gap-3">
-            <div>
-                <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-600">MASTER CONTROL</span>
-                <h1 class="text-2xl font-semibold text-gray-900">Super Admin Panel</h1>
-                <p class="text-xs text-gray-500 mt-0.5">Onboard employees into <b>${currentUser.company_name}</b>, manage roles &amp; reporting lines, and configure Office Wi-Fi check-in rules.</p>
-            </div>
-        </div>
-
-        <!-- 5 Global Master KPI Cards -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4">
-            <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
-                <p class="text-[11px] text-gray-500">Total Members</p>
-                <p id="admTotalUsers" class="text-2xl font-bold text-gray-900 mt-1">0</p>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
-                <p class="text-[11px] text-gray-500">Total Tasks</p>
-                <p id="admTotalTasks" class="text-2xl font-bold text-gray-900 mt-1">0</p>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
-                <p class="text-[11px] text-gray-500">Active Blockers</p>
-                <p id="admBlockers" class="text-2xl font-bold text-red-600 mt-1">0</p>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
-                <p class="text-[11px] text-gray-500">Pending Leaves/WFH</p>
-                <p id="admLeaves" class="text-2xl font-bold text-amber-600 mt-1">0</p>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8] col-span-2 sm:col-span-1">
-                <p class="text-[11px] text-gray-500">Open Queries</p>
-                <p id="admQueries" class="text-2xl font-bold text-[#1E6B52] mt-1">0</p>
-            </div>
-        </div>
-
-        <!-- Office Wi-Fi & Attendance Security Card -->
-        <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 mt-4">
-            <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
-                <div>
-                    <h2 class="text-sm font-semibold text-gray-900">Office Wi-Fi IP &amp; Attendance Verification</h2>
-                    <p class="text-[11px] text-gray-500">
+        <div class="flex items-center justify-between flex-wrap gap-3"><div><span class="text-[10px] font-semibold uppercase tracking-wider text-amber-600">MASTER CONTROL</span><h1 class="text-2xl font-semibold text-gray-900">Super Admin Panel</h1><p class="text-xs text-gray-500 mt-0.5">Onboard employees into <b>${currentUser.company_name}</b>, manage roles &amp; reporting lines, and configure Office Wi-Fi check-in rules.</p></div></div><!-- 5 Global Master KPI Cards --><div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4"><div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]"><p class="text-[11px] text-gray-500">Total Members</p><p id="admTotalUsers" class="text-2xl font-bold text-gray-900 mt-1">0</p></div><div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]"><p class="text-[11px] text-gray-500">Total Tasks</p><p id="admTotalTasks" class="text-2xl font-bold text-gray-900 mt-1">0</p></div><div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]"><p class="text-[11px] text-gray-500">Active Blockers</p><p id="admBlockers" class="text-2xl font-bold text-red-600 mt-1">0</p></div><div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]"><p class="text-[11px] text-gray-500">Pending Leaves/WFH</p><p id="admLeaves" class="text-2xl font-bold text-amber-600 mt-1">0</p></div><div class="bg-white p-4 rounded-2xl border border-[#E6ECE8] col-span-2 sm:col-span-1"><p class="text-[11px] text-gray-500">Open Queries</p><p id="admQueries" class="text-2xl font-bold text-[#1E6B52] mt-1">0</p></div></div><!-- Office Wi-Fi & Attendance Security Card --><div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 mt-4"><div class="flex items-center justify-between flex-wrap gap-2 mb-3"><div><h2 class="text-sm font-semibold text-gray-900">Office Wi-Fi IP &amp; Attendance Verification</h2><p class="text-[11px] text-gray-500">
                         In-office employees must connect to an allowed Office Wi-Fi IP (plus camera face match for check-in; Wi-Fi IP only for check-out).
-                    </p>
-                </div>
-                <span id="admDetectedIpBadge" class="text-xs font-mono font-semibold px-3 py-1 rounded-full bg-[#EBF3EF] text-[#1E6B52]">
+                    </p></div><span id="admDetectedIpBadge" class="text-xs font-mono font-semibold px-3 py-1 rounded-full bg-[#EBF3EF] text-[#1E6B52]">
                     Current IP: detecting...
-                </span>
-            </div>
-
-            <form onsubmit="handleSaveOfficeWifi(event)" class="flex flex-col sm:flex-row gap-2.5 text-xs">
-                <input type="text" id="admOfficeAllowedIps" required placeholder="e.g. 49.36.120.14 or 49.36.120.14, 103.21.54."
-                    class="flex-1 px-3 py-2.5 rounded-xl border border-gray-200 font-mono">
-                <button type="button" onclick="fillCurrentWifiIp()" class="px-3.5 py-2.5 rounded-xl border border-[#DCE5DF] bg-[#F9FBFA] hover:bg-gray-100 text-gray-800 font-semibold cursor-pointer">
+                </span></div><form onsubmit="handleSaveOfficeWifi(event)" class="flex flex-col sm:flex-row gap-2.5 text-xs"><input type="text" id="admOfficeAllowedIps" required placeholder="e.g. 49.36.120.14 or 49.36.120.14, 103.21.54."
+                    class="flex-1 px-3 py-2.5 rounded-xl border border-gray-200 font-mono"><button type="button" onclick="fillCurrentWifiIp()" class="px-3.5 py-2.5 rounded-xl border border-[#DCE5DF] bg-[#F9FBFA] hover:bg-gray-100 text-gray-800 font-semibold cursor-pointer">
                     Use Current Wi-Fi IP
-                </button>
-                <button type="submit" id="admSaveWifiBtn" class="px-5 py-2.5 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white font-semibold cursor-pointer">
+                </button><button type="submit" id="admSaveWifiBtn" class="px-5 py-2.5 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white font-semibold cursor-pointer">
                     Save Office IP
-                </button>
-            </form>
-        </div>
-
-        <!-- Onboard New Employee Card -->
-        <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 mt-4">
-            <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
-                <div>
-                    <h2 class="text-sm font-semibold text-gray-900">Onboard New Employee</h2>
-                    <p class="text-[11px] text-gray-400">
+                </button></form></div><!-- Onboard New Employee Card --><div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 mt-4"><div class="flex items-center justify-between flex-wrap gap-2 mb-3"><div><h2 class="text-sm font-semibold text-gray-900">Onboard New Employee</h2><p class="text-[11px] text-gray-400">
                         Creates an employee locked to <b>${currentUser.company_name}</b> (${currentUser.company_code || "ORG"}) with your entered Employee ID and an auto-generated temporary password.
-                    </p>
-                </div>
-                <span class="chip">Organization Locked</span>
-            </div>
-
-            <form id="adminAddEmployeeForm" onsubmit="handleAdminAddEmployee(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-                <div>
-                    <label class="block font-medium text-gray-700 mb-1">Employee ID</label>
-                    <input type="text" id="admNewEmpCode" required placeholder="e.g. EMP-101"
-                        class="w-full px-3 py-2 rounded-xl border border-gray-200 uppercase">
-                </div>
-                <div>
-                    <label class="block font-medium text-gray-700 mb-1">Employee Full Name</label>
-                    <input type="text" id="admNewEmpName" required placeholder="Priya Verma"
-                        class="w-full px-3 py-2 rounded-xl border border-gray-200">
-                </div>
-                <div>
-                    <label class="block font-medium text-gray-700 mb-1">Work Email</label>
-                    <input type="email" id="admNewEmpEmail" required placeholder="priya@company.com"
-                        class="w-full px-3 py-2 rounded-xl border border-gray-200">
-                </div>
-                <div>
-                    <label class="block font-medium text-gray-700 mb-1">Designation</label>
-                    <input type="text" id="admNewEmpDesig" required placeholder="Backend Developer"
-                        class="w-full px-3 py-2 rounded-xl border border-gray-200">
-                </div>
-                <div>
-                    <label class="block font-medium text-gray-700 mb-1">Role Tier</label>
-                    <select id="admNewEmpRole" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white">
-                        <option value="INTERN">INTERN (L6)</option>
-                        <option value="MEMBER" selected>MEMBER (L5)</option>
-                        <option value="TEAM_LEAD">TEAM_LEAD (L4)</option>
-                        <option value="MANAGER">MANAGER (L3)</option>
-                        <option value="HR">HR (L2)</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block font-medium text-gray-700 mb-1">Reporting Manager / Lead</label>
-                    <select id="admNewEmpMgr" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white">
-                        <option value="">Top Level (No Manager)</option>
-                    </select>
-                </div>
-                <div class="sm:col-span-2 lg:col-span-3 flex justify-end pt-1">
-                    <button type="submit" id="admAddEmpBtn" class="w-full sm:w-auto py-2.5 px-5 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white font-semibold cursor-pointer">
+                    </p></div><span class="chip">Organization Locked</span></div><form id="adminAddEmployeeForm" onsubmit="handleAdminAddEmployee(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"><div><label class="block font-medium text-gray-700 mb-1">Employee ID</label><input type="text" id="admNewEmpCode" required placeholder="e.g. EMP-101"
+                        class="w-full px-3 py-2 rounded-xl border border-gray-200 uppercase"></div><div><label class="block font-medium text-gray-700 mb-1">Employee Full Name</label><input type="text" id="admNewEmpName" required placeholder="Priya Verma"
+                        class="w-full px-3 py-2 rounded-xl border border-gray-200"></div><div><label class="block font-medium text-gray-700 mb-1">Work Email</label><input type="email" id="admNewEmpEmail" required placeholder="priya@company.com"
+                        class="w-full px-3 py-2 rounded-xl border border-gray-200"></div><div><label class="block font-medium text-gray-700 mb-1">Designation</label><input type="text" id="admNewEmpDesig" required placeholder="Backend Developer"
+                        class="w-full px-3 py-2 rounded-xl border border-gray-200"></div><div><label class="block font-medium text-gray-700 mb-1">Role Tier</label><select id="admNewEmpRole" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white"><option value="INTERN">INTERN (L6)</option><option value="MEMBER" selected>MEMBER (L5)</option><option value="TEAM_LEAD">TEAM_LEAD (L4)</option><option value="MANAGER">MANAGER (L3)</option><option value="HR">HR (L2)</option></select></div><div><label class="block font-medium text-gray-700 mb-1">Reporting Manager / Lead</label><select id="admNewEmpMgr" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white"><option value="">Top Level (No Manager)</option></select></div><div class="sm:col-span-2 lg:col-span-3 flex justify-end pt-1"><button type="submit" id="admAddEmpBtn" class="w-full sm:w-auto py-2.5 px-5 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white font-semibold cursor-pointer">
                         + Create Employee Account
-                    </button>
-                </div>
-            </form>
-
-            <div id="admCreatedCredsBox" class="hidden mt-4 p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#065F46]"></div>
-        </div>
-
-        <!-- User Role & Reporting Structure Table -->
-        <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 mt-4">
-            <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
-                <div>
-                    <h2 class="text-sm font-semibold text-gray-900">Workspace Members, Role Structure &amp; Reporting Lines</h2>
-                    <p class="text-[11px] text-gray-400">Assign reporting managers, update role tiers (Max 3 Admins), or reset an employee's Face ID</p>
-                </div>
-                <span id="adminSlotBadge" class="text-xs font-medium px-3 py-1 rounded-full bg-[#EBF3EF] text-[#1E6B52]">Admins: 1 / 3</span>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[740px] text-left border-collapse">
-                    <thead>
-                        <tr class="border-b border-[#F0F4F2] text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-                            <th class="py-2.5">ID</th>
-                            <th class="py-2.5">Employee</th>
-                            <th class="py-2.5">Designation</th>
-                            <th class="py-2.5">Reports To</th>
-                            <th class="py-2.5">Role Tier</th>
-                            <th class="py-2.5 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="adminUsersTableBody" class="divide-y divide-[#F0F4F2] text-xs">
-                        <tr><td colspan="6" class="py-6 text-center text-gray-400">Loading workspace members...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
+                    </button></div></form><div id="admCreatedCredsBox" class="hidden mt-4 p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#065F46]"></div></div><!-- User Role & Reporting Structure Table --><div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 mt-4"><div class="flex items-center justify-between flex-wrap gap-2 mb-4"><div><h2 class="text-sm font-semibold text-gray-900">Workspace Members, Role Structure &amp; Reporting Lines</h2><p class="text-[11px] text-gray-400">Assign reporting managers, update role tiers (Max 3 Admins), or reset an employee's Face ID</p></div><span id="adminSlotBadge" class="text-xs font-medium px-3 py-1 rounded-full bg-[#EBF3EF] text-[#1E6B52]">Admins: 1 / 3</span></div><div class="overflow-x-auto"><table class="w-full min-w-[740px] text-left border-collapse"><thead><tr class="border-b border-[#F0F4F2] text-[11px] font-semibold uppercase tracking-wider text-gray-400"><th class="py-2.5">ID</th><th class="py-2.5">Employee</th><th class="py-2.5">Designation</th><th class="py-2.5">Reports To</th><th class="py-2.5">Role Tier</th><th class="py-2.5 text-right">Actions</th></tr></thead><tbody id="adminUsersTableBody" class="divide-y divide-[#F0F4F2] text-xs"><tr><td colspan="6" class="py-6 text-center text-gray-400">Loading workspace members...</td></tr></tbody></table></div></div>
     `;
 
     await Promise.all([loadAdminDashboardData(), loadOfficeWifiConfig()]);
@@ -282,11 +155,8 @@ async function handleAdminAddEmployee(e) {
         if (credsBox) {
             credsBox.classList.remove("hidden");
             credsBox.innerHTML = `
-                <b>✓ Employee Account Created!</b> Share these first-login credentials with <b>${res.employee.full_name}</b> (${res.employee.employee_code || "#" + res.employee.id}):<br>
-                <div class="mt-1.5 font-mono text-[12px] bg-white px-3 py-2 rounded-lg border border-[#A7F3D0]">
-                    Employee ID: <b>${res.employee.employee_code || "#" + res.employee.id}</b> &nbsp;|&nbsp; Email: <b>${res.employee.email}</b> &nbsp;|&nbsp; Temporary Password: <b>${res.temp_password}</b>
-                </div>
-                <span class="block mt-1 text-[11px] opacity-80">The employee will set their own personal password upon first sign-in.</span>
+                <b> Employee Account Created!</b> Share these first-login credentials with <b>${res.employee.full_name}</b> (${res.employee.employee_code || "#" + res.employee.id}):<br><div class="mt-1.5 font-mono text-[12px] bg-white px-3 py-2 rounded-lg border border-[#A7F3D0]">
+                    Employee ID: <b>${res.employee.employee_code || "#" + res.employee.id}</b> &nbsp;|&nbsp; Email: <b>${res.employee.email}</b> &nbsp;|&nbsp; Temporary Password: <b>${res.temp_password}</b></div><span class="block mt-1 text-[11px] opacity-80">The employee will set their own personal password upon first sign-in.</span>
             `;
         }
         if (typeof showToast === "function") showToast("Employee account created!", "success");
@@ -331,33 +201,11 @@ async function loadAdminDashboardData() {
             const mgrOptions = buildManagerSelectOptions(users, u.manager_id, u.id);
 
             return `
-                <tr class="hover:bg-[#F9FBFA]">
-                    <td class="py-3 text-gray-700 font-mono font-semibold">${displayId}</td>
-                    <td class="py-3">
-                        <p class="font-semibold text-gray-900">${u.full_name} ${isSelf ? '<span class="text-[10px] text-[#1E6B52]">(You)</span>' : ''}</p>
-                        <p class="text-[11px] text-gray-400">${u.email}</p>
-                    </td>
-                    <td class="py-3 text-gray-600">${u.designation}</td>
-                    <td class="py-3">
-                        <select id="mgr-${u.id}" class="max-w-[200px] px-2.5 py-1 rounded-lg border border-gray-200 bg-white text-xs">
+                <tr class="hover:bg-[#F9FBFA]"><td class="py-3 text-gray-700 font-mono font-semibold">${displayId}</td><td class="py-3"><p class="font-semibold text-gray-900">${u.full_name} ${isSelf ? '<span class="text-[10px] text-[#1E6B52]">(You)</span>' : ''}</p><p class="text-[11px] text-gray-400">${u.email}</p></td><td class="py-3 text-gray-600">${u.designation}</td><td class="py-3"><select id="mgr-${u.id}" class="max-w-[200px] px-2.5 py-1 rounded-lg border border-gray-200 bg-white text-xs">
                             ${mgrOptions}
-                        </select>
-                    </td>
-                    <td class="py-3">
-                        <select id="role-${u.id}" class="px-2.5 py-1 rounded-lg border border-gray-200 text-xs font-medium ${u.role_tier === 'ADMIN' ? 'bg-amber-50 text-amber-800 border-amber-200' : ''}">
-                            <option value="INTERN" ${u.role_tier === 'INTERN' ? 'selected' : ''}>INTERN</option>
-                            <option value="MEMBER" ${u.role_tier === 'MEMBER' ? 'selected' : ''}>MEMBER</option>
-                            <option value="TEAM_LEAD" ${u.role_tier === 'TEAM_LEAD' ? 'selected' : ''}>TEAM_LEAD</option>
-                            <option value="MANAGER" ${u.role_tier === 'MANAGER' ? 'selected' : ''}>MANAGER</option>
-                            <option value="HR" ${u.role_tier === 'HR' ? 'selected' : ''}>HR</option>
-                            <option value="ADMIN" ${u.role_tier === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
-                        </select>
-                    </td>
-                    <td class="py-3 text-right whitespace-nowrap space-x-1.5">
-                        <button onclick="saveUserAdminChanges(${u.id})" class="px-3 py-1 rounded-lg bg-[#1E6B52] hover:bg-[#15523E] text-white text-[11px] font-medium cursor-pointer">
+                        </select></td><td class="py-3"><select id="role-${u.id}" class="px-2.5 py-1 rounded-lg border border-gray-200 text-xs font-medium ${u.role_tier === 'ADMIN' ? 'bg-amber-50 text-amber-800 border-amber-200' : ''}"><option value="INTERN" ${u.role_tier === 'INTERN' ? 'selected' : ''}>INTERN</option><option value="MEMBER" ${u.role_tier === 'MEMBER' ? 'selected' : ''}>MEMBER</option><option value="TEAM_LEAD" ${u.role_tier === 'TEAM_LEAD' ? 'selected' : ''}>TEAM_LEAD</option><option value="MANAGER" ${u.role_tier === 'MANAGER' ? 'selected' : ''}>MANAGER</option><option value="HR" ${u.role_tier === 'HR' ? 'selected' : ''}>HR</option><option value="ADMIN" ${u.role_tier === 'ADMIN' ? 'selected' : ''}>ADMIN</option></select></td><td class="py-3 text-right whitespace-nowrap space-x-1.5"><button onclick="saveUserAdminChanges(${u.id})" class="px-3 py-1 rounded-lg bg-[#1E6B52] hover:bg-[#15523E] text-white text-[11px] font-medium cursor-pointer">
                             Save
-                        </button>
-                        <button onclick="resetEmployeeFaceId(${u.id}, '${u.full_name}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-[11px] hover:bg-amber-100 cursor-pointer">
+                        </button><button onclick="resetEmployeeFaceId(${u.id}, '${u.full_name}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-[11px] hover:bg-amber-100 cursor-pointer">
                             Reset Face
                         </button>
                         ${!isSelf ? `
@@ -365,8 +213,7 @@ async function loadAdminDashboardData() {
                                 Remove
                             </button>
                         ` : ''}
-                    </td>
-                </tr>
+                    </td></tr>
             `;
         }).join("");
     } catch (err) {

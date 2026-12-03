@@ -91,17 +91,11 @@ window.buildContactActionsHtml = function(person) {
   return `
     <div class="flex items-center gap-1.5 flex-wrap">
       ${emailHref ? `<a href="${emailHref}" onclick="event.stopPropagation()" title="Email ${esc(person.email)}"
-        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#F8FAFC] hover:bg-[#EEF2F6] text-gray-800 border border-[#CBD5E1] transition whitespace-nowrap">
-        <span>✉</span><span>Email</span>
-      </a>` : ""}
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#F8FAFC] hover:bg-[#EEF2F6] text-gray-800 border border-[#CBD5E1] transition whitespace-nowrap"><span>Email</span></a>` : ""}
       ${waHref ? `<a href="${waHref}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Chat on WhatsApp (${esc(person.whatsapp_number)})"
-        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#166534] border border-[#86EFAC] transition whitespace-nowrap">
-        <span>💬</span><span>WhatsApp</span>
-      </a>` : ""}
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#166534] border border-[#86EFAC] transition whitespace-nowrap"><span>WhatsApp</span></a>` : ""}
       ${liHref ? `<a href="${esc(liHref)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Open LinkedIn Profile"
-        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] border border-[#BFDBFE] transition whitespace-nowrap">
-        <span class="font-bold">in</span><span>LinkedIn</span>
-      </a>` : ""}
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] border border-[#BFDBFE] transition whitespace-nowrap"><span>LinkedIn</span></a>` : ""}
     </div>
   `;
 };
@@ -195,10 +189,9 @@ window.LivePresence = (() => {
       const tStr = new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       timeSuffix = ` (${tStr})`;
     }
-    const modeTag = (!compact && st.state === "CHECKED_IN" && st.mode === "WFH") ? " • WFH" : "";
+    const modeTag = (!compact && st.state === "CHECKED_IN" && st.mode === "WFH") ? " | WFH" : "";
     const pad = compact ? "2px 8px;font-size:10px;" : "4px 10px;font-size:11px;";
     return `<span style="display:inline-flex;align-items:center;gap:5px;padding:${pad}border-radius:999px;font-weight:600;white-space:nowrap;${styles[st.state] || styles.NOT_CHECKED_IN}">
-      <span style="width:6px;height:6px;border-radius:999px;background:${dots[st.state] || "#94A3B8"};"></span>
       ${esc(st.label)}${timeSuffix}${modeTag}
     </span>`;
   }
@@ -209,22 +202,14 @@ window.LivePresence = (() => {
 // 5. Reusable HTML Component Builders
 function pageHead(title, subtitle, actionHtml = "") {
   return `
-    <div class="page-head">
-      <div>
-        <h1>${esc(title)}</h1>
-        <p class="muted">${esc(subtitle)}</p>
-      </div>
+    <div class="page-head"><div><h1>${esc(title)}</h1><p class="muted">${esc(subtitle)}</p></div>
       ${actionHtml}
     </div>`;
 }
 
 function kpi(label, value, note = "") {
   return `
-    <article class="kpi glass">
-      <span>${esc(label)}</span>
-      <b>${esc(value)}</b>
-      <small>${esc(note)}</small>
-    </article>`;
+    <article class="kpi glass"><span>${esc(label)}</span><b>${esc(value)}</b><small>${esc(note)}</small></article>`;
 }
 
 function emptyState(text) {

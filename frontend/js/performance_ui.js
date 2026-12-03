@@ -41,21 +41,11 @@ async function renderPerformanceSection() {
       ${kpi("Completion rate", rate + "%", `${done} of ${total} tasks`)}
       ${kpi("Overdue", overdue, "Not completed, past due")}
       ${kpi("Blocked", blocked, "Waiting on something")}
-    </div>
-
-    <div class="split">
-      <section class="card glass">
-        <div class="card-head"><h2>Weekly velocity</h2><span class="chip push">${hasWeekly ? "Live" : "Sample curve"}</span></div>
-        <div id="perfChart" class="ridge"></div>
-      </section>
-
-      <section class="card glass">
-        <div class="card-head"><h2>Tasks by status</h2></div>
+    </div><div class="split"><section class="card glass"><div class="card-head"><h2>Weekly velocity</h2><span class="chip push">${hasWeekly ? "Live" : "Sample curve"}</span></div><div id="perfChart" class="ridge"></div></section><section class="card glass"><div class="card-head"><h2>Tasks by status</h2></div>
         ${barRows(statuses, total)}
         <div class="card-head" style="margin-top:18px"><h2>Tasks by priority</h2></div>
         ${barRows(priorities, total)}
-      </section>
-    </div>
+      </section></div>
   `);
 
   if (window.DaylightChart) DaylightChart.render(weekly, undefined, "perfChart");
@@ -64,11 +54,7 @@ async function renderPerformanceSection() {
 function barRows(items, total) {
   if (!total) return emptyState("No tasks yet.");
   return items.map(([label, n]) => `
-    <div class="bar-row">
-      <span>${esc(label)}</span>
-      <div class="bar"><i style="width:${Math.round((n / total) * 100)}%"></i></div>
-      <b>${n}</b>
-    </div>`).join("");
+    <div class="bar-row"><span>${esc(label)}</span><div class="bar"><i style="width:${Math.round((n / total) * 100)}%"></i></div><b>${n}</b></div>`).join("");
 }
 
 registerSection("performance", renderPerformanceSection);

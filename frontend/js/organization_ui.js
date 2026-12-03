@@ -44,17 +44,11 @@ function _orgContactButtons(u) {
   return `
     <div class="flex items-center gap-1.5 flex-wrap">
       ${emailHref ? `<a href="${emailHref}" onclick="event.stopPropagation()" title="Email ${_orgEsc(u.email)}"
-        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#F8FAFC] hover:bg-[#EEF2F6] text-gray-800 border border-[#CBD5E1] transition whitespace-nowrap">
-        <span>✉</span><span>Email</span>
-      </a>` : ""}
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#F8FAFC] hover:bg-[#EEF2F6] text-gray-800 border border-[#CBD5E1] transition whitespace-nowrap"><span></span><span>Email</span></a>` : ""}
       ${waHref ? `<a href="${waHref}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="WhatsApp (${_orgEsc(u.whatsapp_number)})"
-        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#166534] border border-[#86EFAC] transition whitespace-nowrap">
-        <span>💬</span><span>WhatsApp</span>
-      </a>` : ""}
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#166534] border border-[#86EFAC] transition whitespace-nowrap"><span></span><span>WhatsApp</span></a>` : ""}
       ${liHref ? `<a href="${_orgEsc(liHref)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Open LinkedIn Profile"
-        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] border border-[#BFDBFE] transition whitespace-nowrap">
-        <span class="font-bold">in</span><span>LinkedIn</span>
-      </a>` : ""}
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] border border-[#BFDBFE] transition whitespace-nowrap"><span class="font-bold">in</span><span>LinkedIn</span></a>` : ""}
     </div>
   `;
 }
@@ -66,36 +60,11 @@ async function renderOrganizationSection() {
   const companyName = (typeof currentUser !== "undefined" && currentUser?.company_name) || "Workspace";
 
   container.innerHTML = `
-    <div class="space-y-5">
-      <!-- Page Header -->
-      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
-        <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-[#1E6B52]">TEAM DIRECTORY &amp; HIERARCHY</p>
-          <h1 class="text-2xl font-bold text-gray-900 leading-tight mt-0.5">${_orgEsc(companyName)} Organization</h1>
-          <p class="text-xs text-gray-500 mt-0.5">Reporting tree, 6-tier role structure, live status, and one-click team contacts.</p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <div class="seg">
-            <button type="button" id="orgTabTree" class="${orgViewMode === "tree" ? "on" : ""}" onclick="switchOrgView('tree')">Reporting Tree</button>
-            <button type="button" id="orgTabRoles" class="${orgViewMode === "roles" ? "on" : ""}" onclick="switchOrgView('roles')">Role Structure</button>
-          </div>
-          <input type="search" id="orgSearch" value="${_orgEsc(orgSearchQuery)}" placeholder="Search name, role, ID..."
+    <div class="space-y-5"><!-- Page Header --><div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3"><div><p class="text-[10px] font-semibold uppercase tracking-wider text-[#1E6B52]">TEAM DIRECTORY &amp; HIERARCHY</p><h1 class="text-2xl font-bold text-gray-900 leading-tight mt-0.5">${_orgEsc(companyName)} Organization</h1><p class="text-xs text-gray-500 mt-0.5">Reporting tree, 6-tier role structure, live status, and one-click team contacts.</p></div><div class="flex flex-wrap items-center gap-2 shrink-0"><div class="seg"><button type="button" id="orgTabTree" class="${orgViewMode === "tree" ? "on" : ""}" onclick="switchOrgView('tree')">Reporting Tree</button><button type="button" id="orgTabRoles" class="${orgViewMode === "roles" ? "on" : ""}" onclick="switchOrgView('roles')">Role Structure</button></div><input type="search" id="orgSearch" value="${_orgEsc(orgSearchQuery)}" placeholder="Search name, role, ID..."
             oninput="filterOrgMembers(this.value)"
-            class="w-44 sm:w-52 px-3 py-1.5 rounded-xl border border-[#DCE5DF] bg-white text-xs text-gray-800 focus:outline-none focus:border-[#1E6B52]">
-        </div>
-      </div>
-
-      <!-- Compact KPI Summary Strip -->
-      <div id="orgKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3"></div>
-
-      <!-- Main Org / Role Content -->
-      <div id="orgBodyContainer" class="space-y-4">
-        <div class="bg-white rounded-2xl border border-[#E6ECE8] p-8 text-center text-xs text-gray-400">
+            class="w-44 sm:w-52 px-3 py-1.5 rounded-xl border border-[#DCE5DF] bg-white text-xs text-gray-800 focus:outline-none focus:border-[#1E6B52]"></div></div><!-- Compact KPI Summary Strip --><div id="orgKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3"></div><!-- Main Org / Role Content --><div id="orgBodyContainer" class="space-y-4"><div class="bg-white rounded-2xl border border-[#E6ECE8] p-8 text-center text-xs text-gray-400">
           Loading organization workspace...
-        </div>
-      </div>
-    </div>
+        </div></div></div>
   `;
 
   await loadOrganizationData();
@@ -164,7 +133,7 @@ function renderOrgKpis() {
     .filter(item => item.count > 0);
 
   const roleBreakdownText = nonZeroRoles.length
-    ? nonZeroRoles.map(i => `${i.count} ${i.label}`).join(" • ")
+    ? nonZeroRoles.map(i => `${i.count} ${i.label}`).join(" | ")
     : "No members yet";
 
   let checkedInCount = 0;
@@ -181,49 +150,7 @@ function renderOrgKpis() {
   ).length;
 
   grid.innerHTML = `
-    <div class="bg-white px-3.5 py-2.5 rounded-xl border border-[#E6ECE8] flex items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span class="w-8 h-8 rounded-lg bg-[#EBF3EF] text-[#1E6B52] flex items-center justify-center text-xs font-bold shrink-0">👥</span>
-        <div class="min-w-0">
-          <p class="text-xs font-semibold text-gray-800 truncate">Total Members</p>
-          <p class="text-[10px] text-gray-400 truncate">${roleBreakdownText}</p>
-        </div>
-      </div>
-      <span class="text-xl font-extrabold text-gray-900 tabular-nums shrink-0">${total}</span>
-    </div>
-
-    <div class="bg-white px-3.5 py-2.5 rounded-xl border border-[#E6ECE8] flex items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span class="w-8 h-8 rounded-lg bg-[#DCFCE7] text-[#166534] flex items-center justify-center text-xs font-bold shrink-0">●</span>
-        <div class="min-w-0">
-          <p class="text-xs font-semibold text-gray-800 truncate">Checked In</p>
-          <p class="text-[10px] text-gray-400 truncate">Active now</p>
-        </div>
-      </div>
-      <span class="text-xl font-extrabold text-[#1E6B52] tabular-nums shrink-0">${checkedInCount}</span>
-    </div>
-
-    <div class="bg-white px-3.5 py-2.5 rounded-xl border border-[#E6ECE8] flex items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span class="w-8 h-8 rounded-lg bg-[#F3E8FF] text-[#6B21A8] flex items-center justify-center text-xs font-bold shrink-0">🏠</span>
-        <div class="min-w-0">
-          <p class="text-xs font-semibold text-gray-800 truncate">WFH / Leave</p>
-          <p class="text-[10px] text-gray-400 truncate">Remote or off</p>
-        </div>
-      </div>
-      <span class="text-xl font-extrabold text-gray-900 tabular-nums shrink-0">${wfhLeaveCount}</span>
-    </div>
-
-    <div class="bg-white px-3.5 py-2.5 rounded-xl border border-[#E6ECE8] flex items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span class="w-8 h-8 rounded-lg bg-[#FEF3C7] text-[#92400E] flex items-center justify-center text-xs font-bold shrink-0">★</span>
-        <div class="min-w-0">
-          <p class="text-xs font-semibold text-gray-800 truncate">Leads</p>
-          <p class="text-[10px] text-gray-400 truncate">Admins, HR &amp; Mgrs</p>
-        </div>
-      </div>
-      <span class="text-xl font-extrabold text-gray-900 tabular-nums shrink-0">${leadsCount}</span>
-    </div>
+    <div class="bg-white px-3.5 py-2.5 rounded-xl border border-[#E6ECE8] flex items-center justify-between gap-2.5"><div class="flex items-center gap-2.5 min-w-0"><div class="min-w-0"><p class="text-xs font-semibold text-gray-800 truncate">Total Members</p><p class="text-[10px] text-gray-400 truncate">${roleBreakdownText}</p></div></div><span class="text-xl font-extrabold text-gray-900 tabular-nums shrink-0">${total}</span></div><div class="bg-white px-3.5 py-2.5 rounded-xl border border-[#E6ECE8] flex items-center justify-between gap-2.5"><div class="flex items-center gap-2.5 min-w-0"><div class="min-w-0"><p class="text-xs font-semibold text-gray-800 truncate">Checked In</p><p class="text-[10px] text-gray-400 truncate">Active now</p></div></div><span class="text-xl font-extrabold text-[#1E6B52] tabular-nums shrink-0">${checkedInCount}</span></div><div class="bg-white px-3.5 py-2.5 rounded-xl border border-[#E6ECE8] flex items-center justify-between gap-2.5"><div class="flex items-center gap-2.5 min-w-0"><div class="min-w-0"><p class="text-xs font-semibold text-gray-800 truncate">WFH / Leave</p><p class="text-[10px] text-gray-400 truncate">Remote or off</p></div></div><span class="text-xl font-extrabold text-gray-900 tabular-nums shrink-0">${wfhLeaveCount}</span></div><div class="bg-white px-3.5 py-2.5 rounded-xl border border-[#E6ECE8] flex items-center justify-between gap-2.5"><div class="flex items-center gap-2.5 min-w-0"><div class="min-w-0"><p class="text-xs font-semibold text-gray-800 truncate">Leads</p><p class="text-[10px] text-gray-400 truncate">Admins, HR &amp; Mgrs</p></div></div><span class="text-xl font-extrabold text-gray-900 tabular-nums shrink-0">${leadsCount}</span></div>
   `;
 }
 
@@ -250,7 +177,7 @@ window.toggleOrgTreeBranch = function(nodeId) {
   const icon = document.getElementById(`org-tree-arrow-${nodeId}`);
   if (!branch) return;
   const hidden = branch.classList.toggle("hidden");
-  if (icon) icon.textContent = hidden ? "▸" : "▾";
+  if (icon) icon.textContent = hidden ? "+" : "-";
 };
 
 window.toggleAllOrgTreeBranches = function(expand) {
@@ -258,7 +185,7 @@ window.toggleAllOrgTreeBranches = function(expand) {
     el.classList.toggle("hidden", !expand);
   });
   document.querySelectorAll("[id^='org-tree-arrow-']").forEach(el => {
-    el.textContent = expand ? "▾" : "▸";
+    el.textContent = expand ? "-" : "+";
   });
 };
 
@@ -290,65 +217,35 @@ function _renderCleanMemberCard(u, managerName = null, opts = {}) {
   const subCount = Array.isArray(u.subordinates) ? u.subordinates.length : 0;
 
   return `
-    <div class="p-3.5 sm:p-4 rounded-2xl border border-[#E6ECE8] bg-[#FCFDFC] hover:border-[#C5D8CE] transition">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <!-- Left: Tree Expand Toggle + Avatar + Details -->
-        <div class="flex items-start gap-3 min-w-0">
+    <div class="p-3.5 sm:p-4 rounded-2xl border border-[#E6ECE8] bg-[#FCFDFC] hover:border-[#C5D8CE] transition"><div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"><!-- Left: Tree Expand Toggle + Avatar + Details --><div class="flex items-start gap-3 min-w-0">
           ${(showTreeToggle && hasChildren) ? `
             <button type="button" onclick="toggleOrgTreeBranch(${u.id})" title="Show / Hide direct reports"
-              class="w-7 h-7 mt-1 rounded-lg border border-[#DCE5DF] bg-white hover:bg-[#EBF3EF] text-gray-700 font-bold text-xs flex items-center justify-center shrink-0 cursor-pointer">
-              <span id="org-tree-arrow-${u.id}">▾</span>
-            </button>
+              class="w-7 h-7 mt-1 rounded-lg border border-[#DCE5DF] bg-white hover:bg-[#EBF3EF] text-gray-700 font-bold text-xs flex items-center justify-center shrink-0 cursor-pointer"><span id="org-tree-arrow-${u.id}">-</span></button>
           ` : ""}
 
           <div class="w-11 h-11 rounded-xl bg-[#1E6B52] text-white font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
             ${avatarSrc
               ? `<img src="${avatarSrc}" alt="" onerror="this.parentElement.textContent='${userInitials}'" class="w-full h-full object-cover">`
               : userInitials}
-          </div>
-
-          <div class="min-w-0 space-y-1">
-            <!-- Row 1: Name, Employee ID, Role Tier -->
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-sm font-bold text-gray-900 leading-snug">${_orgEsc(u.full_name)}</span>
-              <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-gray-100 text-gray-600">${_orgEsc(idTag)}</span>
-              <span class="px-2.5 py-0.5 rounded-md border text-[10px] font-bold tracking-wide ${meta.badge}">
-                ${meta.level} • ${roleKey.replace("_", " ")}
+          </div><div class="min-w-0 space-y-1"><!-- Row 1: Name, Employee ID, Role Tier --><div class="flex flex-wrap items-center gap-1.5"><span class="text-sm font-bold text-gray-900 leading-snug">${_orgEsc(u.full_name)}</span><span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-gray-100 text-gray-600">${_orgEsc(idTag)}</span><span class="px-2.5 py-0.5 rounded-md border text-[10px] font-bold tracking-wide ${meta.badge}">
+                ${meta.level} | ${roleKey.replace("_", " ")}
               </span>
               ${isSelf ? `<span class="px-2 py-0.5 rounded-md bg-[#E6F4EA] text-[#1E6B52] text-[10px] font-semibold">You</span>` : ""}
-            </div>
-
-            <!-- Row 2: Designation & Reporting Manager -->
-            <div class="flex flex-wrap items-center gap-2 text-xs text-gray-600">
-              <span>${_orgEsc(u.designation || "Team Member")}</span>
-              <span class="text-gray-300">•</span>
-              <span class="text-[11px] text-gray-500">
-                Reports to: <strong class="text-gray-800 font-semibold">${_orgEsc(reportsToLabel)}</strong>
-              </span>
+            </div><!-- Row 2: Designation & Reporting Manager --><div class="flex flex-wrap items-center gap-2 text-xs text-gray-600"><span>${_orgEsc(u.designation || "Team Member")}</span><span class="text-gray-300">|</span><span class="text-[11px] text-gray-500">
+                Reports to: <strong class="text-gray-800 font-semibold">${_orgEsc(reportsToLabel)}</strong></span>
               ${subCount > 0 ? `
-                <span class="text-gray-300">•</span>
-                <span class="text-[11px] font-semibold text-[#1E6B52]">${subCount} direct report${subCount > 1 ? "s" : ""}</span>
+                <span class="text-gray-300">|</span><span class="text-[11px] font-semibold text-[#1E6B52]">${subCount} direct report${subCount > 1 ? "s" : ""}</span>
               ` : ""}
-            </div>
-
-            <!-- Row 3: Live Status + Active Task -->
-            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+            </div><!-- Row 3: Live Status + Active Task --><div class="flex flex-wrap items-center gap-2 pt-0.5">
               ${statusHtml}
               ${topTask ? `
                 <span class="px-2.5 py-0.5 rounded-lg bg-[#F2F8F5] text-[11px] text-[#1E6B52] font-medium truncate max-w-xs sm:max-w-md">
                   Working on: ${_orgEsc(topTask.title)}
                 </span>
               ` : ""}
-            </div>
-          </div>
-        </div>
-
-        <!-- Right: One-Click Contact Buttons (Email, WhatsApp, LinkedIn) -->
-        <div class="flex items-center lg:justify-end shrink-0 ${(showTreeToggle && hasChildren) ? "pl-10 lg:pl-0" : "pl-14 lg:pl-0"}">
+            </div></div></div><!-- Right: One-Click Contact Buttons (Email, WhatsApp, LinkedIn) --><div class="flex items-center lg:justify-end shrink-0 ${(showTreeToggle && hasChildren) ? "pl-10 lg:pl-0" : "pl-14 lg:pl-0"}">
           ${_orgContactButtons(u)}
-        </div>
-      </div>
-    </div>
+        </div></div></div>
   `;
 }
 
@@ -381,35 +278,16 @@ function renderOrgBody() {
   if (orgViewMode === "roles") {
     // 1. Complete 6-Tier Role Hierarchy Overview Strip
     const ladderHtml = `
-      <section class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 space-y-3">
-        <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-[#F0F4F2]">
-          <div>
-            <h2 class="text-sm font-bold text-gray-900">Company Role Structure (L1 &rarr; L6)</h2>
-            <p class="text-[11px] text-gray-500">Authority levels and approval responsibilities across the workspace</p>
-          </div>
-          <span class="text-[11px] font-medium text-gray-400">6 Hierarchy Tiers</span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+      <section class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 space-y-3"><div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-[#F0F4F2]"><div><h2 class="text-sm font-bold text-gray-900">Company Role Structure (L1 &rarr; L6)</h2><p class="text-[11px] text-gray-500">Authority levels and approval responsibilities across the workspace</p></div><span class="text-[11px] font-medium text-gray-400">6 Hierarchy Tiers</span></div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           ${ROLE_META.map(meta => {
             const count = cachedOrgUsers.filter(u => (u.role_tier || "").toUpperCase() === meta.key).length;
             return `
-              <div class="p-3 rounded-xl border border-[#E6ECE8] bg-[#FCFDFC] flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5">
-                    <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${meta.badge}">${meta.level}</span>
-                    <span class="text-xs font-bold text-gray-900">${meta.title}</span>
-                  </div>
-                  <p class="text-[11px] text-gray-500 mt-1 leading-snug">${meta.desc}</p>
-                </div>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#EBF3EF] text-[#1E6B52] shrink-0">
+              <div class="p-3 rounded-xl border border-[#E6ECE8] bg-[#FCFDFC] flex items-start justify-between gap-2"><div class="min-w-0"><div class="flex items-center gap-1.5"><span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${meta.badge}">${meta.level}</span><span class="text-xs font-bold text-gray-900">${meta.title}</span></div><p class="text-[11px] text-gray-500 mt-1 leading-snug">${meta.desc}</p></div><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#EBF3EF] text-[#1E6B52] shrink-0">
                   ${count}
-                </span>
-              </div>
+                </span></div>
             `;
           }).join("")}
-        </div>
-      </section>
+        </div></section>
     `;
 
     // 2. Members Grouped by Role Tier
@@ -430,27 +308,14 @@ function renderOrgBody() {
     }
 
     body.innerHTML = ladderHtml + activeGroups.map(group => `
-      <section class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 space-y-3">
-        <div class="flex items-start justify-between gap-3 pb-3 border-b border-[#F0F4F2]">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${group.badge}">${group.level}</span>
-              <h2 class="text-base font-bold text-gray-900">${group.title}</h2>
-            </div>
-            <p class="text-xs text-gray-500 mt-0.5">${group.desc}</p>
-          </div>
-          <span class="px-3 py-1 rounded-full text-xs font-semibold bg-[#EBF3EF] text-[#1E6B52] whitespace-nowrap shrink-0">
+      <section class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 space-y-3"><div class="flex items-start justify-between gap-3 pb-3 border-b border-[#F0F4F2]"><div><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${group.badge}">${group.level}</span><h2 class="text-base font-bold text-gray-900">${group.title}</h2></div><p class="text-xs text-gray-500 mt-0.5">${group.desc}</p></div><span class="px-3 py-1 rounded-full text-xs font-semibold bg-[#EBF3EF] text-[#1E6B52] whitespace-nowrap shrink-0">
             ${group.members.length} ${group.members.length === 1 ? "person" : "people"}
-          </span>
-        </div>
-
-        <div class="space-y-2.5">
+          </span></div><div class="space-y-2.5">
           ${group.members.map(u => {
             const mgrName = u._managerName || (u.manager_id ? userNameById[u.manager_id] : null);
             return _renderCleanMemberCard(u, mgrName, { showTreeToggle: false });
           }).join("")}
-        </div>
-      </section>
+        </div></section>
     `).join("");
     return;
   }
@@ -469,33 +334,21 @@ function renderOrgBody() {
   }
 
   body.innerHTML = `
-    <section class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 space-y-3">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[#F0F4F2]">
-        <div>
-          <h2 class="text-base font-bold text-gray-900">Reporting Tree &amp; Team Contacts</h2>
-          <p class="text-xs text-gray-500 mt-0.5">Visual manager-to-team hierarchy. Click Email, WhatsApp, or LinkedIn on any card to connect.</p>
-        </div>
-        <div class="flex items-center gap-2">
+    <section class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 space-y-3"><div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[#F0F4F2]"><div><h2 class="text-base font-bold text-gray-900">Reporting Tree &amp; Team Contacts</h2><p class="text-xs text-gray-500 mt-0.5">Visual manager-to-team hierarchy. Click Email, WhatsApp, or LinkedIn on any card to connect.</p></div><div class="flex items-center gap-2">
           ${hasAnyDirectReports ? `
           <button type="button" onclick="toggleAllOrgTreeBranches(true)"
             class="px-2.5 py-1.5 rounded-lg border border-[#DCE5DF] bg-white hover:bg-gray-50 text-[11px] font-semibold text-gray-700 cursor-pointer">
             Expand All
-          </button>
-          <button type="button" onclick="toggleAllOrgTreeBranches(false)"
+          </button><button type="button" onclick="toggleAllOrgTreeBranches(false)"
             class="px-2.5 py-1.5 rounded-lg border border-[#DCE5DF] bg-white hover:bg-gray-50 text-[11px] font-semibold text-gray-700 cursor-pointer">
             Collapse
           </button>
         ` : ""}
           <span class="px-3 py-1 rounded-full text-xs font-semibold bg-[#EBF3EF] text-[#1E6B52] whitespace-nowrap">
             ${cachedOrgUsers.length} active
-          </span>
-        </div>
-      </div>
-
-      <div>
+          </span></div></div><div>
         ${visibleTree.map(rootNode => _renderTreeBranch(rootNode, 0, null)).join("")}
-      </div>
-    </section>
+      </div></section>
   `;
 }
 

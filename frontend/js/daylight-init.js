@@ -45,8 +45,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const out = document.getElementById("timeOutput");
     if (out) {
       const w = window.DaylightTheme?.getWeather?.();
-      const weatherTag = w && w.temp !== null ? ` • ${Math.round(w.temp)}°C ${w.label}` : "";
-      out.textContent = `${formatTime12(nowHour)} • ${palette.name}${weatherTag}`;
+      const weatherTag = w && w.temp !== null ? ` | ${Math.round(w.temp)}°C ${w.label}` : "";
+      out.textContent = `${formatTime12(nowHour)} | ${palette.name}${weatherTag}`;
       out.style.cursor = "default";
     }
   }

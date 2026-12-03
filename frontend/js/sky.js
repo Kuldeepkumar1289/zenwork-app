@@ -40,62 +40,36 @@ window.DaylightSky = (() => {
     }
 
     const starsHtml = isNight ? `
-      <g fill="#FFFFFF" opacity="0.75">
-        <circle cx="190" cy="48" r="1.8"/><circle cx="320" cy="32" r="2.2"/>
-        <circle cx="460" cy="55" r="1.5"/><circle cx="640" cy="36" r="2"/>
-        <circle cx="790" cy="52" r="1.8"/><circle cx="910" cy="38" r="2.2"/>
-      </g>` : "";
+      <g fill="#FFFFFF" opacity="0.75"><circle cx="190" cy="48" r="1.8"/><circle cx="320" cy="32" r="2.2"/><circle cx="460" cy="55" r="1.5"/><circle cx="640" cy="36" r="2"/><circle cx="790" cy="52" r="1.8"/><circle cx="910" cy="38" r="2.2"/></g>` : "";
 
     const stops = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24];
     const ticksHtml = stops.map(h => {
       const p = pointAt(h);
       return `
-        <g style="pointer-events:none;user-select:none;">
-          <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${dotColor}" opacity="0.8"/>
-          <line x1="${p.x}" y1="${Y_BASE - 4}" x2="${p.x}" y2="${Y_BASE + 5}" stroke="${lineColor}" stroke-width="1.5"/>
-          <text x="${p.x}" y="${Y_BASE + 20}" text-anchor="middle" style="font-size:11px;font-weight:700;fill:${labelColor}">
+        <g style="pointer-events:none;user-select:none;"><circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${dotColor}" opacity="0.8"/><line x1="${p.x}" y1="${Y_BASE - 4}" x2="${p.x}" y2="${Y_BASE + 5}" stroke="${lineColor}" stroke-width="1.5"/><text x="${p.x}" y="${Y_BASE + 20}" text-anchor="middle" style="font-size:11px;font-weight:700;fill:${labelColor}">
             ${formatHourLabel(h)}
-          </text>
-        </g>`;
+          </text></g>`;
     }).join("");
 
     const markersHtml = taskMarkers.map(m => {
       const p = pointAt(m.hour);
       return `
-        <g>
-          <title>${m.label}</title>
-          <circle cx="${p.x}" cy="${p.y}" r="6.5" fill="${m.done ? "#22C55E" : palette.sun2}" stroke="#FFFFFF" stroke-width="2"/>
-        </g>`;
+        <g><title>${m.label}</title><circle cx="${p.x}" cy="${p.y}" r="6.5" fill="${m.done ? "#22C55E" : palette.sun2}" stroke="#FFFFFF" stroke-width="2"/></g>`;
     }).join("");
 
     const orb = pointAt(currentHour);
 
     svg.style.cursor = "default";
     svg.innerHTML = `
-      <defs>
-        <radialGradient id="sunHalo" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="${palette.sun1}" stop-opacity="0.85"/>
-          <stop offset="55%" stop-color="${palette.sun2}" stop-opacity="0.30"/>
-          <stop offset="100%" stop-color="${palette.sun2}" stop-opacity="0"/>
-        </radialGradient>
-
-        <linearGradient id="sunOrbGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="${palette.sun1}"/>
-          <stop offset="100%" stop-color="${palette.sun2}"/>
-        </linearGradient>
-      </defs>
+      <defs><radialGradient id="sunHalo" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${palette.sun1}" stop-opacity="0.85"/><stop offset="55%" stop-color="${palette.sun2}" stop-opacity="0.30"/><stop offset="100%" stop-color="${palette.sun2}" stop-opacity="0"/></radialGradient><linearGradient id="sunOrbGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${palette.sun1}"/><stop offset="100%" stop-color="${palette.sun2}"/></linearGradient></defs>
 
       ${starsHtml}
-      <line x1="${X0}" y1="${Y_BASE}" x2="${X1}" y2="${Y_BASE}" stroke="${lineColor}" stroke-width="1.5"/>
-      <path d="${pathD}" fill="none" stroke="${dotColor}" stroke-opacity="0.55" stroke-width="2.5" stroke-dasharray="5 6"/>
+      <line x1="${X0}" y1="${Y_BASE}" x2="${X1}" y2="${Y_BASE}" stroke="${lineColor}" stroke-width="1.5"/><path d="${pathD}" fill="none" stroke="${dotColor}" stroke-opacity="0.55" stroke-width="2.5" stroke-dasharray="5 6"/>
 
       ${ticksHtml}
       ${markersHtml}
 
-      <g style="pointer-events:none;">
-        <circle cx="${orb.x}" cy="${orb.y}" r="42" fill="url(#sunHalo)"/>
-        <circle cx="${orb.x}" cy="${orb.y}" r="14.5" fill="url(#sunOrbGrad)" stroke="#FFFFFF" stroke-width="3"/>
-      </g>
+      <g style="pointer-events:none;"><circle cx="${orb.x}" cy="${orb.y}" r="42" fill="url(#sunHalo)"/><circle cx="${orb.x}" cy="${orb.y}" r="14.5" fill="url(#sunOrbGrad)" stroke="#FFFFFF" stroke-width="3"/></g>
     `;
   }
 

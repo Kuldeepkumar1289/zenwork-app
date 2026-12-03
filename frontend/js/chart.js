@@ -41,20 +41,10 @@ const DaylightChart = (() => {
     const first = pts[0], last = pts[pts.length - 1];
 
     host.innerHTML = `
-      <svg viewBox="0 0 ${W} ${H}">
-        <defs>
-          <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="var(--accent)" stop-opacity=".45"/>
-            <stop offset="1" stop-color="var(--accent)" stop-opacity="0"/>
-          </linearGradient>
-        </defs>
-        <path d="${line} L${last.x} ${H - BOTTOM} L${first.x} ${H - BOTTOM} Z" fill="url(#${gradId})"/>
-        <path class="ridge-line" d="${line}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"
+      <svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".45"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs><path d="${line} L${last.x} ${H - BOTTOM} L${first.x} ${H - BOTTOM} Z" fill="url(#${gradId})"/><path class="ridge-line" d="${line}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"
               pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="transition:stroke-dashoffset 1.4s ease"/>
         ${pts.map((p, i) => `<text x="${p.x}" y="${H - 6}" text-anchor="middle" style="font-size:11px;fill:var(--muted)">${labels[i] || ""}</text>`).join("")}
-        <circle class="ridge-dot" r="6" fill="var(--accent)" stroke="var(--bg2)" stroke-width="3" opacity="0"/>
-      </svg>
-      <div class="ridge-tip"></div>`;
+        <circle class="ridge-dot" r="6" fill="var(--accent)" stroke="var(--bg2)" stroke-width="3" opacity="0"/></svg><div class="ridge-tip"></div>`;
 
     // Trigger SVG line draw-in animation on next browser paint frame
     const lineEl = host.querySelector(".ridge-line");

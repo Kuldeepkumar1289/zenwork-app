@@ -167,23 +167,15 @@ function showIncomingMessageToast(partnerId, senderName, text, timeStr) {
     color: #0F172A;
   `;
   toast.innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
-      <span style="font-size:11px;font-weight:700;color:var(--accent, #1d6b52);text-transform:uppercase;letter-spacing:.04em;">
-        New Message • ${esc(timeStr)}
-      </span>
-      <button type="button" onclick="document.getElementById('zenChatToast')?.remove()"
-        style="font-size:13px;color:#64748B;cursor:pointer;line-height:1;">✕</button>
-    </div>
-    <div style="font-size:13px;font-weight:700;color:#0F172A;">${esc(senderName)} messaged you</div>
-    <div style="font-size:12px;color:#475569;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;"><span style="font-size:11px;font-weight:700;color:var(--accent, #1d6b52);text-transform:uppercase;letter-spacing:.04em;">
+        New Message | ${esc(timeStr)}
+      </span><button type="button" onclick="document.getElementById('zenChatToast')?.remove()"
+        style="font-size:13px;color:#64748B;cursor:pointer;line-height:1;"></button></div><div style="font-size:13px;font-weight:700;color:#0F172A;">${esc(senderName)} messaged you</div><div style="font-size:12px;color:#475569;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
       ${esc(text || "Sent an attachment")}
-    </div>
-    <div style="margin-top:10px;display:flex;justify-content:flex-end;">
-      <button type="button" id="zenToastOpenBtn"
+    </div><div style="margin-top:10px;display:flex;justify-content:flex-end;"><button type="button" id="zenToastOpenBtn"
         style="padding:5px 12px;border-radius:9px;background:var(--accent, #1d6b52);color:#fff;font-size:11px;font-weight:600;cursor:pointer;">
         Open Chat
-      </button>
-    </div>
+      </button></div>
   `;
   document.body.appendChild(toast);
 
@@ -682,61 +674,45 @@ function renderAttachmentBlock(rawUrl, fallbackName, isMine) {
     : "background:#F1F5F9;color:#0F172A;border:1px solid #CBD5E1;";
 
   const downloadBar = (label) => `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;">
-      <span style="font-size:11px;opacity:0.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:145px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;"><span style="font-size:11px;opacity:0.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:145px;">
         ${esc(label)}
-      </span>
-      <button type="button"
+      </span><button type="button"
         onclick="downloadChatFile('${esc(rawUrl)}', '${esc(safeFileName)}')"
         style="padding:3px 10px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;${dlBtnStyle}">
         ↓ Download
-      </button>
-    </div>`;
+      </button></div>`;
 
   if (/\.(png|jpe?g|gif|webp|svg)$/.test(cleanPath)) {
     return `
-      <div class="mt-2">
-        <a href="${esc(fullUrl)}" target="_blank" rel="noopener" class="block">
-          <img src="${esc(fullUrl)}" alt="${esc(safeFileName)}"
-            style="max-width:100%;max-height:185px;border-radius:12px;object-fit:cover;border:1px solid rgba(0,0,0,0.1);">
-        </a>
+      <div class="mt-2"><a href="${esc(fullUrl)}" target="_blank" rel="noopener" class="block"><img src="${esc(fullUrl)}" alt="${esc(safeFileName)}"
+            style="max-width:100%;max-height:185px;border-radius:12px;object-fit:cover;border:1px solid rgba(0,0,0,0.1);"></a>
         ${downloadBar(safeFileName)}
       </div>`;
   }
 
   if (/\.(webm|mp3|wav|ogg|m4a)$/.test(cleanPath)) {
     return `
-      <div class="mt-2">
-        <audio controls src="${esc(fullUrl)}" style="height:36px;max-width:100%;"></audio>
+      <div class="mt-2"><audio controls src="${esc(fullUrl)}" style="height:36px;max-width:100%;"></audio>
         ${downloadBar("Audio clip")}
       </div>`;
   }
 
   if (/\.(mp4|mov|avi)$/.test(cleanPath)) {
     return `
-      <div class="mt-2">
-        <video controls src="${esc(fullUrl)}"
+      <div class="mt-2"><video controls src="${esc(fullUrl)}"
           style="max-width:100%;max-height:180px;border-radius:12px;"></video>
         ${downloadBar(safeFileName)}
       </div>`;
   }
 
   return `
-    <div class="mt-2 p-2.5 rounded-xl" style="background:rgba(15,23,42,0.08);">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-        <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-          <span class="chip" style="font-size:10px;padding:1px 6px;">FILE</span>
-          <b style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px;">
+    <div class="mt-2 p-2.5 rounded-xl" style="background:rgba(15,23,42,0.08);"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:6px;min-width:0;"><span class="chip" style="font-size:10px;padding:1px 6px;">FILE</span><b style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px;">
             ${esc(safeFileName)}
-          </b>
-        </div>
-        <button type="button"
+          </b></div><button type="button"
           onclick="downloadChatFile('${esc(rawUrl)}', '${esc(safeFileName)}')"
           style="padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;${dlBtnStyle}">
           ↓ Download
-        </button>
-      </div>
-    </div>`;
+        </button></div></div>`;
 }
 
 function drawChats(scrollToBottom = true) {
@@ -752,26 +728,17 @@ function drawChats(scrollToBottom = true) {
   const isRecording = dmRecorder && dmRecorder.state === "recording";
 
   const invitesBanner = pendingChatInvites.length
-    ? `<div class="mb-3 p-3.5 rounded-2xl border border-[var(--line)] bg-white/95 shadow-sm">
-        <div class="text-xs font-bold uppercase tracking-wider mb-2" style="color:var(--accent);">
+    ? `<div class="mb-3 p-3.5 rounded-2xl border border-[var(--line)] bg-white/95 shadow-sm"><div class="text-xs font-bold uppercase tracking-wider mb-2" style="color:var(--accent);">
           Incoming Chat Requests (${pendingChatInvites.length})
         </div>
         ${pendingChatInvites.map(inv => `
-          <div class="flex items-center justify-between flex-wrap gap-2 py-2 border-t border-gray-100 first:border-t-0">
-            <div class="text-xs">
-              <b>${esc(inv.sender?.full_name || `Member #${inv.sender_id}`)}</b> wants to chat with you
-              <span class="text-gray-400"> • ${formatChatLocalTime(inv.created_at)}</span>
+          <div class="flex items-center justify-between flex-wrap gap-2 py-2 border-t border-gray-100 first:border-t-0"><div class="text-xs"><b>${esc(inv.sender?.full_name || `Member #${inv.sender_id}`)}</b> wants to chat with you
+              <span class="text-gray-400"> | ${formatChatLocalTime(inv.created_at)}</span>
               ${inv.initial_message ? `<span class="block text-gray-500 mt-0.5">"${esc(inv.initial_message)}"</span>` : ""}
-            </div>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" class="btn btn-primary" style="padding:5px 12px;font-size:12px;"
-                onclick="respondChatInvite(${inv.id}, 'ACCEPTED')">Accept</button>
-              <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px;"
-                onclick="respondChatInvite(${inv.id}, 'DECLINED')">Decline</button>
-              <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px;opacity:0.75;"
-                onclick="respondChatInvite(${inv.id}, 'IGNORED')">Ignore</button>
-            </div>
-          </div>
+            </div><div class="flex items-center gap-1.5 flex-wrap"><button type="button" class="btn btn-primary" style="padding:5px 12px;font-size:12px;"
+                onclick="respondChatInvite(${inv.id}, 'ACCEPTED')">Accept</button><button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px;"
+                onclick="respondChatInvite(${inv.id}, 'DECLINED')">Decline</button><button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px;opacity:0.75;"
+                onclick="respondChatInvite(${inv.id}, 'IGNORED')">Ignore</button></div></div>
         `).join("")}
       </div>`
     : "";
@@ -782,9 +749,9 @@ function drawChats(scrollToBottom = true) {
     const isSelected = t.id === chatActive;
 
     const subLine = unreadInfo
-      ? `<small style="color:${isSelected ? "#FFFFFF" : "#DC2626"};font-weight:700;">Messaged you • ${esc(unreadInfo.timeStr)}</small>`
+      ? `<small style="color:${isSelected ? "#FFFFFF" : "#DC2626"};font-weight:700;">Messaged you | ${esc(unreadInfo.timeStr)}</small>`
       : (latestMeta
-          ? `<small>${latestMeta.mine ? "You: " : ""}${esc(latestMeta.text)} • ${esc(latestMeta.timeStr)}</small>`
+          ? `<small>${latestMeta.mine ? "You: " : ""}${esc(latestMeta.text)} | ${esc(latestMeta.timeStr)}</small>`
           : (t.sub ? `<small>${esc(t.sub)}</small>` : ""));
 
     const unreadPill = unreadInfo
@@ -794,8 +761,7 @@ function drawChats(scrollToBottom = true) {
     return `
       <button class="chat-row ${isSelected ? "on" : ""}" onclick="openChat('${t.id}')" style="align-items:center;">
         ${t.kind === "channel" ? `<span class="hash">#</span>` : `<span class="avatar sm">${initials(t.name)}</span>`}
-        <span style="min-width:0;flex:1;">
-          <b>${esc(t.name)}</b>
+        <span style="min-width:0;flex:1;"><b>${esc(t.name)}</b>
           ${subLine}
         </span>
         ${unreadPill}
@@ -805,58 +771,27 @@ function drawChats(scrollToBottom = true) {
   let mainPaneHtml = "";
   if (active.kind === "channel") {
     const noticeComposerCard = (canBroadcast && showNoticeComposer)
-      ? `<form onsubmit="postNoticeSubmit(event)" class="p-4 mb-3 rounded-2xl bg-white border border-[var(--line)] shadow-sm">
-           <div class="flex items-center justify-between mb-2.5">
-             <b class="text-xs uppercase tracking-wider" style="color:var(--accent);">Publish Workspace Update</b>
-             <button type="button" onclick="toggleNoticeComposer()" class="text-xs text-gray-400 hover:text-gray-700">Close</button>
-           </div>
-           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2">
-             <input id="noticeTitleInput" placeholder="Headline (e.g. Sprint Release)" class="sm:col-span-2 px-3 py-2 text-xs rounded-xl border border-gray-200" required>
-             <select id="noticeScopeInput" class="px-3 py-2 text-xs rounded-xl border border-gray-200 bg-white">
-               <option value="TEAM">Team Scope</option>
+      ? `<form onsubmit="postNoticeSubmit(event)" class="p-4 mb-3 rounded-2xl bg-white border border-[var(--line)] shadow-sm"><div class="flex items-center justify-between mb-2.5"><b class="text-xs uppercase tracking-wider" style="color:var(--accent);">Publish Workspace Update</b><button type="button" onclick="toggleNoticeComposer()" class="text-xs text-gray-400 hover:text-gray-700">Close</button></div><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2"><input id="noticeTitleInput" placeholder="Headline (e.g. Sprint Release)" class="sm:col-span-2 px-3 py-2 text-xs rounded-xl border border-gray-200" required><select id="noticeScopeInput" class="px-3 py-2 text-xs rounded-xl border border-gray-200 bg-white"><option value="TEAM">Team Scope</option>
                ${currentUser?.role_tier === "ADMIN" ? `<option value="ALL">Entire Organization</option>` : ""}
-             </select>
-           </div>
-           <textarea id="noticeBodyInput" rows="2" placeholder="Write announcement details for your team..."
-             class="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 mb-2.5" required></textarea>
-           <div class="flex justify-end gap-2">
-             <button type="button" onclick="toggleNoticeComposer()" class="btn btn-ghost" style="padding:6px 12px;font-size:12px;">Cancel</button>
-             <button type="submit" class="btn btn-primary" style="padding:6px 16px;font-size:12px;">Publish Update</button>
-           </div>
-         </form>`
+             </select></div><textarea id="noticeBodyInput" rows="2" placeholder="Write announcement details for your team..."
+             class="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 mb-2.5" required></textarea><div class="flex justify-end gap-2"><button type="button" onclick="toggleNoticeComposer()" class="btn btn-ghost" style="padding:6px 12px;font-size:12px;">Cancel</button><button type="submit" class="btn btn-primary" style="padding:6px 16px;font-size:12px;">Publish Update</button></div></form>`
       : "";
 
     const noticeCards = active.messages.length
       ? active.messages.map(n => `
-          <article class="p-4 rounded-2xl bg-white border border-gray-100 shadow-sm mb-3">
-            <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
-              <div class="flex items-center gap-2.5">
-                <span class="avatar sm">${initials(n.from)}</span>
-                <div>
-                  <b class="text-xs text-gray-900 block">${esc(n.from)}</b>
-                  <span class="text-[11px] text-gray-400">${esc(n.role || "Broadcast")} • ${formatChatLocalTime(n.at)}</span>
-                </div>
-              </div>
-              <span class="chip">${esc(n.scope || "TEAM")}</span>
-            </div>
+          <article class="p-4 rounded-2xl bg-white border border-gray-100 shadow-sm mb-3"><div class="flex items-center justify-between flex-wrap gap-2 mb-2"><div class="flex items-center gap-2.5"><span class="avatar sm">${initials(n.from)}</span><div><b class="text-xs text-gray-900 block">${esc(n.from)}</b><span class="text-[11px] text-gray-400">${esc(n.role || "Broadcast")} | ${formatChatLocalTime(n.at)}</span></div></div><span class="chip">${esc(n.scope || "TEAM")}</span></div>
             ${n.title ? `<h3 class="text-sm font-bold text-gray-900 mb-1">${esc(n.title)}</h3>` : ""}
-            <p class="text-xs text-gray-600 leading-relaxed whitespace-pre-line">${esc(n.text)}</p>
-          </article>`).join("")
+            <p class="text-xs text-gray-600 leading-relaxed whitespace-pre-line">${esc(n.text)}</p></article>`).join("")
       : emptyState("No workspace updates posted yet.");
 
     mainPaneHtml = `
-      <div class="chat-title flex items-center justify-between flex-wrap gap-2">
-        <div>
-          <b># workspace-updates</b>
-          <span class="block text-[11px] muted">Official notices &amp; announcements</span>
-        </div>
+      <div class="chat-title flex items-center justify-between flex-wrap gap-2"><div><b># workspace-updates</b><span class="block text-[11px] muted">Official notices &amp; announcements</span></div>
         ${canBroadcast
           ? `<button type="button" onclick="toggleNoticeComposer()" class="btn btn-primary" style="padding:6px 14px;font-size:12px;">
                ${showNoticeComposer ? "Hide Form" : "+ Post Update"}
              </button>`
           : `<span class="chip">Read-only feed</span>`}
-      </div>
-      <div class="chat-msgs" id="chatMsgs" style="background:rgba(248,250,252,0.55);">
+      </div><div class="chat-msgs" id="chatMsgs" style="background:rgba(248,250,252,0.55);">
         ${noticeComposerCard}
         ${noticeCards}
       </div>`;
@@ -881,18 +816,11 @@ function drawChats(scrollToBottom = true) {
       : emptyState(`Send a message, file, or voice note to ${active.name}.`);
       
     const attachmentPreviewBar = pendingAttachment
-      ? `<div class="flex items-center justify-between gap-2 px-3.5 py-2 bg-gray-50 border-t border-gray-200 text-xs">
-           <div class="flex items-center gap-2.5 min-w-0">
+      ? `<div class="flex items-center justify-between gap-2 px-3.5 py-2 bg-gray-50 border-t border-gray-200 text-xs"><div class="flex items-center gap-2.5 min-w-0">
              ${pendingAttachment.isImage
                ? `<img src="${pendingAttachment.previewUrl}" style="width:36px;height:36px;border-radius:8px;object-fit:cover;">`
                : `<span class="chip" style="font-size:10px;">FILE</span>`}
-             <div class="truncate">
-               <b class="block truncate text-gray-900">${esc(pendingAttachment.name)}</b>
-               <span class="text-[11px] text-gray-400">${pendingAttachment.sizeLabel}</span>
-             </div>
-           </div>
-           <button type="button" onclick="clearPendingAttachment(); drawChats(false);" class="text-xs text-red-600 font-semibold px-2">Remove</button>
-         </div>`
+             <div class="truncate"><b class="block truncate text-gray-900">${esc(pendingAttachment.name)}</b><span class="text-[11px] text-gray-400">${pendingAttachment.sizeLabel}</span></div></div><button type="button" onclick="clearPendingAttachment(); drawChats(false);" class="text-xs text-red-600 font-semibold px-2">Remove</button></div>`
       : "";
 
     const statusPill = inviteNoticeText
@@ -900,62 +828,19 @@ function drawChats(scrollToBottom = true) {
       : "";
 
     const bottomBarHtml = isRecording
-      ? `<div class="chat-compose flex items-center justify-between flex-wrap gap-2" style="background:#FFF1F2;">
-           <div class="flex items-center gap-2 text-xs font-semibold text-red-600">
-             <span class="w-2 h-2 rounded-full bg-red-600 animate-ping"></span>
-             <span>Recording Audio Note...</span>
-             <span id="voiceTimerText">0:${String(dmRecordSeconds).padStart(2, "0")}</span>
-           </div>
-           <div class="flex items-center gap-2">
-             <button type="button" onclick="cancelVoiceRecording()" class="btn btn-ghost" style="padding:6px 12px;font-size:12px;">Cancel</button>
-             <button type="button" onclick="stopAndSendVoiceRecording()" class="btn btn-primary" style="padding:6px 14px;font-size:12px;">Send Audio</button>
-           </div>
-         </div>`
-      : `<form class="chat-compose" onsubmit="sendChat(event)" style="display:flex;align-items:center;gap:8px;padding:10px 14px;">
-           <input type="file" id="chatFileInput" class="hidden"
+      ? `<div class="chat-compose flex items-center justify-between flex-wrap gap-2" style="background:#FFF1F2;"><div class="flex items-center gap-2 text-xs font-semibold text-red-600"><span class="w-2 h-2 rounded-full bg-red-600 animate-ping"></span><span>Recording Audio Note...</span><span id="voiceTimerText">0:${String(dmRecordSeconds).padStart(2, "0")}</span></div><div class="flex items-center gap-2"><button type="button" onclick="cancelVoiceRecording()" class="btn btn-ghost" style="padding:6px 12px;font-size:12px;">Cancel</button><button type="button" onclick="stopAndSendVoiceRecording()" class="btn btn-primary" style="padding:6px 14px;font-size:12px;">Send Audio</button></div></div>`
+      : `<form class="chat-compose" onsubmit="sendChat(event)" style="display:flex;align-items:center;gap:8px;padding:10px 14px;"><input type="file" id="chatFileInput" class="hidden"
              accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.zip"
-             onchange="handleChatFileSelected(event)">
-
-           <div style="flex:1;display:flex;align-items:center;gap:4px;background:#FFFFFF;border:1px solid var(--line, #CBD5E1);border-radius:999px;padding:4px 8px 4px 14px;">
-             <input id="chatInput"
+             onchange="handleChatFileSelected(event)"><div style="flex:1;display:flex;align-items:center;gap:4px;background:#FFFFFF;border:1px solid var(--line, #CBD5E1);border-radius:999px;padding:4px 8px 4px 14px;"><input id="chatInput"
                style="flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:13px;padding:6px 4px;"
-               placeholder="Message ${esc(active.name)}..." autocomplete="off">
-
-             <button type="button" onclick="triggerChatFilePicker()"
+               placeholder="Message ${esc(active.name)}..." autocomplete="off"><button type="button" onclick="triggerChatFilePicker()"
                style="width:32px;height:32px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:#475569;cursor:pointer;flex-shrink:0;"
-               class="hover:bg-gray-100 transition" title="Attach Image, PDF, or File">
-               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                 <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
-               </svg>
-             </button>
-
-             <button type="button" onclick="startVoiceRecording()"
+               class="hover:bg-gray-100 transition" title="Attach Image, PDF, or File"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button><button type="button" onclick="startVoiceRecording()"
                style="width:32px;height:32px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:#475569;cursor:pointer;flex-shrink:0;"
-               class="hover:bg-gray-100 transition" title="Record Audio Note">
-               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                 <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-                 <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-                 <line x1="12" y1="19" x2="12" y2="23"/>
-                 <line x1="8" y1="23" x2="16" y2="23"/>
-               </svg>
-             </button>
-           </div>
-
-           <button type="submit" id="chatSendBtn" class="btn btn-primary" style="flex-shrink:0;border-radius:999px;padding:9px 18px;">Send</button>
-         </form>`;
+               class="hover:bg-gray-100 transition" title="Record Audio Note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button></div><button type="submit" id="chatSendBtn" class="btn btn-primary" style="flex-shrink:0;border-radius:999px;padding:9px 18px;">Send</button></form>`;
 
     mainPaneHtml = `
-      <div class="chat-title flex items-center justify-between flex-wrap gap-2">
-        <div class="flex items-center gap-2.5">
-          <span class="avatar sm">${initials(active.name)}</span>
-          <div>
-            <b>${esc(active.name)}</b>
-            <span class="block text-[11px] muted">${esc(active.sub || "Workspace Member")}</span>
-          </div>
-        </div>
-        <span class="text-[11px] muted">Files • Media • Audio Notes</span>
-      </div>
-      <div class="chat-msgs" id="chatMsgs">${bubbles}</div>
+      <div class="chat-title flex items-center justify-between flex-wrap gap-2"><div class="flex items-center gap-2.5"><span class="avatar sm">${initials(active.name)}</span><div><b>${esc(active.name)}</b><span class="block text-[11px] muted">${esc(active.sub || "Workspace Member")}</span></div></div><span class="text-[11px] muted">Files | Media | Audio Notes</span></div><div class="chat-msgs" id="chatMsgs">${bubbles}</div>
       ${statusPill}
       ${attachmentPreviewBar}
       ${bottomBarHtml}`;
@@ -964,15 +849,11 @@ function drawChats(scrollToBottom = true) {
   setSection(`
     ${pageHead("Chats", "Structured workspace announcements, media sharing, and audio notes.")}
     ${invitesBanner}
-    <div class="card glass chat">
-      <aside class="chat-list">
-        <p class="nav-group">Notice Board</p>${chatThreads.filter(t => t.kind === "channel").map(row).join("")}
+    <div class="card glass chat"><aside class="chat-list"><p class="nav-group">Notice Board</p>${chatThreads.filter(t => t.kind === "channel").map(row).join("")}
         <p class="nav-group">Direct Messages</p>${chatThreads.filter(t => t.kind === "dm").map(row).join("") || emptyState("No teammates yet.")}
-      </aside>
-      <div class="chat-main">
+      </aside><div class="chat-main">
         ${mainPaneHtml}
-      </div>
-    </div>
+      </div></div>
   `);
 
   const box = document.getElementById("chatMsgs");

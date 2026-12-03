@@ -19,7 +19,7 @@
   <div class="mobile-header">
     <div class="brand" style="margin:0;"><span class="brand-mark">z</span> zenwork</div>
     <button type="button" id="mobileMenuOpenBtn" class="mobile-menu-toggle" onclick="toggleMobileSidebar(true)">
-      ☰ Menu
+       Menu
     </button>
   </div>
 
@@ -30,7 +30,7 @@
   <aside id="appSidebar" class="sidebar glass">
     <div class="brand" style="display:flex;align-items:center;justify-content:space-between;">
       <span><span class="brand-mark">z</span> zenwork</span>
-      <button type="button" id="mobileMenuCloseBtn" class="mobile-close-btn" onclick="toggleMobileSidebar(false)">✕</button>
+      <button type="button" id="mobileMenuCloseBtn" class="mobile-close-btn" onclick="toggleMobileSidebar(false)"></button>
     </div>
 
     <div class="workspace" style="padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,0.45); border: 1px solid var(--line); margin-bottom: 10px;">
@@ -77,11 +77,11 @@
 
       <div class="search">
         <input id="globalSearch" type="text" placeholder="Search anything..." onkeyup="handleSearchFilter(this.value)">
-        <kbd>⌘ K</kbd>
+        <kbd> K</kbd>
       </div>
 
       <div class="topbar-right">
-        <button class="icon-btn" title="Notifications">🔔<i class="notif-dot"></i></button>
+        <button class="icon-btn" title="Notifications"><i class="notif-dot"></i></button>
         <div class="profile" onclick="switchSection('profile')" title="Open My Profile">
           <span id="topAvatar" class="avatar">U</span>
           <div><b id="topUserName">Loading...</b><small id="topUserRole">Member</small></div>
@@ -185,7 +185,7 @@
             </div>
             <div id="noticesFeed"></div>
             <div class="lounge">
-              <span>💬</span>
+              <span></span>
               <div><b>Team lounge</b><small>Direct messages, files &amp; updates</small></div>
               <button class="btn btn-ghost push" onclick="switchSection('chats')">Open</button>
             </div>
@@ -200,8 +200,8 @@
           </div>
           <div class="two-col">
             <div class="alert">
-              <span>📅</span>
-              <div><b>Friday, team sync &amp; demo</b><small>Company social • 4:00 PM</small></div>
+              <span></span>
+              <div><b>Friday, team sync &amp; demo</b><small>Company social | 4:00 PM</small></div>
               <button class="link push" onclick="switchSection('events')">RSVP →</button>
             </div>
             <div class="alert warn">
@@ -236,7 +236,7 @@
       <div class="cal-head"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
       <div id="miniCalDays" class="cal-days"></div>
       <div class="next-event">
-        <div><b>Team social</b><small>Fri • 4:00–5:00 PM</small></div>
+        <div><b>Team social</b><small>Fri | 4:00–5:00 PM</small></div>
         <button class="btn btn-ghost" onclick="switchSection('events')">Events ↗</button>
       </div>
     </section>
@@ -250,7 +250,7 @@
         <div class="meeting">
           <span class="chip">Upcoming</span>
           <b>Product design sync</b>
-          <small>12:00–12:30 PM • Workspace Room</small>
+          <small>12:00–12:30 PM | Workspace Room</small>
           <button class="btn btn-primary" onclick="switchSection('calendar')">Join</button>
         </div>
       </div>

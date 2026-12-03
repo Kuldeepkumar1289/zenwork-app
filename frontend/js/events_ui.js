@@ -72,12 +72,7 @@ function syncRightRailEvents() {
 
   if (!upcoming.length) return;
   host.innerHTML = upcoming.map(e => `
-    <div class="meeting">
-      <span class="chip">${esc(e.event_type || "Upcoming")}</span>
-      <b>${esc(e.title)}</b>
-      <small>${fmtDate(evStart(e))} • ${fmtTime(evStart(e))} • ${esc(e.location)}</small>
-      <button class="btn btn-primary" onclick="switchSection('calendar')">View in Calendar</button>
-    </div>
+    <div class="meeting"><span class="chip">${esc(e.event_type || "Upcoming")}</span><b>${esc(e.title)}</b><small>${fmtDate(evStart(e))} | ${fmtTime(evStart(e))} | ${esc(e.location)}</small><button class="btn btn-primary" onclick="switchSection('calendar')">View in Calendar</button></div>
   `).join("");
 }
 
@@ -98,19 +93,9 @@ function drawEvents() {
       `<button class="btn ${e.my_response === key ? "btn-primary" : "btn-ghost"}" ${past ? "disabled" : ""} onclick="rsvpEvent(${e.id},'${key}')">${label}</button>`;
 
     return `
-      <article class="card glass event">
-        <div class="flex items-start justify-between gap-3">
-          <div class="date-badge"><small>${fmtDate(start, { month: "short" })}</small><b>${start.getDate()}</b></div>
-          <span class="chip">${esc(e.event_type || "EVENT")}</span>
-        </div>
-        <div class="event-body">
-          <h2>${esc(e.title)}</h2>
-          <p class="muted">${fmtTime(start)} • ${esc(e.location || "Workspace Room")}</p>
+      <article class="card glass event"><div class="flex items-start justify-between gap-3"><div class="date-badge"><small>${fmtDate(start, { month: "short" })}</small><b>${start.getDate()}</b></div><span class="chip">${esc(e.event_type || "EVENT")}</span></div><div class="event-body"><h2>${esc(e.title)}</h2><p class="muted">${fmtTime(start)} | ${esc(e.location || "Workspace Room")}</p>
           ${e.description ? `<p class="muted text-xs mt-1">${esc(e.description)}</p>` : ""}
-          <p class="muted mt-1"><b>${esc(e.going ?? 0)}</b> going</p>
-        </div>
-        <div class="event-actions">${btn("GOING", "Going")}${btn("MAYBE", "Maybe")}${btn("NO", "Can’t")}</div>
-      </article>`;
+          <p class="muted mt-1"><b>${esc(e.going ?? 0)}</b> going</p></div><div class="event-actions">${btn("GOING", "Going")}${btn("MAYBE", "Maybe")}${btn("NO", "Can’t")}</div></article>`;
   }).join("");
 
   setSection(`
@@ -121,37 +106,8 @@ function drawEvents() {
 
     <div class="grid-cards">
       ${cards || emptyState("No events scheduled yet. Click '+ Create Event' to add one.")}
-    </div>
-
-    <!-- Create Event Modal -->
-    <div id="eventCreateModal" class="modal hidden">
-      <div class="modal-box">
-        <div class="card-head">
-          <h2>Schedule Company Event</h2>
-          <button class="link push" onclick="closeEventModal()">&times;</button>
-        </div>
-        <form class="form" onsubmit="submitNewEvent(event)">
-          <label>Event title <input id="evTitleInput" required placeholder="e.g. Sprint Demo & Friday Social"></label>
-          <div class="form-row">
-            <label>Category
-              <select id="evTypeInput">
-                <option value="MEETING">Meeting</option>
-                <option value="SOCIAL">Team Social</option>
-                <option value="DEMO">Demo Day</option>
-                <option value="REVIEW">Quarterly Review</option>
-              </select>
-            </label>
-            <label>Location / Link <input id="evLocInput" placeholder="e.g. Rooftop Lounge / Meet Link"></label>
-          </div>
-          <label>Date &amp; time <input id="evStartInput" type="datetime-local" required></label>
-          <label>Notes <textarea id="evDescInput" rows="2" placeholder="Agenda or details..."></textarea></label>
-          <div class="form-actions">
-            <button type="button" class="btn btn-ghost" onclick="closeEventModal()">Cancel</button>
-            <button type="submit" class="btn btn-primary">Publish Event</button>
-          </div>
-        </form>
-      </div>
-    </div>
+    </div><!-- Create Event Modal --><div id="eventCreateModal" class="modal hidden"><div class="modal-box"><div class="card-head"><h2>Schedule Company Event</h2><button class="link push" onclick="closeEventModal()">&times;</button></div><form class="form" onsubmit="submitNewEvent(event)"><label>Event title <input id="evTitleInput" required placeholder="e.g. Sprint Demo & Friday Social"></label><div class="form-row"><label>Category
+              <select id="evTypeInput"><option value="MEETING">Meeting</option><option value="SOCIAL">Team Social</option><option value="DEMO">Demo Day</option><option value="REVIEW">Quarterly Review</option></select></label><label>Location / Link <input id="evLocInput" placeholder="e.g. Rooftop Lounge / Meet Link"></label></div><label>Date &amp; time <input id="evStartInput" type="datetime-local" required></label><label>Notes <textarea id="evDescInput" rows="2" placeholder="Agenda or details..."></textarea></label><div class="form-actions"><button type="button" class="btn btn-ghost" onclick="closeEventModal()">Cancel</button><button type="submit" class="btn btn-primary">Publish Event</button></div></form></div></div>
   `);
 }
 

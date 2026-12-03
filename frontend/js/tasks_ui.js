@@ -10,51 +10,9 @@ async function renderTasksSection() {
   if (!container) return;
 
   container.innerHTML = `
-    <div class="space-y-5">
-      <!-- Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 class="text-xl sm:text-2xl font-semibold text-gray-900">Tasks</h1>
-          <p class="text-xs text-gray-500 mt-0.5">Clear ownership, completion reports, and TL/Manager sign-off.</p>
-        </div>
-        <button onclick="openTaskModal()" class="self-start sm:self-auto bg-[#1E6B52] hover:bg-[#15523E] text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer">
+    <div class="space-y-5"><!-- Header --><div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"><div><h1 class="text-xl sm:text-2xl font-semibold text-gray-900">Tasks</h1><p class="text-xs text-gray-500 mt-0.5">Clear ownership, completion reports, and TL/Manager sign-off.</p></div><button onclick="openTaskModal()" class="self-start sm:self-auto bg-[#1E6B52] hover:bg-[#15523E] text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer">
           + Create task
-        </button>
-      </div>
-
-      <!-- Responsive Master-Detail Grid (Stacks on Mobile, 8/4 Split on Desktop) -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
-        
-        <!-- LEFT: Scannable Task Cards List -->
-        <div class="lg:col-span-8 bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5">
-          <!-- Scrollable Filter Pills -->
-          <div class="flex items-center justify-between gap-2 border-b border-[#F0F4F2] pb-3 mb-4">
-            <div class="flex items-center gap-1.5 text-xs overflow-x-auto no-scrollbar pb-0.5">
-              <button onclick="setTaskTabFilter('ALL')" id="tab-task-ALL" class="task-filter-btn whitespace-nowrap px-3 py-1.5 rounded-lg bg-[#EBF3EF] text-[#1E6B52] font-semibold">All</button>
-              <button onclick="setTaskTabFilter('TODO')" id="tab-task-TODO" class="task-filter-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50">To Do</button>
-              <button onclick="setTaskTabFilter('IN_PROGRESS')" id="tab-task-IN_PROGRESS" class="task-filter-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50">In Progress</button>
-              <button onclick="setTaskTabFilter('PENDING_REVIEW')" id="tab-task-PENDING_REVIEW" class="task-filter-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50">Review</button>
-              <button onclick="setTaskTabFilter('BLOCKED')" id="tab-task-BLOCKED" class="task-filter-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50">Blocked</button>
-              <button onclick="setTaskTabFilter('COMPLETED')" id="tab-task-COMPLETED" class="task-filter-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50">Done</button>
-            </div>
-            <span id="tasksTabTotal" class="text-[11px] font-medium text-gray-400 shrink-0">0 tasks</span>
-          </div>
-
-          <!-- Cards Container -->
-          <div id="masterTasksCards" class="space-y-2.5">
-            <div class="py-8 text-center text-xs text-gray-400">Loading tasks...</div>
-          </div>
-        </div>
-
-        <!-- RIGHT: Task Detail & Report Review Drawer -->
-        <div id="taskDetailDrawer" class="lg:col-span-4 bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 lg:sticky lg:top-4">
-          <div class="py-10 text-center">
-            <p class="text-xs text-gray-400">Select any task card to inspect details, submit a work report, or sign off.</p>
-          </div>
-        </div>
-
-      </div>
-    </div>
+        </button></div><!-- Responsive Master-Detail Grid (Stacks on Mobile, 8/4 Split on Desktop) --><div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start"><!-- LEFT: Scannable Task Cards List --><div class="lg:col-span-8 bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5"><!-- Scrollable Filter Pills --><div class="flex items-center justify-between gap-2 border-b border-[#F0F4F2] pb-3 mb-4"><div class="flex items-center gap-1.5 text-xs overflow-x-auto no-scrollbar pb-0.5"><button onclick="setTaskTabFilter('ALL')" id="tab-task-ALL" class="task-filter-btn whitespace-nowrap px-3 py-1.5 rounded-lg bg-[#EBF3EF] text-[#1E6B52] font-semibold">All</button><button onclick="setTaskTabFilter('TODO')" id="tab-task-TODO" class="task-filter-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50">To Do</button><button onclick="setTaskTabFilter('IN_PROGRESS')" id="tab-task-IN_PROGRESS" class="task-filter-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50">In Progress</button><button onclick="setTaskTabFilter('PENDING_REVIEW')" id="tab-task-PENDING_REVIEW" class="task-filter-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50">Review</button><button onclick="setTaskTabFilter('BLOCKED')" id="tab-task-BLOCKED" class="task-filter-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50">Blocked</button><button onclick="setTaskTabFilter('COMPLETED')" id="tab-task-COMPLETED" class="task-filter-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50">Done</button></div><span id="tasksTabTotal" class="text-[11px] font-medium text-gray-400 shrink-0">0 tasks</span></div><!-- Cards Container --><div id="masterTasksCards" class="space-y-2.5"><div class="py-8 text-center text-xs text-gray-400">Loading tasks...</div></div></div><!-- RIGHT: Task Detail & Report Review Drawer --><div id="taskDetailDrawer" class="lg:col-span-4 bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 lg:sticky lg:top-4"><div class="py-10 text-center"><p class="text-xs text-gray-400">Select any task card to inspect details, submit a work report, or sign off.</p></div></div></div></div>
   `;
 
   if (typeof loadTasks === "function") {
@@ -82,7 +40,7 @@ function _taskAssigneeSummary(task) {
     const u = window.LivePresence.getUser?.(task.assigned_to_id);
     const st = window.LivePresence.getStatus?.(task.assigned_to_id);
     if (u) {
-      return `${u.full_name}${st ? ` • ${st.label}` : ""}`;
+      return `${u.full_name}${st ? ` | ${st.label}` : ""}`;
     }
   }
   if (task.assignee && task.assignee.full_name) return task.assignee.full_name;
@@ -103,10 +61,7 @@ function renderMasterTasksList() {
 
   if (!filtered.length) {
     listEl.innerHTML = `
-      <div class="py-10 px-4 text-center rounded-2xl bg-[#F9FBFA] border border-dashed border-[#DCE5DF]">
-        <p class="text-xs font-semibold text-gray-700">No tasks in this view</p>
-        <p class="text-[11px] text-gray-400 mt-1">Create a new task or switch filter tabs above.</p>
-      </div>
+      <div class="py-10 px-4 text-center rounded-2xl bg-[#F9FBFA] border border-dashed border-[#DCE5DF]"><p class="text-xs font-semibold text-gray-700">No tasks in this view</p><p class="text-[11px] text-gray-400 mt-1">Create a new task or switch filter tabs above.</p></div>
     `;
     return;
   }
@@ -145,27 +100,13 @@ function renderMasterTasksList() {
 
     return `
       <div onclick="selectTaskDetail(${task.id})"
-        class="p-3.5 rounded-2xl border border-l-4 ${priorityAccent[task.priority] || "border-l-gray-300"} ${isSelected ? "bg-[#F2F8F5] border-[#B8D8C8]" : "bg-[#FCFDFC] border-[#E6ECE8] hover:border-[#C5D8CE]"} cursor-pointer transition">
-        
-        <!-- Row 1: Title + Status Pill -->
-        <div class="flex items-start justify-between gap-2">
-          <p class="text-sm font-semibold text-gray-900 leading-snug">${task.title}</p>
-          <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${statusColors[task.status] || "bg-gray-100 text-gray-700"}">
+        class="p-3.5 rounded-2xl border border-l-4 ${priorityAccent[task.priority] || "border-l-gray-300"} ${isSelected ? "bg-[#F2F8F5] border-[#B8D8C8]" : "bg-[#FCFDFC] border-[#E6ECE8] hover:border-[#C5D8CE]"} cursor-pointer transition"><!-- Row 1: Title + Status Pill --><div class="flex items-start justify-between gap-2"><p class="text-sm font-semibold text-gray-900 leading-snug">${task.title}</p><span class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${statusColors[task.status] || "bg-gray-100 text-gray-700"}">
             ${(task.status || "TODO").replace("_", " ")}
-          </span>
-        </div>
-
-        <!-- Row 2: Compact Metadata Chips (Zero Clutter) -->
-        <div class="flex flex-wrap items-center gap-2 mt-2.5 text-[11px] text-gray-600">
-          <span class="px-2 py-0.5 rounded-md font-medium ${priorityPill[task.priority] || "bg-gray-50 text-gray-600"}">
+          </span></div><!-- Row 2: Compact Metadata Chips (Zero Clutter) --><div class="flex flex-wrap items-center gap-2 mt-2.5 text-[11px] text-gray-600"><span class="px-2 py-0.5 rounded-md font-medium ${priorityPill[task.priority] || "bg-gray-50 text-gray-600"}">
             ${task.priority}
-          </span>
-          <span class="px-2 py-0.5 rounded-md bg-white border border-[#E6ECE8] font-medium">
-            👤 ${_taskAssigneeSummary(task)}
-          </span>
-          <span class="ml-auto text-gray-500 font-medium">📅 ${dueStr}</span>
-        </div>
-      </div>
+          </span><span class="px-2 py-0.5 rounded-md bg-white border border-[#E6ECE8] font-medium">
+             ${_taskAssigneeSummary(task)}
+          </span><span class="ml-auto text-gray-500 font-medium"> ${dueStr}</span></div></div>
     `;
   }).join("");
 
@@ -190,84 +131,50 @@ function renderTaskDetailDrawer(taskId) {
   const dueFull = task.due_date ? new Date(task.due_date).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "No deadline";
 
   drawer.innerHTML = `
-    <div class="flex items-center justify-between mb-2">
-      <span class="text-[10px] font-bold uppercase tracking-wider text-[#1E6B52]">TASK #${task.id}</span>
-      <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#F6F8F7] border border-[#E6ECE8] font-medium text-gray-700">${task.priority}</span>
-    </div>
-
-    <h3 class="text-base font-semibold text-gray-900 leading-snug">${task.title}</h3>
+    <div class="flex items-center justify-between mb-2"><span class="text-[10px] font-bold uppercase tracking-wider text-[#1E6B52]">TASK #${task.id}</span><span class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#F6F8F7] border border-[#E6ECE8] font-medium text-gray-700">${task.priority}</span></div><h3 class="text-base font-semibold text-gray-900 leading-snug">${task.title}</h3>
     ${task.description ? `<p class="text-xs text-gray-500 mt-1.5 leading-relaxed">${task.description}</p>` : ""}
 
-    <div class="mt-4 pt-3.5 border-t border-[#F0F4F2] space-y-2 text-xs">
-      <div class="flex justify-between">
-        <span class="text-gray-400">Assignee</span>
-        <span class="font-semibold text-gray-800">${_taskAssigneeSummary(task)}</span>
-      </div>
-      <div class="flex justify-between">
-        <span class="text-gray-400">Status</span>
-        <span class="font-semibold text-[#1E6B52]">${(task.status || "TODO").replace("_", " ")}</span>
-      </div>
-      <div class="flex justify-between">
-        <span class="text-gray-400">Due Date</span>
-        <span class="font-medium text-gray-800">${dueFull}</span>
-      </div>
-    </div>
+    <div class="mt-4 pt-3.5 border-t border-[#F0F4F2] space-y-2 text-xs"><div class="flex justify-between"><span class="text-gray-400">Assignee</span><span class="font-semibold text-gray-800">${_taskAssigneeSummary(task)}</span></div><div class="flex justify-between"><span class="text-gray-400">Status</span><span class="font-semibold text-[#1E6B52]">${(task.status || "TODO").replace("_", " ")}</span></div><div class="flex justify-between"><span class="text-gray-400">Due Date</span><span class="font-medium text-gray-800">${dueFull}</span></div></div>
 
     ${task.completion_report ? `
-      <div class="mt-3.5 p-3 rounded-xl bg-purple-50/70 border border-purple-100 text-xs">
-        <p class="text-[10px] font-bold uppercase text-purple-700 mb-1">Submitted Report</p>
-        <p class="text-gray-700">${task.completion_report}</p>
-      </div>
+      <div class="mt-3.5 p-3 rounded-xl bg-purple-50/70 border border-purple-100 text-xs"><p class="text-[10px] font-bold uppercase text-purple-700 mb-1">Submitted Report</p><p class="text-gray-700">${task.completion_report}</p></div>
     ` : ""}
 
     ${task.review_notes ? `
-      <div class="mt-2.5 p-3 rounded-xl bg-[#F2F8F5] border border-[#DCE5DF] text-xs">
-        <p class="text-[10px] font-bold uppercase text-[#1E6B52] mb-1">Reviewer Note</p>
-        <p class="text-gray-700">${task.review_notes}</p>
-      </div>
+      <div class="mt-2.5 p-3 rounded-xl bg-[#F2F8F5] border border-[#DCE5DF] text-xs"><p class="text-[10px] font-bold uppercase text-[#1E6B52] mb-1">Reviewer Note</p><p class="text-gray-700">${task.review_notes}</p></div>
     ` : ""}
 
-    <!-- Actions -->
-    <div class="mt-4 pt-3.5 border-t border-[#F0F4F2] space-y-2.5">
+    <!-- Actions --><div class="mt-4 pt-3.5 border-t border-[#F0F4F2] space-y-2.5">
       ${task.status === "TODO" ? `
         <button onclick="updateTaskStatusFromDrawer(${task.id}, 'IN_PROGRESS')"
           class="w-full py-2 px-4 rounded-xl bg-[#EBF3EF] text-[#1E6B52] text-xs font-semibold hover:bg-[#DCECE4] transition cursor-pointer">
-          ▶ Start Working
+           Start Working
         </button>
       ` : ""}
 
       ${(!canApprove && task.status !== "COMPLETED" && task.status !== "PENDING_REVIEW") ? `
-        <div class="space-y-2">
-          <textarea id="taskReportInput" rows="2" placeholder="Write brief completion summary..."
-            class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs focus:border-[#1E6B52] focus:outline-none"></textarea>
-          <button onclick="submitTaskReport(${task.id})"
+        <div class="space-y-2"><textarea id="taskReportInput" rows="2" placeholder="Write brief completion summary..."
+            class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs focus:border-[#1E6B52] focus:outline-none"></textarea><button onclick="submitTaskReport(${task.id})"
             class="w-full py-2.5 px-4 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white text-xs font-semibold transition cursor-pointer">
             Submit Report for Review
-          </button>
-        </div>
+          </button></div>
       ` : ""}
 
       ${(canApprove && task.status !== "COMPLETED") ? `
-        <div class="space-y-2">
-          <input id="taskReviewNoteInput" type="text" placeholder="Optional sign-off or revision note..."
-            class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs focus:border-[#1E6B52] focus:outline-none">
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="reviewTaskCompletion(${task.id}, 'COMPLETED')"
+        <div class="space-y-2"><input id="taskReviewNoteInput" type="text" placeholder="Optional sign-off or revision note..."
+            class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs focus:border-[#1E6B52] focus:outline-none"><div class="grid grid-cols-2 gap-2"><button onclick="reviewTaskCompletion(${task.id}, 'COMPLETED')"
               class="py-2 px-3 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white text-xs font-semibold transition cursor-pointer">
-              ✓ Approve Done
-            </button>
-            <button onclick="reviewTaskCompletion(${task.id}, 'IN_PROGRESS')"
+               Approve Done
+            </button><button onclick="reviewTaskCompletion(${task.id}, 'IN_PROGRESS')"
               class="py-2 px-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition cursor-pointer">
               ↺ Revise
-            </button>
-          </div>
-        </div>
+            </button></div></div>
       ` : ""}
 
       ${(task.status !== "BLOCKED" && task.status !== "COMPLETED") ? `
         <button onclick="promptBlocker(${task.id})"
           class="w-full py-2 px-4 rounded-xl border border-red-200 text-red-600 text-xs font-medium hover:bg-red-50 transition cursor-pointer">
-          ⚠ Report Blocker
+           Report Blocker
         </button>
       ` : ""}
     </div>

@@ -27,6 +27,8 @@ class User(Base):
     role_tier = Column(SqlEnum(RoleTier), default=RoleTier.MEMBER, nullable=False)
     designation = Column(String(100), nullable=False, default="Team Member")
     avatar_url = Column(Text, nullable=True)
+    whatsapp_number = Column(String(30), nullable=True)
+    linkedin_url = Column(String(255), nullable=True)
     must_change_password = Column(Boolean, default=False, nullable=False)
 
     manager_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)

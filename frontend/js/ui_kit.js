@@ -66,6 +66,46 @@ window.flattenOrgTree = window.flattenOrgTree || function(nodes, out = []) {
   return out;
 };
 
+// Shared Clickable Contact Buttons Helper (Email, WhatsApp, Optional LinkedIn)
+window.buildContactActionsHtml = function(person) {
+  if (!person) return "";
+  const emailHref = person.email ? `mailto:${encodeURIComponent(person.email)}` : "";
+
+  let waHref = "";
+  if (person.whatsapp_number) {
+    let digits = String(person.whatsapp_number).replace(/\D/g, "");
+    if (digits.startsWith("00")) digits = digits.slice(2);
+    if (digits.length === 10 && /^[6-9]/.test(digits)) digits = `91${digits}`;
+    if (digits) {
+      const first = String(person.full_name || "").split(" ")[0];
+      waHref = `https://wa.me/${digits}?text=${encodeURIComponent(`Hi ${first}, connecting from Zenwork!`)}`;
+    }
+  }
+
+  let liHref = "";
+  if (person.linkedin_url) {
+    const raw = String(person.linkedin_url).trim();
+    if (raw) liHref = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  }
+
+  return `
+    <div class="zen-contact-links" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+      ${emailHref ? `<a href="${emailHref}" onclick="event.stopPropagation()" title="Email ${esc(person.email)}"
+        style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:8px;font-size:11px;font-weight:600;background:#F8FAFC;color:#0F172A;border:1px solid #CBD5E1;text-decoration:none;">
+        ✉ Email
+      </a>` : ""}
+      ${waHref ? `<a href="${waHref}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Chat on WhatsApp (${esc(person.whatsapp_number)})"
+        style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:8px;font-size:11px;font-weight:600;background:#DCFCE7;color:#166534;border:1px solid #86EFAC;text-decoration:none;">
+        💬 WhatsApp
+      </a>` : ""}
+      ${liHref ? `<a href="${esc(liHref)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Open LinkedIn Profile"
+        style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:8px;font-size:11px;font-weight:600;background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;text-decoration:none;">
+        in LinkedIn
+      </a>` : ""}
+    </div>
+  `;
+};
+
 // 4. Shared Live Teammate Status & Custom Employee ID Helper
 window.LivePresence = (() => {
   let usersById = {};
@@ -165,6 +205,38 @@ window.LivePresence = (() => {
 
   return { refresh, getUser, formatId, formatNameWithId, getStatus, badgeHtml };
 })();
+
+// Auto-inject clickable Email, WhatsApp, and LinkedIn buttons onto Organization member cards
+document.addEventListener("DOMContentLoaded", () => {
+  const dynHost = document.getElementById("section-dynamic");
+  if (!dynHost) return;
+
+  const injectOrgContacts = async () => {
+    const title = document.getElementById("breadcrumbTitle")?.textContent?.trim().toLowerCase();
+    if (title !== "organization" || !window.LivePresence) return;
+
+    const { usersById } = await window.LivePresence.refresh();
+    const members = Object.values(usersById || {});
+    if (!members.length) return;
+
+    dynHost.querySelectorAll("div, article, li").forEach(card => {
+      if (card.dataset.zenContactsAttached) return;
+      const text = card.textContent || "";
+      const matched = members.find(m => m.email && text.includes(m.email) && text.length < 600);
+      if (matched) {
+        card.dataset.zenContactsAttached = "1";
+        const wrap = document.createElement("div");
+        wrap.innerHTML = window.buildContactActionsHtml(matched);
+        card.appendChild(wrap.firstElementChild);
+      }
+    });
+  };
+
+  const observer = new MutationObserver(() => {
+    injectOrgContacts();
+  });
+  observer.observe(dynHost, { childList: true, subtree: true });
+});
 
 // 5. Reusable HTML Component Builders
 function pageHead(title, subtitle, actionHtml = "") {

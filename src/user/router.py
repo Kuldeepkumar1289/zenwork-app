@@ -36,6 +36,8 @@ try:
         conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS company_code VARCHAR(40) NULL"))
         conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT NULL"))
         conn.execute(text("ALTER TABLE users MODIFY COLUMN avatar_url TEXT NULL"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS whatsapp_number VARCHAR(30) NULL"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS linkedin_url VARCHAR(255) NULL"))
         conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE"))
         conn.execute(text("ALTER TABLE users MODIFY COLUMN role_tier VARCHAR(32) NOT NULL DEFAULT 'MEMBER'"))
         conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS employee_code VARCHAR(40) NULL"))
@@ -87,6 +89,15 @@ def update_my_profile(
         current_user.designation = data.designation.strip()
     if "avatar_url" in data.model_fields_set:
         current_user.avatar_url = data.avatar_url
+    if "whatsapp_number" in data.model_fields_set:
+        raw_wa = (data.whatsapp_number or "").strip()
+        current_user.whatsapp_number = raw_wa or None
+    if "linkedin_url" in data.model_fields_set:
+        raw_li = (data.linkedin_url or "").strip()
+        if raw_li and not raw_li.startswith(("http://", "https://")):
+            raw_li = f"https://{raw_li}"
+        current_user.linkedin_url = raw_li or None
+
     db.commit()
     db.refresh(current_user)
     return current_user

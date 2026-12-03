@@ -26,6 +26,8 @@ class ProfileUpdateRequest(BaseModel):
     full_name: Optional[str] = None
     designation: Optional[str] = None
     avatar_url: Optional[str] = None
+    whatsapp_number: Optional[str] = None
+    linkedin_url: Optional[str] = None
 
 
 class UserLogin(BaseModel):
@@ -43,6 +45,8 @@ class UserResponse(BaseModel):
     role_tier: RoleTier
     designation: str
     avatar_url: Optional[str] = None
+    whatsapp_number: Optional[str] = None
+    linkedin_url: Optional[str] = None
     manager_id: Optional[int] = None
     must_change_password: bool = False
 
@@ -65,6 +69,8 @@ class OrgNodeResponse(BaseModel):
     role_tier: RoleTier
     designation: str
     avatar_url: Optional[str] = None
+    whatsapp_number: Optional[str] = None
+    linkedin_url: Optional[str] = None
     subordinates: List["OrgNodeResponse"] = []
 
     model_config = ConfigDict(from_attributes=True)

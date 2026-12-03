@@ -6,6 +6,26 @@ function resolveAvatarSrc(url) {
     return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
 }
 
+function buildWhatsAppUrl(rawPhone, prefillText = "") {
+    if (!rawPhone) return "";
+    let digits = String(rawPhone).replace(/\D/g, "");
+    if (!digits) return "";
+    if (digits.startsWith("00")) digits = digits.slice(2);
+    if (digits.length === 10 && /^[6-9]/.test(digits)) {
+        digits = `91${digits}`;
+    }
+    const base = `https://wa.me/${digits}`;
+    return prefillText ? `${base}?text=${encodeURIComponent(prefillText)}` : base;
+}
+
+function normalizeLinkedInHref(rawUrl) {
+    if (!rawUrl) return "";
+    const trimmed = String(rawUrl).trim();
+    if (!trimmed) return "";
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    return `https://${trimmed}`;
+}
+
 async function renderProfileSection() {
     const container = document.getElementById("section-dynamic");
     if (!currentUser) {
@@ -14,8 +34,10 @@ async function renderProfileSection() {
     }
     if (!currentUser) return;
 
+    let teammatesList = [];
     if (window.LivePresence) {
-        await window.LivePresence.refresh();
+        const { usersById } = await window.LivePresence.refresh();
+        teammatesList = Object.values(usersById || {});
     }
 
     const userInitials = currentUser.full_name
@@ -32,20 +54,66 @@ async function renderProfileSection() {
         : "Top Level";
     const liveStatusPill = window.LivePresence ? window.LivePresence.badgeHtml(currentUser.id) : "";
 
+    const emailHref = `mailto:${encodeURIComponent(currentUser.email)}`;
+    const waHref = buildWhatsAppUrl(currentUser.whatsapp_number);
+    const liHref = normalizeLinkedInHref(currentUser.linkedin_url);
+
+    const teamContactCards = teammatesList
+        .filter(u => u.id !== currentUser.id)
+        .map(member => {
+            const mEmailHref = `mailto:${encodeURIComponent(member.email)}`;
+            const mWaHref = buildWhatsAppUrl(
+                member.whatsapp_number,
+                `Hi ${member.full_name.split(" ")[0]}, connecting from ${currentUser.company_name || "Zenwork"}!`
+            );
+            const mLiHref = normalizeLinkedInHref(member.linkedin_url);
+            const mCode = member.employee_code || `#${member.id}`;
+
+            return `
+                <div class="p-2.5 rounded-xl bg-[#F9FBFA] border border-[#E6ECE8] flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-gray-900 truncate">
+                            ${esc(member.full_name)} <span class="font-mono text-[10px] text-gray-400">(${esc(mCode)})</span>
+                        </p>
+                        <p class="text-[11px] text-gray-500 truncate">${esc(member.designation || member.role_tier)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <a href="${mEmailHref}" title="Email ${esc(member.email)}"
+                            class="px-2.5 py-1 rounded-lg bg-white border border-gray-200 hover:border-[#1E6B52] text-gray-700 hover:text-[#1E6B52] text-[11px] font-semibold transition">
+                            Email
+                        </a>
+                        ${mWaHref ? `
+                            <a href="${mWaHref}" target="_blank" rel="noopener noreferrer" title="Chat on WhatsApp (${esc(member.whatsapp_number)})"
+                                class="px-2.5 py-1 rounded-lg bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#166534] text-[11px] font-semibold transition">
+                                WhatsApp
+                            </a>
+                        ` : ""}
+                        ${mLiHref ? `
+                            <a href="${esc(mLiHref)}" target="_blank" rel="noopener noreferrer" title="Open LinkedIn Profile"
+                                class="px-2.5 py-1 rounded-lg bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] text-[11px] font-semibold transition">
+                                LinkedIn
+                            </a>
+                        ` : ""}
+                    </div>
+                </div>
+            `;
+        })
+        .join("");
+
     container.innerHTML = `
         <div class="flex items-center justify-between flex-wrap gap-3">
             <div>
                 <p class="text-[10px] font-semibold uppercase tracking-wider text-[#1E6B52]">ACCOUNT &amp; PREFERENCES</p>
                 <h1 class="text-2xl font-semibold text-gray-900 mt-0.5">Your space in the workspace.</h1>
-                <p class="text-xs text-gray-500 mt-0.5">Manage your profile picture, personal details, and workspace security.</p>
+                <p class="text-xs text-gray-500 mt-0.5">Manage your profile picture, clickable team contacts, and workspace security.</p>
             </div>
         </div>
 
         <div class="grid grid-cols-12 gap-4 sm:gap-5 items-start mt-4">
             <!-- LEFT: Profile Picture + Personal Details -->
             <div class="col-span-12 lg:col-span-8 bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-6 space-y-5">
-                <div class="flex items-center justify-between flex-wrap gap-4 pb-5 border-b border-[#F0F4F2]">
-                    <div class="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                <div class="flex items-start justify-between flex-wrap gap-4 pb-5 border-b border-[#F0F4F2]">
+                    <div class="flex items-start gap-3.5 sm:gap-4 min-w-0">
                         <div id="profileAvatarPreview" class="w-16 h-16 rounded-2xl bg-[#1E6B52] text-white flex items-center justify-center text-lg font-bold shrink-0 overflow-hidden border border-[#E6ECE8]">
                             ${avatarSrc
                                 ? `<img src="${avatarSrc}" alt="" onerror="this.parentElement.textContent='${userInitials}'" class="w-full h-full object-cover">`
@@ -59,6 +127,41 @@ async function renderProfileSection() {
                                     ${esc(currentUser.role_tier)} TIER
                                 </span>
                                 ${liveStatusPill}
+                            </div>
+
+                            <!-- Direct Clickable Contact Pills -->
+                            <div class="flex items-center gap-2 flex-wrap mt-3">
+                                <a href="${emailHref}"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F8FAFC] hover:bg-[#EEF2F6] border border-[#CBD5E1] text-gray-800 text-[11px] font-semibold transition">
+                                    <span>✉</span>
+                                    <span>${esc(currentUser.email)}</span>
+                                </a>
+
+                                ${waHref ? `
+                                    <a href="${waHref}" target="_blank" rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#ECFDF5] hover:bg-[#D1FAE5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-semibold transition">
+                                        <span>💬</span>
+                                        <span>WhatsApp (${esc(currentUser.whatsapp_number)})</span>
+                                    </a>
+                                ` : `
+                                    <button type="button" onclick="document.getElementById('profWhatsapp')?.focus()"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-dashed border-gray-300 text-gray-500 hover:text-[#1E6B52] hover:border-[#1E6B52] text-[11px] font-medium transition cursor-pointer">
+                                        + Add WhatsApp
+                                    </button>
+                                `}
+
+                                ${liHref ? `
+                                    <a href="${esc(liHref)}" target="_blank" rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] text-[#1D4ED8] text-[11px] font-semibold transition">
+                                        <span>in</span>
+                                        <span>LinkedIn Profile</span>
+                                    </a>
+                                ` : `
+                                    <button type="button" onclick="document.getElementById('profLinkedin')?.focus()"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-dashed border-gray-300 text-gray-500 hover:text-[#1D4ED8] hover:border-[#1D4ED8] text-[11px] font-medium transition cursor-pointer">
+                                        + Add LinkedIn (Optional)
+                                    </button>
+                                `}
                             </div>
                         </div>
                     </div>
@@ -94,7 +197,7 @@ async function renderProfileSection() {
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block font-medium text-gray-700 mb-1">Work Email (Read-only)</label>
+                            <label class="block font-medium text-gray-700 mb-1">Work Email (Click-to-Mail)</label>
                             <input type="email" value="${esc(currentUser.email)}" disabled
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-[#F6F8F7] text-gray-500 cursor-not-allowed">
                         </div>
@@ -102,6 +205,31 @@ async function renderProfileSection() {
                             <label class="block font-medium text-gray-700 mb-1">Organization (Locked)</label>
                             <input type="text" value="${esc((currentUser.company_name || 'Zenwork Studio') + (currentUser.company_code ? ' (' + currentUser.company_code + ')' : ''))}" disabled
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-[#F6F8F7] text-gray-500 cursor-not-allowed">
+                        </div>
+                    </div>
+
+                    <!-- Team Contact Links (WhatsApp & Optional LinkedIn) -->
+                    <div class="pt-4 border-t border-[#F0F4F2] space-y-3">
+                        <div>
+                            <h3 class="text-xs font-semibold text-gray-900">Direct Team Contact Links</h3>
+                            <p class="text-[11px] text-gray-400">Visible to teammates in <b>${esc(currentUser.company_name || "your workspace")}</b> so they can reach you in one click.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block font-medium text-gray-700 mb-1">WhatsApp Number (Optional)</label>
+                                <input type="tel" id="profWhatsapp" value="${esc(currentUser.whatsapp_number || "")}"
+                                    placeholder="e.g. +91 98765 43210"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1E6B52]">
+                                <p class="text-[10px] text-gray-400 mt-1">Opens direct WhatsApp chat when teammates click your contact.</p>
+                            </div>
+                            <div>
+                                <label class="block font-medium text-gray-700 mb-1">LinkedIn Profile URL (Optional)</label>
+                                <input type="url" id="profLinkedin" value="${esc(currentUser.linkedin_url || "")}"
+                                    placeholder="https://www.linkedin.com/in/your-profile"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1D4ED8]">
+                                <p class="text-[10px] text-gray-400 mt-1">Optional professional link for same-company teammates.</p>
+                            </div>
                         </div>
                     </div>
 
@@ -131,7 +259,7 @@ async function renderProfileSection() {
                 </form>
             </div>
 
-            <!-- RIGHT: Account Metadata & Security Card -->
+            <!-- RIGHT: Account Metadata, Team Contacts & Security Card -->
             <div class="col-span-12 lg:col-span-4 space-y-4">
                 <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 space-y-3 text-xs">
                     <h3 class="text-sm font-semibold text-gray-900">Account Information</h3>
@@ -147,9 +275,41 @@ async function renderProfileSection() {
                         <span class="text-gray-400">Access Level</span>
                         <span class="font-semibold text-[#1E6B52]">${esc(currentUser.role_tier)}</span>
                     </div>
-                    <div class="flex justify-between py-1.5">
+                    <div class="flex justify-between py-1.5 border-b border-[#F6F8F7]">
                         <span class="text-gray-400">Reporting Manager</span>
                         <span class="font-medium text-gray-800">${esc(managerLabel)}</span>
+                    </div>
+                    <div class="flex justify-between items-center py-1.5 border-b border-[#F6F8F7]">
+                        <span class="text-gray-400">Email</span>
+                        <a href="${emailHref}" class="font-medium text-[#1E6B52] hover:underline truncate max-w-[185px]">${esc(currentUser.email)}</a>
+                    </div>
+                    <div class="flex justify-between items-center py-1.5 border-b border-[#F6F8F7]">
+                        <span class="text-gray-400">WhatsApp</span>
+                        ${waHref
+                            ? `<a href="${waHref}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#166534] hover:underline">${esc(currentUser.whatsapp_number)} ↗</a>`
+                            : `<span class="text-gray-400">Not added</span>`}
+                    </div>
+                    <div class="flex justify-between items-center py-1.5">
+                        <span class="text-gray-400">LinkedIn</span>
+                        ${liHref
+                            ? `<a href="${esc(liHref)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#1D4ED8] hover:underline">Open Profile ↗</a>`
+                            : `<span class="text-gray-400">Optional</span>`}
+                    </div>
+                </div>
+
+                <!-- Same-Company Teammate Quick Contacts -->
+                <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 space-y-3 text-xs">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-semibold text-gray-900">Team Contacts</h3>
+                            <p class="text-[11px] text-gray-400">Click to email, WhatsApp, or view LinkedIn</p>
+                        </div>
+                        <button type="button" onclick="switchSection('organization')" class="text-[11px] font-semibold text-[#1E6B52] hover:underline cursor-pointer">
+                            Org View &rarr;
+                        </button>
+                    </div>
+                    <div class="space-y-2 max-h-64 overflow-y-auto">
+                        ${teamContactCards || `<p class="text-[11px] text-gray-400 py-2">No other teammates added to ${esc(currentUser.company_name || "this workspace")} yet.</p>`}
                     </div>
                 </div>
 
@@ -168,16 +328,21 @@ async function renderProfileSection() {
         e.preventDefault();
         const updatedName = document.getElementById("profFullName").value.trim();
         const updatedDesignation = document.getElementById("profDesignation").value.trim();
+        const updatedWhatsapp = document.getElementById("profWhatsapp").value.trim();
+        const updatedLinkedin = document.getElementById("profLinkedin").value.trim();
 
         try {
             const updatedUser = await apiRequest("/users/me/profile", "PATCH", {
                 full_name: updatedName,
-                designation: updatedDesignation
+                designation: updatedDesignation,
+                whatsapp_number: updatedWhatsapp || null,
+                linkedin_url: updatedLinkedin || null
             });
             currentUser = updatedUser;
             localStorage.setItem("zenwork_user", JSON.stringify(currentUser));
+            if (window.LivePresence) await window.LivePresence.refresh(true);
             if (typeof updateProfileUI === "function") updateProfileUI(currentUser);
-            if (typeof showToast === "function") showToast("Profile updated successfully!", "success");
+            if (typeof showToast === "function") showToast("Profile & contacts updated!", "success");
             renderProfileSection();
         } catch (err) {
             if (typeof showToast === "function") showToast(err.message || "Could not update profile.", "error");

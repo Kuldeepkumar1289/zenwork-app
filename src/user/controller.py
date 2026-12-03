@@ -215,6 +215,8 @@ def build_org_tree(user: User, visited: set[int] | None = None):
         "role_tier": user.role_tier,
         "designation": user.designation,
         "avatar_url": getattr(user, "avatar_url", None),
+        "whatsapp_number": getattr(user, "whatsapp_number", None),
+        "linkedin_url": getattr(user, "linkedin_url", None),
         "subordinates": subs
     }
 

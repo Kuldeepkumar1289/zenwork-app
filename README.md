@@ -4,6 +4,17 @@ Zenwork Workspace is a full-stack employee operations platform for organizations
 
 The frontend is a static HTML/CSS/JavaScript app. The backend is a FastAPI service backed by SQLAlchemy. API schemas are published by FastAPI as OpenAPI, Swagger UI, and ReDoc.
 
+## Contents
+
+- [Live application](#live-application)
+- [Product areas](#product-areas)
+- [Local development](#local-development)
+- [Authentication and roles](#authentication-and-roles)
+- [API reference](#api-reference)
+- [Data, files, and background jobs](#data-files-and-background-jobs)
+- [Deployment notes](#deployment-notes)
+- [Verification](#verification)
+
 ## Live Application
 
 - Frontend dashboard: [https://zenwork-frontend-1qja.onrender.com/index.html](https://zenwork-frontend-1qja.onrender.com/index.html)
@@ -27,13 +38,14 @@ The dashboard is the application home after authentication. Use `login.html` to 
 - **Chats and communications:** notices, chat invitations, direct messages, media sharing, and WebSocket notification events.
 - **Queries:** cross-department requests with priority, assignment, and resolution notes.
 - **Admin Control:** company overview, employee management, and administrative task/attendance overrides.
- **Team & Focus Tools:** a 45-minute focus timer, daily work summary, team workload and availability, client progress-link creation and preview, and teammate appreciation with a leaderboard. Additional blocker/query and chat-to-task operations are available through the Zen API; they are not controls in this panel.
+- **Team & Focus Tools:** a 45-minute focus timer, daily work summary, team workload and availability, client progress-link creation and preview, and teammate appreciation with a leaderboard. Additional blocker/query and chat-to-task operations are available through the Zen API.
 - **Profile and settings:** profile details, avatar, and password change/reset.
 
-4. If work is blocked, report the blocker from the task. Use **Queries** for cross-department help. The Zen API also supports creating a linked high-priority query and resolving it while resuming its blocked task; these actions are not currently exposed in the Team & Focus Tools panel.
 ## Using the Workspace
- The **Team & Focus Tools** panel lets a user enter a title and create a client progress link. The UI uses the API defaults: all company tasks and a seven-day expiry. Existing links can be previewed from the panel. The API supports selecting task IDs, setting an expiry from 1 to 90 days, and revoking links, but those options are not currently provided by this panel. The public portal is read-only; treat its URL as a secret until it expires or is revoked.
- The dashboard's **Performance** view provides the performance scorecard. **Team & Focus Tools** shows team workload and presence, focus state, the daily summary, kudos, and the leaderboard according to the signed-in user's company data.
+
+The **Team & Focus Tools** panel lets a user enter a title and create a client progress link. The UI uses the API defaults: all company tasks and a seven-day expiry. Existing links can be previewed from the panel. The API supports selecting task IDs, setting an expiry from 1 to 90 days, and revoking links, but those options are not currently provided by this panel. The public portal is read-only; treat its URL as a secret until it expires or is revoked.
+
+The dashboard's **Performance** view provides the performance scorecard. **Team & Focus Tools** shows team workload and presence, focus state, the daily summary, kudos, and the leaderboard according to the signed-in user's company data.
 
 1. Open [the sign-in page](https://zenwork-frontend-1qja.onrender.com/login.html) and choose the company registration option.
 2. Enter the company name, optional company code, administrator name, work email, and a password of at least six characters. Registration creates the company workspace and its first admin account.
@@ -257,6 +269,11 @@ Task priorities are `LOW`, `MEDIUM`, `HIGH`, and `CRITICAL`. Task assignment, re
 | GET | `/attendance/me/history?month=YYYY-MM` | Read monthly attendance history. |
 | GET | `/attendance/team?target_date=YYYY-MM-DD` | Read team attendance summary. |
 | GET | `/attendance/team/live-status` | Read today's company check-in, WFH, and leave status. |
+| GET | `/attendance/verification-status` | Read the client/IP and face-registration verification state. |
+| POST | `/attendance/face/enroll` | Store a browser-generated face descriptor for the signed-in employee. |
+| DELETE | `/attendance/face/{user_id}` | Admin-only reset of an employee's registered face descriptor. |
+| GET | `/attendance/office-network` | Admin-only read of the configured office network allowlist. |
+| PUT | `/attendance/office-network` | Admin-only update of the configured office network allowlist. |
 | POST | `/attendance/leaves` | Request leave or WFH. |
 | GET | `/attendance/leaves` | List leave/WFH requests scoped to the user's role. |
 | PATCH | `/attendance/leaves/{request_id}/review` | Approve or reject a leave/WFH request. |
@@ -357,4 +374,20 @@ The source contains a default JWT secret for local convenience. It is not safe f
 
 ## Verification
 
-There is no automated test suite currently included in the repository. For a local smoke check, start the API and frontend, verify `/` and `/docs`, register a test workspace at `login.html`, sign in, and exercise a task and attendance flow. Use Swagger UI/OpenAPI for precise input schemas and endpoint validation.
+There is no automated test suite currently included in the repository, and no `Makefile`, Docker configuration, or migration workflow is provided. For a local smoke check:
+
+1. Start the API and verify `/`, `/docs`, and `/openapi.json`.
+2. Start the frontend and open `login.html`.
+3. Register a test workspace and sign in as the initial admin.
+4. Create an employee and assign a reporting manager.
+5. Exercise task creation, status review, punch in/out, leave review, chat, and one Zen feature.
+6. Use Swagger UI/OpenAPI for exact request schemas and validation behavior.
+
+Before a significant backend or database change, run a syntax check and a small API smoke test:
+
+```bash
+python -m compileall src
+python -m uvicorn src.main:app --host 127.0.0.1 --port 8000
+```
+
+The current application should be treated as a development-capable monolith, not as a production-ready deployment, until automated tests, migration tooling, secret management, and production database workflows are added.

@@ -134,7 +134,6 @@ def update_task_status(task_id: int, data: TaskUpdateStatus, current_user: User,
     is_reviewer = current_user.role_tier in [RoleTier.TEAM_LEAD, RoleTier.MANAGER]
     is_executor = current_user.role_tier in [RoleTier.MEMBER, RoleTier.INTERN]
 
-    # 1. Final COMPLETED sign-off or revision request -> Team Lead or Manager only
     if data.status == TaskStatus.COMPLETED or (
         task.status == TaskStatus.PENDING_REVIEW and data.status == TaskStatus.IN_PROGRESS
     ):
@@ -157,7 +156,6 @@ def update_task_status(task_id: int, data: TaskUpdateStatus, current_user: User,
         task.reviewed_by_id = current_user.id
         task.status = data.status
 
-    # 2. Submitting work & report for review -> PENDING_REVIEW
     elif data.status == TaskStatus.PENDING_REVIEW:
         report_text = (data.completion_report or "").strip()
         if not report_text:
@@ -173,7 +171,6 @@ def update_task_status(task_id: int, data: TaskUpdateStatus, current_user: User,
         task.completion_report = report_text
         task.status = TaskStatus.PENDING_REVIEW
 
-    # 3. Other statuses (TODO, IN_PROGRESS, BLOCKED)
     else:
         if data.review_notes is not None and is_reviewer:
             task.review_notes = data.review_notes.strip() or None

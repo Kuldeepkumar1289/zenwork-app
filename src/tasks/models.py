@@ -1,9 +1,8 @@
 from datetime import datetime
 from enum import Enum
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Enum as SqlEnum
+from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Enum as SqlEnum, Boolean
 from sqlalchemy.orm import relationship
 from src.utils.db import Base
-from sqlalchemy import Boolean
 
 
 class TaskPriority(str, Enum):
@@ -12,12 +11,14 @@ class TaskPriority(str, Enum):
     HIGH = "HIGH"
     CRITICAL = "CRITICAL"
 
+
 class TaskStatus(str, Enum):
     TODO = "TODO"
     IN_PROGRESS = "IN_PROGRESS"
     BLOCKED = "BLOCKED"
     PENDING_REVIEW = "PENDING_REVIEW"
     COMPLETED = "COMPLETED"
+
 
 class Task(Base):
     __tablename__ = "tasks"
@@ -28,10 +29,9 @@ class Task(Base):
     priority = Column(SqlEnum(TaskPriority), default=TaskPriority.MEDIUM, nullable=False)
     status = Column(SqlEnum(TaskStatus), default=TaskStatus.TODO, nullable=False)
     due_date = Column(DateTime, nullable=True)
-    attachment_url = Column(String(500), nullable=True)  
+    attachment_url = Column(String(500), nullable=True)
     attachment_name = Column(String(255), nullable=True)
 
-    # Relationships
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     assigned_to_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 

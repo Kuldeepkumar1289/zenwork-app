@@ -299,9 +299,7 @@ function _renderOrgNodeCard(node, depth = 0, parentName = "") {
                 class="w-7 h-7 rounded-lg border border-[#DCE5DF] bg-[#F8FAFC] hover:bg-[#EBF3EF] text-gray-700 font-bold text-xs flex items-center justify-center shrink-0 cursor-pointer">
                 <span id="org-arrow-${node.id}">▾</span>
               </button>
-            ` : `
-              <span class="w-7 h-7 rounded-lg bg-[#F8FAFC] text-gray-300 text-xs flex items-center justify-center shrink-0 select-none">•</span>
-            `}
+            ` : ""}
 
             <div class="w-11 h-11 rounded-xl bg-[#1E6B52] text-white font-bold text-sm flex items-center justify-center shrink-0 overflow-hidden">
               ${avatarHtml}
@@ -324,7 +322,7 @@ function _renderOrgNodeCard(node, depth = 0, parentName = "") {
           </div>
 
           <!-- Right: Live Status + Clickable Contacts -->
-          <div class="flex flex-wrap items-center gap-2 lg:justify-end pl-10 lg:pl-0">
+          <div class="flex flex-wrap items-center gap-2 lg:justify-end ${hasSubs ? 'pl-10 lg:pl-0' : 'pl-14 lg:pl-0'}">
             ${liveBadge}
             ${contactsHtml}
           </div>

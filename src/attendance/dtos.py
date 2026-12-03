@@ -1,8 +1,14 @@
 from datetime import datetime, date
 from typing import Optional, List
-from pydantic import BaseModel, ConfigDict
-from src.attendance.models import AttendanceStatus, LeaveType, LeaveRequestStatus
+from pydantic import BaseModel, ConfigDict, Field
+from src.attendance.models import (
+    AttendanceStatus,
+    LeaveType,
+    LeaveRequestStatus,
+    RegularizationStatus
+)
 from src.user.dtos import UserResponse
+
 
 # --- Attendance DTOs ---
 class PunchInRequest(BaseModel):
@@ -10,9 +16,20 @@ class PunchInRequest(BaseModel):
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     device_fingerprint: Optional[str] = None
+    face_descriptor: Optional[List[float]] = None
+
 
 class PunchOutRequest(BaseModel):
     notes: Optional[str] = None
+
+
+class FaceEnrollRequest(BaseModel):
+    descriptor: List[float] = Field(..., min_length=128, max_length=128)
+
+
+class OfficeNetworkUpdateRequest(BaseModel):
+    allowed_ips: str = Field(..., min_length=3, max_length=1000)
+
 
 class AttendanceResponse(BaseModel):
     id: int
@@ -27,6 +44,7 @@ class AttendanceResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+
 class TeamAttendanceReport(BaseModel):
     date: date
     total_checked_in: int
@@ -40,9 +58,11 @@ class ApplyLeaveRequest(BaseModel):
     end_date: date
     reason: str
 
+
 class ReviewLeaveRequest(BaseModel):
-    status: LeaveRequestStatus   # APPROVED or REJECTED
+    status: LeaveRequestStatus
     admin_notes: Optional[str] = None
+
 
 class LeaveRequestResponse(BaseModel):
     id: int
@@ -60,7 +80,6 @@ class LeaveRequestResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-from src.attendance.models import RegularizationStatus
 
 class RegularizationCreateRequest(BaseModel):
     target_date: date
@@ -68,9 +87,11 @@ class RegularizationCreateRequest(BaseModel):
     requested_punch_out: Optional[datetime] = None
     reason: str
 
+
 class RegularizationReviewRequest(BaseModel):
-    status: RegularizationStatus  # APPROVED or REJECTED
+    status: RegularizationStatus
     admin_notes: Optional[str] = None
+
 
 class RegularizationResponse(BaseModel):
     id: int

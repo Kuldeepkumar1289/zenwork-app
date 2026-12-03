@@ -23,7 +23,7 @@ async function renderAdminSection() {
             <div>
                 <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-600">MASTER CONTROL</span>
                 <h1 class="text-2xl font-semibold text-gray-900">Super Admin Panel</h1>
-                <p class="text-xs text-gray-500 mt-0.5">Onboard employees into <b>${currentUser.company_name}</b>, manage roles, and oversee workspace metrics.</p>
+                <p class="text-xs text-gray-500 mt-0.5">Onboard employees into <b>${currentUser.company_name}</b>, manage roles, and configure Office Wi-Fi check-in rules.</p>
             </div>
         </div>
 
@@ -49,6 +49,32 @@ async function renderAdminSection() {
                 <p class="text-[11px] text-gray-500">Open Queries</p>
                 <p id="admQueries" class="text-2xl font-bold text-[#1E6B52] mt-1">0</p>
             </div>
+        </div>
+
+        <!-- Office Wi-Fi & Attendance Security Card -->
+        <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 mt-4">
+            <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+                <div>
+                    <h2 class="text-sm font-semibold text-gray-900">Office Wi-Fi IP &amp; Attendance Verification</h2>
+                    <p class="text-[11px] text-gray-500">
+                        In-office employees must connect to an allowed Office Wi-Fi IP (plus camera face match for check-in; Wi-Fi IP only for check-out).
+                    </p>
+                </div>
+                <span id="admDetectedIpBadge" class="text-xs font-mono font-semibold px-3 py-1 rounded-full bg-[#EBF3EF] text-[#1E6B52]">
+                    Current IP: detecting...
+                </span>
+            </div>
+
+            <form onsubmit="handleSaveOfficeWifi(event)" class="flex flex-col sm:flex-row gap-2.5 text-xs">
+                <input type="text" id="admOfficeAllowedIps" required placeholder="e.g. 49.36.120.14 or 49.36.120.14, 103.21.54."
+                    class="flex-1 px-3 py-2.5 rounded-xl border border-gray-200 font-mono">
+                <button type="button" onclick="fillCurrentWifiIp()" class="px-3.5 py-2.5 rounded-xl border border-[#DCE5DF] bg-[#F9FBFA] hover:bg-gray-100 text-gray-800 font-semibold cursor-pointer">
+                    Use Current Wi-Fi IP
+                </button>
+                <button type="submit" id="admSaveWifiBtn" class="px-5 py-2.5 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white font-semibold cursor-pointer">
+                    Save Office IP
+                </button>
+            </form>
         </div>
 
         <!-- Onboard New Employee Card -->
@@ -113,14 +139,14 @@ async function renderAdminSection() {
         <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 mt-4">
             <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
                 <div>
-                    <h2 class="text-sm font-semibold text-gray-900">Workspace Members & Role Permissions</h2>
-                    <p class="text-[11px] text-gray-400">Promote trusted members to Manager or Co-Admin (Max 3 Admins allowed)</p>
+                    <h2 class="text-sm font-semibold text-gray-900">Workspace Members &amp; Role Permissions</h2>
+                    <p class="text-[11px] text-gray-400">Promote trusted members to Manager or Co-Admin, or reset an employee's Face ID</p>
                 </div>
                 <span id="adminSlotBadge" class="text-xs font-medium px-3 py-1 rounded-full bg-[#EBF3EF] text-[#1E6B52]">Admins: 1 / 3</span>
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[640px] text-left border-collapse">
+                <table class="w-full min-w-[680px] text-left border-collapse">
                     <thead>
                         <tr class="border-b border-[#F0F4F2] text-[11px] font-semibold uppercase tracking-wider text-gray-400">
                             <th class="py-2.5">ID</th>
@@ -139,7 +165,64 @@ async function renderAdminSection() {
         </div>
     `;
 
-    await loadAdminDashboardData();
+    await Promise.all([loadAdminDashboardData(), loadOfficeWifiConfig()]);
+}
+
+let __admDetectedIp = "";
+
+async function loadOfficeWifiConfig() {
+    try {
+        const net = await apiRequest("/attendance/office-network");
+        __admDetectedIp = net.current_ip || "";
+        const badge = document.getElementById("admDetectedIpBadge");
+        const input = document.getElementById("admOfficeAllowedIps");
+        if (badge) badge.textContent = `Current IP: ${__admDetectedIp || "unknown"}`;
+        if (input && net.allowed_ips) input.value = net.allowed_ips;
+    } catch (err) {
+        console.error("Office Wi-Fi load error:", err);
+    }
+}
+
+function fillCurrentWifiIp() {
+    const input = document.getElementById("admOfficeAllowedIps");
+    if (!input || !__admDetectedIp) return;
+    const existing = input.value
+        .split(",")
+        .map(s => s.trim())
+        .filter(Boolean);
+    if (!existing.includes(__admDetectedIp)) {
+        existing.push(__admDetectedIp);
+    }
+    input.value = existing.join(", ");
+}
+
+async function handleSaveOfficeWifi(e) {
+    e.preventDefault();
+    const btn = document.getElementById("admSaveWifiBtn");
+    const allowed_ips = document.getElementById("admOfficeAllowedIps").value.trim();
+    if (!allowed_ips) return;
+
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+    try {
+        await apiRequest("/attendance/office-network", "PUT", { allowed_ips });
+        if (typeof showToast === "function") showToast("Office Wi-Fi IP saved!", "success");
+    } catch (err) {
+        if (typeof showToast === "function") showToast(err.message || "Could not save Office IP.", "error");
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Save Office IP";
+    }
+}
+
+async function resetEmployeeFaceId(userId, name) {
+    if (!confirm(`Reset registered Face ID for ${name}? They will register their face again on next check-in.`)) return;
+    try {
+        await apiRequest(`/attendance/face/${userId}`, "DELETE");
+        if (typeof showToast === "function") showToast(`Face ID reset for ${name}.`, "success");
+    } catch (err) {
+        if (typeof showToast === "function") showToast(err.message || "Could not reset Face ID.", "error");
+    }
 }
 
 async function handleAdminAddEmployee(e) {
@@ -226,9 +309,12 @@ async function loadAdminDashboardData() {
                             <option value="ADMIN" ${u.role_tier === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
                         </select>
                     </td>
-                    <td class="py-3 text-right whitespace-nowrap space-x-2">
+                    <td class="py-3 text-right whitespace-nowrap space-x-1.5">
                         <button onclick="saveUserAdminChanges(${u.id})" class="px-3 py-1 rounded-lg bg-[#1E6B52] hover:bg-[#15523E] text-white text-[11px] font-medium cursor-pointer">
                             Save
+                        </button>
+                        <button onclick="resetEmployeeFaceId(${u.id}, '${u.full_name}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-[11px] hover:bg-amber-100 cursor-pointer">
+                            Reset Face
                         </button>
                         ${!isSelf ? `
                             <button onclick="deleteUserByAdmin(${u.id}, '${u.full_name}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] hover:bg-red-100 cursor-pointer">

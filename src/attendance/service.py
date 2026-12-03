@@ -1,6 +1,8 @@
 from calendar import monthrange
 from datetime import date, datetime, timezone
-from math import atan2, cos, radians, sin, sqrt
+import ipaddress
+import json
+import math
 from typing import Optional
 
 from fastapi import HTTPException, Request, status
@@ -21,20 +23,22 @@ from src.attendance.models import (
     LeaveRequest,
     LeaveRequestStatus,
     LeaveType,
-    RegularizationStatus
+    OfficeNetworkConfig,
+    RegularizationStatus,
+    UserFaceProfile
 )
 from src.tasks.controller import get_subordinate_ids
 from src.user.models import RoleTier, User
 
-# --- GEOFENCING & NETWORK CONFIGURATION ---
-COMPANY_LAT = 28.4595
-COMPANY_LNG = 77.0266
-MAX_RADIUS_METERS = 500.0
-OFFICE_SUBNET_PREFIX = "192.168.100."
+FACE_MATCH_THRESHOLD = 0.52
+
+
+def _company_key(user: User) -> str:
+    return (user.company_name or "").strip().lower()
 
 
 def _company_user_ids(user: User, db: Session) -> list[int]:
-    clean_company = (user.company_name or "").strip().lower()
+    clean_company = _company_key(user)
     rows = db.query(User.id).filter(
         func.lower(func.trim(User.company_name)) == clean_company
     ).all()
@@ -54,16 +58,223 @@ def _to_naive_utc(dt: Optional[datetime]) -> Optional[datetime]:
     return dt
 
 
-def calculate_distance(lat1: Optional[float], lon1: Optional[float], lat2: Optional[float], lon2: Optional[float]) -> float:
-    """Safe Haversine distance in meters (never crashes on None)."""
-    if lat1 is None or lon1 is None or lat2 is None or lon2 is None:
-        return 0.0
-    R = 6371000.0
-    dlat = radians(float(lat2) - float(lat1))
-    dlon = radians(float(lon2) - float(lon1))
-    a = sin(dlat / 2) ** 2 + cos(radians(float(lat1))) * cos(radians(float(lat2))) * sin(dlon / 2) ** 2
-    c = 2 * atan2(sqrt(a), sqrt(1 - a))
-    return R * c
+def _get_client_ip(request: Request) -> str:
+    """Extracts the real client public IP behind Render / reverse proxies."""
+    cf_ip = (request.headers.get("cf-connecting-ip") or "").strip()
+    if cf_ip:
+        return cf_ip.replace("::ffff:", "")
+
+    xff = (request.headers.get("x-forwarded-for") or "").strip()
+    if xff:
+        first_ip = xff.split(",")[0].strip()
+        if first_ip:
+            return first_ip.replace("::ffff:", "")
+
+    real_ip = (request.headers.get("x-real-ip") or "").strip()
+    if real_ip:
+        return real_ip.replace("::ffff:", "")
+
+    host = request.client.host if request.client else ""
+    return (host or "").strip().replace("::ffff:", "")
+
+
+def _is_office_ip_allowed(client_ip: str, allowed_ips_raw: str) -> bool:
+    """Checks exact IP, prefix (e.g. 203.0.113.), or CIDR (e.g. 203.0.113.0/24)."""
+    if not client_ip or not allowed_ips_raw:
+        return False
+
+    entries = [
+        item.strip()
+        for item in allowed_ips_raw.replace("\n", ",").split(",")
+        if item.strip()
+    ]
+    if not entries:
+        return False
+
+    for entry in entries:
+        if "/" in entry:
+            try:
+                net = ipaddress.ip_network(entry, strict=False)
+                if ipaddress.ip_address(client_ip) in net:
+                    return True
+            except ValueError:
+                continue
+        elif entry.endswith("."):
+            if client_ip.startswith(entry):
+                return True
+        else:
+            if client_ip == entry:
+                return True
+
+    return False
+
+
+def _euclidean_distance(vec1: list[float], vec2: list[float]) -> float:
+    if not vec1 or not vec2 or len(vec1) != 128 or len(vec2) != 128:
+        return 999.0
+    return math.sqrt(sum((float(a) - float(b)) ** 2 for a, b in zip(vec1, vec2)))
+
+
+def _has_approved_wfh_today(user_id: int, today: date, db: Session) -> bool:
+    return (
+        db.query(LeaveRequest)
+        .filter(
+            LeaveRequest.user_id == user_id,
+            LeaveRequest.leave_type == LeaveType.WFH,
+            LeaveRequest.status == LeaveRequestStatus.APPROVED,
+            LeaveRequest.start_date <= today,
+            LeaveRequest.end_date >= today,
+        )
+        .first()
+        is not None
+    )
+
+
+def _get_company_network_row(user: User, db: Session) -> Optional[OfficeNetworkConfig]:
+    key = _company_key(user)
+    if not key:
+        return None
+    return (
+        db.query(OfficeNetworkConfig)
+        .filter(func.lower(func.trim(OfficeNetworkConfig.company_name)) == key)
+        .first()
+    )
+
+
+def get_attendance_verification_status(request: Request, current_user: User, db: Session) -> dict:
+    today = get_utc_now().date()
+    client_ip = _get_client_ip(request)
+    net_cfg = _get_company_network_row(current_user, db)
+    allowed_raw = net_cfg.allowed_ips if net_cfg else ""
+    office_configured = bool(allowed_raw and allowed_raw.strip())
+    is_office_wifi = _is_office_ip_allowed(client_ip, allowed_raw) if office_configured else False
+    has_wfh = _has_approved_wfh_today(current_user.id, today, db)
+    face_profile = db.query(UserFaceProfile).filter(UserFaceProfile.user_id == current_user.id).first()
+
+    return {
+        "client_ip": client_ip,
+        "office_configured": office_configured,
+        "is_office_wifi": is_office_wifi,
+        "has_approved_wfh": has_wfh,
+        "face_enrolled": face_profile is not None,
+        "requires_wifi_for_checkin": not has_wfh,
+        "requires_face_for_checkin": True,
+        "requires_wifi_for_checkout": not has_wfh,
+        "requires_face_for_checkout": False,
+    }
+
+
+def enroll_user_face(descriptor: list[float], current_user: User, db: Session) -> dict:
+    if len(descriptor) != 128 or any(math.isnan(float(x)) or math.isinf(float(x)) for x in descriptor):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid face scan data. Please keep your face clearly visible in the camera."
+        )
+
+    existing = db.query(UserFaceProfile).filter(UserFaceProfile.user_id == current_user.id).first()
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Your face is already registered. Ask an Admin to reset it if you need to re-enroll."
+        )
+
+    clean_vec = [round(float(x), 6) for x in descriptor]
+    profile = UserFaceProfile(
+        user_id=current_user.id,
+        descriptor_json=json.dumps(clean_vec),
+        enrolled_at=get_utc_now(),
+        updated_at=get_utc_now(),
+    )
+    db.add(profile)
+    db.commit()
+    return {"message": "Face registered successfully.", "face_enrolled": True}
+
+
+def admin_reset_user_face(target_user_id: int, current_user: User, db: Session) -> dict:
+    if current_user.role_tier != RoleTier.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only Super Admin can reset an employee's registered face."
+        )
+
+    target = db.query(User).filter(User.id == target_user_id).first()
+    if not target or _company_key(target) != _company_key(current_user):
+        raise HTTPException(status_code=404, detail="Employee not found in your workspace.")
+
+    profile = db.query(UserFaceProfile).filter(UserFaceProfile.user_id == target.id).first()
+    if profile:
+        db.delete(profile)
+        db.commit()
+
+    return {"message": f"Face profile reset for {target.full_name}. They can enroll again on next check-in."}
+
+
+def get_office_network_config(request: Request, current_user: User, db: Session) -> dict:
+    if current_user.role_tier != RoleTier.ADMIN:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required.")
+
+    client_ip = _get_client_ip(request)
+    cfg = _get_company_network_row(current_user, db)
+    return {
+        "company_name": current_user.company_name,
+        "current_ip": client_ip,
+        "allowed_ips": cfg.allowed_ips if cfg else "",
+        "updated_at": cfg.updated_at.isoformat() if (cfg and cfg.updated_at) else None,
+    }
+
+
+def update_office_network_config(allowed_ips: str, current_user: User, db: Session) -> dict:
+    if current_user.role_tier != RoleTier.ADMIN:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required.")
+
+    entries = [
+        item.strip()
+        for item in (allowed_ips or "").replace("\n", ",").split(",")
+        if item.strip()
+    ]
+    if not entries:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please enter at least one valid Office Wi-Fi IP address."
+        )
+
+    for entry in entries:
+        if "/" in entry:
+            try:
+                ipaddress.ip_network(entry, strict=False)
+            except ValueError:
+                raise HTTPException(status_code=400, detail=f"Invalid CIDR network: {entry}")
+        elif entry.endswith("."):
+            parts = entry.rstrip(".").split(".")
+            if len(parts) not in (1, 2, 3) or not all(p.isdigit() and 0 <= int(p) <= 255 for p in parts):
+                raise HTTPException(status_code=400, detail=f"Invalid IP prefix: {entry}")
+        else:
+            try:
+                ipaddress.ip_address(entry)
+            except ValueError:
+                raise HTTPException(status_code=400, detail=f"Invalid IP address: {entry}")
+
+    normalized = ", ".join(dict.fromkeys(entries))
+    cfg = _get_company_network_row(current_user, db)
+    if not cfg:
+        cfg = OfficeNetworkConfig(
+            company_name=(current_user.company_name or "").strip(),
+            allowed_ips=normalized,
+            updated_by_id=current_user.id,
+            updated_at=get_utc_now(),
+        )
+        db.add(cfg)
+    else:
+        cfg.allowed_ips = normalized
+        cfg.updated_by_id = current_user.id
+        cfg.updated_at = get_utc_now()
+
+    db.commit()
+    db.refresh(cfg)
+    return {
+        "message": "Office Wi-Fi IP settings saved.",
+        "allowed_ips": cfg.allowed_ips,
+    }
 
 
 def close_stale_previous_shifts(user_id: int, db: Session) -> None:
@@ -111,31 +322,51 @@ def punch_in_user(request: Request, data: PunchInRequest, current_user: User, db
             detail="You have already checked out for today. Next check-in is available tomorrow."
         )
 
-    has_approved_wfh = db.query(LeaveRequest).filter(
-        LeaveRequest.user_id == current_user.id,
-        LeaveRequest.leave_type == LeaveType.WFH,
-        LeaveRequest.status == LeaveRequestStatus.APPROVED,
-        LeaveRequest.start_date <= today,
-        LeaveRequest.end_date >= today
-    ).first() is not None
+    has_approved_wfh = _has_approved_wfh_today(current_user.id, today, db)
+    client_ip = _get_client_ip(request)
 
-    lat = getattr(data, "latitude", None)
-    lng = getattr(data, "longitude", None)
-
+    # 1. Office Wi-Fi IP check (required when NOT on approved WFH)
     if not has_approved_wfh:
-        if lat is None or lng is None:
+        net_cfg = _get_company_network_row(current_user, db)
+        if not net_cfg or not (net_cfg.allowed_ips or "").strip():
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Location access is required for office check-in unless you have an approved WFH for today."
+                detail="Office Wi-Fi IP is not configured yet. Ask your Admin to save the Office Wi-Fi IP in Admin Control."
             )
-        distance = calculate_distance(COMPANY_LAT, COMPANY_LNG, lat, lng)
-        if distance > MAX_RADIUS_METERS:
+        if not _is_office_ip_allowed(client_ip, net_cfg.allowed_ips):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Geofence Error: You are {round(distance)} meters away from the office."
+                detail=f"Connect to Office Wi-Fi to check in. Your current IP ({client_ip}) does not match the office network."
             )
 
-    default_note = "Checked in (Approved WFH)" if has_approved_wfh else "Checked in (Office Geofence)"
+    # 2. Live Camera Face Match (required for BOTH In-Office and WFH check-in)
+    face_profile = db.query(UserFaceProfile).filter(UserFaceProfile.user_id == current_user.id).first()
+    if not face_profile:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="FACE_NOT_ENROLLED: Please register your face in the camera before checking in."
+        )
+
+    live_desc = getattr(data, "face_descriptor", None)
+    if not live_desc or len(live_desc) != 128:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Live camera face verification is required to check in."
+        )
+
+    stored_desc = json.loads(face_profile.descriptor_json)
+    distance = _euclidean_distance(stored_desc, live_desc)
+    if distance > FACE_MATCH_THRESHOLD:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Face did not match your registered profile. Ensure good lighting and look directly at the camera."
+        )
+
+    default_note = (
+        "Checked in (Approved WFH • Face Verified)"
+        if has_approved_wfh
+        else f"Checked in (Office Wi-Fi {client_ip} • Face Verified)"
+    )
     record = Attendance(
         user_id=current_user.id,
         date=today,
@@ -148,8 +379,9 @@ def punch_in_user(request: Request, data: PunchInRequest, current_user: User, db
     db.commit()
     db.refresh(record)
     return record
-    
-def punch_out_user(data: PunchOutRequest, current_user: User, db: Session) -> Attendance:
+
+
+def punch_out_user(request: Request, data: PunchOutRequest, current_user: User, db: Session) -> Attendance:
     now = get_utc_now()
     today = now.date()
 
@@ -164,6 +396,23 @@ def punch_out_user(data: PunchOutRequest, current_user: User, db: Session) -> At
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="No active punch-in found for today. Please punch in first."
         )
+
+    has_approved_wfh = _has_approved_wfh_today(current_user.id, today, db)
+
+    # In-office check-out requires Office Wi-Fi IP match (no face match needed)
+    if not has_approved_wfh:
+        client_ip = _get_client_ip(request)
+        net_cfg = _get_company_network_row(current_user, db)
+        if not net_cfg or not (net_cfg.allowed_ips or "").strip():
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Office Wi-Fi IP is not configured yet. Ask your Admin to save the Office Wi-Fi IP."
+            )
+        if not _is_office_ip_allowed(client_ip, net_cfg.allowed_ips):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Connect to Office Wi-Fi to check out. Your current IP ({client_ip}) does not match the office network."
+            )
 
     record.punch_out = now
 
@@ -299,7 +548,7 @@ def review_regularization_request(
         raise HTTPException(status_code=404, detail="Regularization request not found.")
 
     applicant = db.query(User).filter(User.id == req.user_id).first()
-    if not applicant or (applicant.company_name or "").strip().lower() != (current_user.company_name or "").strip().lower():
+    if not applicant or _company_key(applicant) != _company_key(current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Request belongs to a different workspace.")
 
     if current_user.role_tier == RoleTier.ADMIN:
@@ -407,7 +656,7 @@ def get_company_live_statuses(current_user: User, db: Session):
     """Returns today's live status for every teammate in the same company."""
     today = get_utc_now().date()
 
-    user_company = (current_user.company_name or "").strip().lower()
+    user_company = _company_key(current_user)
     if user_company:
         company_users = db.query(User).filter(
             or_(

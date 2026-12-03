@@ -1,4 +1,3 @@
-
 // __zenLockPunchBtnHelper: lock punch button after checkout until next day
 function __zenSyncPunchButtonState(att) {
   const btn = document.getElementById("punchActionBtn");
@@ -27,6 +26,217 @@ function __zenSyncPunchButtonState(att) {
 }
 
 /* =========================================================
+   FACE-API.JS LOADER + WEBCAM MODAL FOR CHECK-IN
+   ========================================================= */
+let __zenFaceModelsLoaded = false;
+
+async function ensureFaceApiModels() {
+  if (!window.faceapi) {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js";
+      s.async = true;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error("Could not load camera face recognition library. Check internet connection."));
+      document.head.appendChild(s);
+    });
+  }
+
+  if (!__zenFaceModelsLoaded) {
+    const MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model";
+    await Promise.all([
+      window.faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+      window.faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
+      window.faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+    ]);
+    __zenFaceModelsLoaded = true;
+  }
+}
+
+function openFaceCameraModal({ isEnrollment, modeLabel }) {
+  return new Promise((resolve, reject) => {
+    document.getElementById("zenFaceModal")?.remove();
+
+    const modal = document.createElement("div");
+    modal.id = "zenFaceModal";
+    modal.style.cssText = `
+      position: fixed; inset: 0; z-index: 12000;
+      background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(5px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    `;
+
+    modal.innerHTML = `
+      <div style="background:#FFFFFF;color:#0F172A;width:100%;max-width:420px;border-radius:20px;padding:20px;box-shadow:0 24px 60px rgba(15,23,42,0.3);font-family:inherit;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0;font-size:16px;font-weight:700;">
+              ${isEnrollment ? "Register Your Face (One-Time)" : "Face Verification for Check-In"}
+            </h3>
+            <p style="margin:2px 0 0;font-size:11px;color:#475569;">${modeLabel}</p>
+          </div>
+          <button type="button" id="zenFaceCloseBtn" style="border:1px solid #CBD5E1;background:#F8FAFC;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700;">✕</button>
+        </div>
+
+        <div style="position:relative;width:100%;aspect-ratio:4/3;background:#0F172A;border-radius:14px;overflow:hidden;margin-bottom:12px;">
+          <video id="zenFaceVideo" autoplay muted playsinline style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1);"></video>
+          <div style="position:absolute;inset:14%;border:2px dashed rgba(255,255,255,0.65);border-radius:50%;pointer-events:none;"></div>
+        </div>
+
+        <p id="zenFaceHint" style="margin:0 0 12px;font-size:12px;color:#334155;text-align:center;">
+          Starting camera and loading face scanner...
+        </p>
+
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="zenFaceCancelBtn" style="flex:1;padding:10px;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF;color:#334155;font-weight:600;font-size:12px;cursor:pointer;">
+            Cancel
+          </button>
+          <button type="button" id="zenFaceCaptureBtn" disabled style="flex:2;padding:10px;border-radius:10px;border:none;background:#1E6B52;color:#FFFFFF;font-weight:600;font-size:12px;cursor:pointer;opacity:0.6;">
+            ${isEnrollment ? "Capture & Register Face" : "Verify Face & Check In"}
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    let mediaStream = null;
+    const cleanup = () => {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+      }
+      modal.remove();
+    };
+
+    document.getElementById("zenFaceCloseBtn").onclick = () => {
+      cleanup();
+      reject(new Error("Camera verification cancelled."));
+    };
+    document.getElementById("zenFaceCancelBtn").onclick = () => {
+      cleanup();
+      reject(new Error("Camera verification cancelled."));
+    };
+
+    (async () => {
+      try {
+        const hintEl = document.getElementById("zenFaceHint");
+        const capBtn = document.getElementById("zenFaceCaptureBtn");
+        const videoEl = document.getElementById("zenFaceVideo");
+
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        videoEl.srcObject = mediaStream;
+        await videoEl.play();
+
+        await ensureFaceApiModels();
+        hintEl.textContent = "Look straight into the camera in good lighting, then click the green button.";
+        capBtn.disabled = false;
+        capBtn.style.opacity = "1";
+
+        capBtn.onclick = async () => {
+          capBtn.disabled = true;
+          capBtn.style.opacity = "0.6";
+          hintEl.textContent = "Scanning face...";
+
+          try {
+            const detection = await window.faceapi
+              .detectSingleFace(videoEl, new window.faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 }))
+              .withFaceLandmarks(true)
+              .withFaceDescriptor();
+
+            if (!detection || !detection.descriptor) {
+              hintEl.textContent = "No clear face detected. Move closer to the camera and try again.";
+              capBtn.disabled = false;
+              capBtn.style.opacity = "1";
+              return;
+            }
+
+            const descriptorArray = Array.from(detection.descriptor);
+            cleanup();
+            resolve(descriptorArray);
+          } catch (scanErr) {
+            hintEl.textContent = scanErr.message || "Face scan failed. Try again.";
+            capBtn.disabled = false;
+            capBtn.style.opacity = "1";
+          }
+        };
+      } catch (err) {
+        cleanup();
+        reject(new Error(err.message || "Camera permission is required for face check-in."));
+      }
+    })();
+  });
+}
+
+async function zenVerifyAndPunch() {
+  const desktopBtn = document.getElementById("punchActionBtn");
+  const mobileBtn = document.getElementById("mobileCheckInBtn");
+  if (desktopBtn) desktopBtn.disabled = true;
+  if (mobileBtn) mobileBtn.disabled = true;
+
+  try {
+    // CHECK-OUT FLOW: Office Wi-Fi required if not WFH; NO face match needed
+    if (todayAttendance && todayAttendance.punch_in && !todayAttendance.punch_out) {
+      await apiRequest("/attendance/punch-out", "POST", { notes: "Checked out via Zenwork" });
+      if (typeof showToast === "function") {
+        showToast("Checked out! Today's work hours have been logged.", "success");
+      }
+      if (typeof loadTodayAttendance === "function") await loadTodayAttendance();
+      if (document.getElementById("attSecurityBanner")) await loadAttendanceSecurityBanner();
+      return;
+    }
+
+    // CHECK-IN FLOW: Check Wi-Fi + WFH + Face status first
+    const statusInfo = await apiRequest("/attendance/verification-status");
+
+    if (!statusInfo.has_approved_wfh) {
+      if (!statusInfo.office_configured) {
+        throw new Error("Office Wi-Fi IP is not set yet. Ask your Admin to save the Office Wi-Fi IP in Admin Control.");
+      }
+      if (!statusInfo.is_office_wifi) {
+        throw new Error(`Connect to Office Wi-Fi first. Your current IP (${statusInfo.client_ip}) does not match the office network.`);
+      }
+    }
+
+    const modeLabel = statusInfo.has_approved_wfh
+      ? "Approved WFH Mode • Only live face verification required"
+      : `Office Wi-Fi Verified (${statusInfo.client_ip}) • Face scan required`;
+
+    // If first time, enroll face first
+    if (!statusInfo.face_enrolled) {
+      const enrollDescriptor = await openFaceCameraModal({ isEnrollment: true, modeLabel });
+      await apiRequest("/attendance/face/enroll", "POST", { descriptor: enrollDescriptor });
+      if (typeof showToast === "function") {
+        showToast("Face registered! Now verifying live check-in...", "success");
+      }
+    }
+
+    // Live face scan for check-in
+    const liveDescriptor = await openFaceCameraModal({ isEnrollment: false, modeLabel });
+    await apiRequest("/attendance/punch-in", "POST", {
+      notes: statusInfo.has_approved_wfh ? "Checked in (WFH + Face)" : "Checked in (Office Wi-Fi + Face)",
+      face_descriptor: liveDescriptor
+    });
+
+    if (typeof showToast === "function") {
+      showToast("Verified & Checked in! Your work session timer has started.", "success");
+    }
+    if (typeof loadTodayAttendance === "function") await loadTodayAttendance();
+    if (document.getElementById("attSecurityBanner")) await loadAttendanceSecurityBanner();
+  } catch (err) {
+    if (typeof showToast === "function") {
+      showToast(err.message || "Attendance verification failed.", "error");
+    } else {
+      alert(err.message || "Attendance verification failed.");
+    }
+    if (desktopBtn) desktopBtn.disabled = false;
+    if (mobileBtn) mobileBtn.disabled = false;
+  }
+}
+
+/* =========================================================
    attendance_ui.js — Scannable Daily Hours Cards & Mobile-First Leaves
    ========================================================= */
 
@@ -40,6 +250,57 @@ function _fmtHrsPretty(hrs) {
   if (h > 0 && m > 0) return `${h}h ${m}m`;
   if (h > 0) return `${h}h 00m`;
   return `${m} min`;
+}
+
+async function loadAttendanceSecurityBanner() {
+  const banner = document.getElementById("attSecurityBanner");
+  if (!banner) return;
+
+  try {
+    const info = await apiRequest("/attendance/verification-status");
+    const wifiBadge = info.has_approved_wfh
+      ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700">WFH Mode (Any Wi-Fi Allowed)</span>`
+      : info.is_office_wifi
+      ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#E6F4EA] text-[#1E6B52]">Office Wi-Fi Matched (${info.client_ip})</span>`
+      : `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700">Not on Office Wi-Fi (${info.client_ip})</span>`;
+
+    const faceBadge = info.face_enrolled
+      ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#E6F4EA] text-[#1E6B52]">Face ID Registered ✓</span>`
+      : `<button type="button" onclick="handleStandaloneFaceEnroll()" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-[#1E6B52] text-white cursor-pointer">+ Register Face ID</button>`;
+
+    banner.innerHTML = `
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <p class="text-xs font-semibold text-gray-900">Check-In &amp; Check-Out Verification Status</p>
+          <p class="text-[11px] text-gray-500 mt-0.5">
+            ${info.has_approved_wfh
+              ? "Approved WFH today: Live camera face match required for check-in; direct check-out anywhere."
+              : "Office mode: Office Wi-Fi IP + live face match required for check-in; Office Wi-Fi IP required for check-out."}
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          ${wifiBadge}
+          ${faceBadge}
+        </div>
+      </div>
+    `;
+  } catch (err) {
+    banner.innerHTML = `<p class="text-xs text-gray-500">Verification status unavailable: ${err.message}</p>`;
+  }
+}
+
+async function handleStandaloneFaceEnroll() {
+  try {
+    const desc = await openFaceCameraModal({
+      isEnrollment: true,
+      modeLabel: "Register your face once so you can check in quickly"
+    });
+    await apiRequest("/attendance/face/enroll", "POST", { descriptor: desc });
+    if (typeof showToast === "function") showToast("Face ID registered successfully!", "success");
+    await loadAttendanceSecurityBanner();
+  } catch (err) {
+    if (typeof showToast === "function") showToast(err.message, "error");
+  }
 }
 
 async function renderAttendanceSection() {
@@ -72,7 +333,12 @@ async function renderAttendanceSection() {
         </div>
       </div>
 
-      <!-- 4 Responsive KPI Cards (2x2 on Mobile, 4x1 on Desktop) -->
+      <!-- Office Wi-Fi & Face ID Verification Banner -->
+      <div id="attSecurityBanner" class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
+        <p class="text-xs text-gray-400">Checking Office Wi-Fi &amp; Face ID status...</p>
+      </div>
+
+      <!-- 4 Responsive KPI Cards -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
           <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#1E6B52]">Today's Shift</span>
@@ -105,7 +371,7 @@ async function renderAttendanceSection() {
         </div>
       </div>
 
-      <!-- PER-DAY CHECK-IN HOURS LOG (Visual Day Cards instead of SQL Table) -->
+      <!-- PER-DAY CHECK-IN HOURS LOG -->
       <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-[#F0F4F2]">
           <div>
@@ -125,7 +391,7 @@ async function renderAttendanceSection() {
         </div>
       </div>
 
-      <!-- LEAVE & WFH APPROVAL QUEUE (Clean Scannable Cards) -->
+      <!-- LEAVE & WFH APPROVAL QUEUE -->
       <div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-[#F0F4F2]">
           <div>
@@ -189,6 +455,7 @@ async function renderAttendanceSection() {
   document.getElementById("applyLeaveForm").addEventListener("submit", handleLeaveSubmit);
 
   await Promise.all([
+    loadAttendanceSecurityBanner(),
     loadQuotasData(),
     loadMonthlyAttendanceHistory(defaultMonth),
     loadLeavesData()
@@ -264,7 +531,6 @@ async function loadMonthlyAttendanceHistory(monthStr) {
       return `
         <div class="p-3.5 sm:p-4 rounded-2xl border border-[#E6ECE8] bg-[#FCFDFC] hover:border-[#C5D8CE] transition">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <!-- Left: Date + Status + Shift Time Pills -->
             <div class="space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-sm font-semibold text-gray-900">${fmtDate(r.date)}</span>
@@ -286,7 +552,6 @@ async function loadMonthlyAttendanceHistory(monthStr) {
               </div>
             </div>
 
-            <!-- Right: Prominent Per-Day Check-In Hours + Target Bar -->
             <div class="sm:text-right sm:min-w-[145px] pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F0F4F2]">
               <div class="flex sm:justify-end items-baseline gap-1.5">
                 <span class="text-base font-bold text-[#1E6B52]">${_fmtHrsPretty(hrs)}</span>
@@ -439,8 +704,6 @@ async function reviewLeaveAction(requestId, status) {
   }
 }
 
-
-// __zenCleanPunchState: sync punch button cleanly without DOM mutation loops
 function zenApplyPunchState(att) {
   const btn = document.getElementById("punchActionBtn");
   const statusLabel = document.getElementById("shiftStatusLabel");

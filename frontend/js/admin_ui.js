@@ -171,15 +171,23 @@ async function renderAdminSection() {
 let __admDetectedIp = "";
 
 async function loadOfficeWifiConfig() {
+    const badge = document.getElementById("admDetectedIpBadge");
+    const input = document.getElementById("admOfficeAllowedIps");
     try {
         const net = await apiRequest("/attendance/office-network");
         __admDetectedIp = net.current_ip || "";
-        const badge = document.getElementById("admDetectedIpBadge");
-        const input = document.getElementById("admOfficeAllowedIps");
         if (badge) badge.textContent = `Current IP: ${__admDetectedIp || "unknown"}`;
         if (input && net.allowed_ips) input.value = net.allowed_ips;
     } catch (err) {
         console.error("Office Wi-Fi load error:", err);
+        try {
+            const res = await fetch("https://api.ipify.org?format=json");
+            const ipData = await res.json();
+            __admDetectedIp = ipData.ip || "";
+            if (badge) badge.textContent = `Current IP: ${__admDetectedIp} (Backend syncing)`;
+        } catch (_) {
+            if (badge) badge.textContent = `Error: ${err.message || "Backend unavailable"}`;
+        }
     }
 }
 

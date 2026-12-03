@@ -361,7 +361,7 @@ async function loadTodayAttendance() {
             if (btn) {
                 btn.textContent = "Check in";
                 btn.disabled = false;
-                btn.className = "btn wide btn-primary";
+                btn.className = "btn wide btn-primary !py-2 !text-xs";
             }
             if (statusLabel) statusLabel.textContent = "Not checked in";
             if (timerDisplay) timerDisplay.textContent = "0 min";
@@ -379,7 +379,7 @@ async function loadTodayAttendance() {
             if (btn) {
                 btn.textContent = "Check out";
                 btn.disabled = false;
-                btn.className = "btn wide btn-primary";
+                btn.className = "btn wide btn-primary !py-2 !text-xs";
             }
             if (statusLabel) statusLabel.textContent = "Checked in";
             if (pulseDot) pulseDot.className = "w-1.5 h-1.5 rounded-full bg-[#1E6B52] animate-pulse";
@@ -398,7 +398,7 @@ async function loadTodayAttendance() {
                 const ss = totalSecs % 60;
                 const pad2 = (n) => String(n).padStart(2, "0");
 
-                const liveStr = `${hh}h ${pad2(mm)}m ${pad2(ss)}s`; const hrsDecimal = (totalSecs / 3600).toFixed(2); const pct = Math.min(100, Math.round(((totalSecs / 3600) / 8) * 100));  if (timerDisplay) { timerDisplay.style.fontVariantNumeric = "tabular-nums"; timerDisplay.textContent = liveStr; } if (statHours) { statHours.style.fontVariantNumeric = "tabular-nums"; statHours.textContent = liveStr; } if (statAttBadge) statAttBadge.textContent = "Active";  const attTabTimer = document.getElementById("attTabTimer"); const attTabHours = document.getElementById("attTabHours"); const liveRowTimer = document.getElementById("liveShiftRowTimer"); const liveRowBar = document.getElementById("liveShiftRowBar");  if (attTabTimer) { attTabTimer.style.fontVariantNumeric = "tabular-nums"; attTabTimer.textContent = liveStr; } if (attTabHours) attTabHours.textContent = `${hrsDecimal} hrs logged`;
+                const liveStr = `${hh}h ${pad2(mm)}m ${pad2(ss)}s`; const hrsDecimal = (totalSecs / 3600).toFixed(2); const pct = Math.min(100, Math.round(((totalSecs / 3600) / 8) * 100));  if (timerDisplay) { timerDisplay.style.fontVariantNumeric = "tabular-nums"; timerDisplay.style.whiteSpace = "nowrap"; timerDisplay.textContent = liveStr; } if (statHours) { statHours.style.fontVariantNumeric = "tabular-nums"; statHours.textContent = liveStr; } if (statAttBadge) statAttBadge.textContent = "Active";  const attTabTimer = document.getElementById("attTabTimer"); const attTabHours = document.getElementById("attTabHours"); const liveRowTimer = document.getElementById("liveShiftRowTimer"); const liveRowBar = document.getElementById("liveShiftRowBar");  if (attTabTimer) { attTabTimer.style.fontVariantNumeric = "tabular-nums"; attTabTimer.textContent = liveStr; } if (attTabHours) attTabHours.textContent = `${hrsDecimal} hrs logged`;
                 if (liveRowTimer) liveRowTimer.textContent = liveStr;
                 if (liveRowBar) liveRowBar.style.width = `${pct}%`;
 

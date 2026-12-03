@@ -430,3 +430,12 @@ section::-webkit-scrollbar-thumb {
     gap: 6px;
   }
 }
+#heroDate, #heroTime {
+  text-align: right !important;
+  display: block;
+  width: 100%;
+}
+body.is-night #heroTime {
+  color: rgba(255, 255, 255, 0.92) !important;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+}

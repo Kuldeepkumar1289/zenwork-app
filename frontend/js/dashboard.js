@@ -83,6 +83,13 @@ function setTodayDate() {
             year: "numeric"
         });
     }
+    const timeEl = document.getElementById("heroTime");
+    if (timeEl) {
+        timeEl.textContent = new Date().toLocaleTimeString("en-US", {
+            hour: "numeric",
+            minute: "2-digit"
+        }).toLowerCase();
+    }
 }
 
 // Updates user name, company workspace name, designation, and shows Admin tab if user is ADMIN

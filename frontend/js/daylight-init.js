@@ -42,11 +42,16 @@ document.addEventListener("DOMContentLoaded", () => {
       cycleEl.textContent = palette.cycleLine;
     }
 
+    const heroTimeEl = document.getElementById("heroTime");
+    if (heroTimeEl) {
+      heroTimeEl.textContent = formatTime12(nowHour);
+    }
+
     const out = document.getElementById("timeOutput");
     if (out) {
       const w = window.DaylightTheme?.getWeather?.();
       const weatherTag = w && w.temp !== null ? ` | ${Math.round(w.temp)}°C ${w.label}` : "";
-      out.textContent = `${formatTime12(nowHour)} | ${palette.name}${weatherTag}`;
+      out.textContent = `${palette.name}${weatherTag}`;
       out.style.cursor = "default";
     }
   }

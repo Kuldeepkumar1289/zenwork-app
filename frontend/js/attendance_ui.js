@@ -204,7 +204,6 @@ async function zenVerifyAndPunch() {
       ? "Approved WFH Mode • Only live face verification required"
       : `Office Wi-Fi Verified (${statusInfo.client_ip}) • Face scan required`;
 
-    // If first time, enroll face first
     if (!statusInfo.face_enrolled) {
       const enrollDescriptor = await openFaceCameraModal({ isEnrollment: true, modeLabel });
       await apiRequest("/attendance/face/enroll", "POST", { descriptor: enrollDescriptor });
@@ -213,7 +212,6 @@ async function zenVerifyAndPunch() {
       }
     }
 
-    // Live face scan for check-in
     const liveDescriptor = await openFaceCameraModal({ isEnrollment: false, modeLabel });
     await apiRequest("/attendance/punch-in", "POST", {
       notes: statusInfo.has_approved_wfh ? "Checked in (WFH + Face)" : "Checked in (Office Wi-Fi + Face)",
@@ -236,8 +234,10 @@ async function zenVerifyAndPunch() {
   }
 }
 
+window.handlePunchToggle = zenVerifyAndPunch;
+
 /* =========================================================
-   attendance_ui.js — Scannable Daily Hours Cards & Mobile-First Leaves
+   attendance_ui.js — Structured Attendance, Verification & Leaves UI
    ========================================================= */
 
 let currentLeaveFilter = "ALL";
@@ -258,29 +258,53 @@ async function loadAttendanceSecurityBanner() {
 
   try {
     const info = await apiRequest("/attendance/verification-status");
-    const wifiBadge = info.has_approved_wfh
-      ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700">WFH Mode (Any Wi-Fi Allowed)</span>`
-      : info.is_office_wifi
-      ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#E6F4EA] text-[#1E6B52]">Office Wi-Fi Matched (${info.client_ip})</span>`
-      : `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700">Not on Office Wi-Fi (${info.client_ip})</span>`;
+    const isWfh = Boolean(info.has_approved_wfh);
 
-    const faceBadge = info.face_enrolled
-      ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#E6F4EA] text-[#1E6B52]">Face ID Registered ✓</span>`
-      : `<button type="button" onclick="handleStandaloneFaceEnroll()" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-[#1E6B52] text-white cursor-pointer">+ Register Face ID</button>`;
+    const ruleSummary = isWfh
+      ? "Check-In: Face Scan • Check-Out: Direct (WFH Approved)"
+      : "Check-In: Office Wi-Fi + Face Scan • Check-Out: Office Wi-Fi";
+
+    const modeCard = isWfh
+      ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap">Approved WFH</span>`
+      : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#EBF3EF] text-[#1E6B52] border border-[#C5D8CE] whitespace-nowrap">In-Office Shift</span>`;
+
+    const wifiCard = isWfh
+      ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap">Any Wi-Fi Allowed</span>`
+      : info.is_office_wifi
+      ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#E6F4EA] text-[#1E6B52] border border-[#B7DFC5] whitespace-nowrap">● Matched (${info.client_ip})</span>`
+      : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">● Not Office Wi-Fi (${info.client_ip})</span>`;
+
+    const faceCard = info.face_enrolled
+      ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#E6F4EA] text-[#1E6B52] border border-[#B7DFC5] whitespace-nowrap">Face ID Registered ✓</span>`
+      : `<button type="button" onclick="handleStandaloneFaceEnroll()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-semibold bg-[#1E6B52] hover:bg-[#15523E] text-white cursor-pointer whitespace-nowrap">+ Register Face ID</button>`;
 
     banner.innerHTML = `
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <div>
-          <p class="text-xs font-semibold text-gray-900">Check-In &amp; Check-Out Verification Status</p>
-          <p class="text-[11px] text-gray-500 mt-0.5">
-            ${info.has_approved_wfh
-              ? "Approved WFH today: Live camera face match required for check-in; direct check-out anywhere."
-              : "Office mode: Office Wi-Fi IP + live face match required for check-in; Office Wi-Fi IP required for check-out."}
-          </p>
+      <div class="space-y-3">
+        <!-- Top Header Row -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 pb-2.5 border-b border-[#F0F4F2]">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#1E6B52] shrink-0"></span>
+            <h2 class="text-xs font-semibold text-gray-900">Check-In &amp; Check-Out Verification Status</h2>
+          </div>
+          <span class="text-[11px] font-medium text-gray-500">${ruleSummary}</span>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          ${wifiBadge}
-          ${faceBadge}
+
+        <!-- Clean 3-Column Status Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="px-3 py-2.5 rounded-xl bg-[#F9FBFA] border border-[#E6ECE8] flex items-center justify-between gap-2">
+            <span class="text-[11px] font-medium text-gray-500">Mode</span>
+            ${modeCard}
+          </div>
+
+          <div class="px-3 py-2.5 rounded-xl bg-[#F9FBFA] border border-[#E6ECE8] flex items-center justify-between gap-2">
+            <span class="text-[11px] font-medium text-gray-500">Office Wi-Fi</span>
+            ${wifiCard}
+          </div>
+
+          <div class="px-3 py-2.5 rounded-xl bg-[#F9FBFA] border border-[#E6ECE8] flex items-center justify-between gap-2">
+            <span class="text-[11px] font-medium text-gray-500">Camera Face</span>
+            ${faceCard}
+          </div>
         </div>
       </div>
     `;
@@ -311,63 +335,70 @@ async function renderAttendanceSection() {
   const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
   container.innerHTML = `
-    <div class="space-y-5">
-      <!-- Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div class="space-y-4 sm:space-y-5">
+      <!-- Page Header -->
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h1 class="text-xl sm:text-2xl font-semibold text-gray-900">Attendance &amp; Leaves</h1>
-          <p class="text-xs text-gray-500 mt-0.5">Per-day check-in hours, shift logs, and WFH / leave status.</p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-[#1E6B52]">ATTENDANCE &amp; WORK SESSIONS</p>
+          <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 leading-tight mt-0.5">Attendance &amp; Leaves</h1>
+          <p class="text-xs text-gray-500 mt-1">Daily shift hours, Wi-Fi &amp; Face verification status, and WFH / leave requests.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
           ${typeof openRegularizeModal === "function" ? `
-            <button onclick="openRegularizeModal()" class="px-3.5 py-2 rounded-xl border border-[#DCE5DF] bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium transition cursor-pointer">
+            <button onclick="openRegularizeModal()" class="px-3.5 py-2 rounded-xl border border-[#DCE5DF] bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition cursor-pointer whitespace-nowrap">
               Regularize
             </button>
           ` : ""}
-          <button onclick="openLeaveModal('WFH')" class="px-3.5 py-2 rounded-xl bg-[#EBF3EF] hover:bg-[#DCECE4] text-[#1E6B52] text-xs font-semibold transition cursor-pointer">
+          <button onclick="openLeaveModal('WFH')" class="px-3.5 py-2 rounded-xl bg-[#EBF3EF] hover:bg-[#DCECE4] text-[#1E6B52] text-xs font-semibold transition cursor-pointer whitespace-nowrap">
             + Apply WFH
           </button>
-          <button onclick="openLeaveModal('CASUAL')" class="px-4 py-2 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white text-xs font-semibold transition cursor-pointer">
+          <button onclick="openLeaveModal('CASUAL')" class="px-4 py-2 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap">
             + Apply Leave
           </button>
         </div>
       </div>
 
-      <!-- Office Wi-Fi & Face ID Verification Banner -->
-      <div id="attSecurityBanner" class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
+      <!-- Structured Wi-Fi & Face ID Verification Card -->
+      <div id="attSecurityBanner" class="bg-white p-4 sm:p-5 rounded-2xl border border-[#E6ECE8]">
         <p class="text-xs text-gray-400">Checking Office Wi-Fi &amp; Face ID status...</p>
       </div>
 
       <!-- 4 Responsive KPI Cards -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
-          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#1E6B52]">Today's Shift</span>
-          <p id="attTabTimer" class="text-xl sm:text-2xl font-bold text-gray-900 mt-2">0 min</p>
+        <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8] flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-gray-500">Today's Shift</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#1E6B52] whitespace-nowrap">Live</span>
+          </div>
+          <p id="attTabTimer" class="text-xl sm:text-2xl font-extrabold text-gray-900 mt-2 tabular-nums">0 min</p>
           <p id="attTabHours" class="text-[11px] text-gray-400 mt-0.5">0.00 hrs logged</p>
         </div>
 
-        <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
-          <div class="flex items-center justify-between">
+        <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8] flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
             <span class="text-xs text-gray-500">Leave Balance</span>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">+2 / mo</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 whitespace-nowrap">+2 / mo</span>
           </div>
-          <p id="attLeaveBal" class="text-xl sm:text-2xl font-bold text-gray-900 mt-2">-- days</p>
+          <p id="attLeaveBal" class="text-xl sm:text-2xl font-extrabold text-gray-900 mt-2">-- days</p>
           <p class="text-[11px] text-gray-400 mt-0.5">Carry-forward (min -5)</p>
         </div>
 
-        <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
-          <div class="flex items-center justify-between">
+        <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8] flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
             <span class="text-xs text-gray-500">Monthly WFH</span>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700">Resets monthly</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 whitespace-nowrap">Resets monthly</span>
           </div>
-          <p id="attWfhBal" class="text-xl sm:text-2xl font-bold text-gray-900 mt-2">-- / 2</p>
+          <p id="attWfhBal" class="text-xl sm:text-2xl font-extrabold text-gray-900 mt-2">-- / 2</p>
           <p class="text-[11px] text-gray-400 mt-0.5">Refreshes every month</p>
         </div>
 
-        <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8]">
-          <span class="text-xs text-gray-500">Today's Mode</span>
-          <p id="attTabMode" class="text-xl sm:text-2xl font-bold text-[#1E6B52] mt-2">Office</p>
-          <p class="text-[11px] text-gray-400 mt-0.5">Active workspace status</p>
+        <div class="bg-white p-4 rounded-2xl border border-[#E6ECE8] flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-gray-500">Today's Mode</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F2F8F5] text-[#1E6B52] whitespace-nowrap">Workspace</span>
+          </div>
+          <p id="attTabMode" class="text-xl sm:text-2xl font-extrabold text-[#1E6B52] mt-2">Office</p>
+          <p class="text-[11px] text-gray-400 mt-0.5">Active shift location</p>
         </div>
       </div>
 
@@ -378,7 +409,7 @@ async function renderAttendanceSection() {
             <h2 class="text-sm font-semibold text-gray-900">Daily Check-In &amp; Work Hours</h2>
             <p id="monthlySummarySub" class="text-xs text-gray-500 mt-0.5">Loading monthly summary...</p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 shrink-0">
             <label for="attMonthPicker" class="text-xs text-gray-500 font-medium">Month:</label>
             <input type="month" id="attMonthPicker" value="${defaultMonth}"
               onchange="loadMonthlyAttendanceHistory(this.value)"
@@ -398,10 +429,10 @@ async function renderAttendanceSection() {
             <h2 class="text-sm font-semibold text-gray-900">Leave &amp; WFH Requests</h2>
             <p class="text-xs text-gray-500 mt-0.5">Balances update automatically on Manager or HR approval.</p>
           </div>
-          <div class="flex items-center gap-1.5 text-xs">
-            <button onclick="setLeaveTabFilter('ALL')" id="leave-tab-ALL" class="leave-tab-btn px-3 py-1.5 rounded-lg bg-[#EBF3EF] text-[#1E6B52] font-semibold">All</button>
-            <button onclick="setLeaveTabFilter('LEAVE')" id="leave-tab-LEAVE" class="leave-tab-btn px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50">Leaves</button>
-            <button onclick="setLeaveTabFilter('WFH')" id="leave-tab-WFH" class="leave-tab-btn px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50">WFH</button>
+          <div class="flex items-center gap-1.5 text-xs shrink-0">
+            <button onclick="setLeaveTabFilter('ALL')" id="leave-tab-ALL" class="leave-tab-btn px-3 py-1.5 rounded-lg bg-[#EBF3EF] text-[#1E6B52] font-semibold cursor-pointer">All</button>
+            <button onclick="setLeaveTabFilter('LEAVE')" id="leave-tab-LEAVE" class="leave-tab-btn px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50 cursor-pointer">Leaves</button>
+            <button onclick="setLeaveTabFilter('WFH')" id="leave-tab-WFH" class="leave-tab-btn px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50 cursor-pointer">WFH</button>
           </div>
         </div>
 
@@ -531,7 +562,7 @@ async function loadMonthlyAttendanceHistory(monthStr) {
       return `
         <div class="p-3.5 sm:p-4 rounded-2xl border border-[#E6ECE8] bg-[#FCFDFC] hover:border-[#C5D8CE] transition">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div class="space-y-1.5">
+            <div class="space-y-2 min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-sm font-semibold text-gray-900">${fmtDate(r.date)}</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${statusStyles[r.status] || "bg-gray-100 text-gray-700"}">
@@ -541,18 +572,18 @@ async function loadMonthlyAttendanceHistory(monthStr) {
               </div>
 
               <div class="flex flex-wrap items-center gap-2 text-xs text-gray-600">
-                <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium">
+                <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium whitespace-nowrap">
                   In: <strong class="text-gray-900">${fmtClock(r.punch_in)}</strong>
                 </span>
-                <span class="text-gray-400">→</span>
-                <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium">
+                <span class="text-gray-400">&rarr;</span>
+                <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium whitespace-nowrap">
                   Out: ${fmtClock(r.punch_out)}
                 </span>
-                ${cleanNote ? `<span class="text-[11px] text-gray-500 truncate max-w-xs">• ${cleanNote}</span>` : ""}
+                ${cleanNote ? `<span class="px-2.5 py-1 rounded-lg bg-[#F4F8F6] text-[11px] text-[#1E6B52] font-medium truncate max-w-xs">${cleanNote}</span>` : ""}
               </div>
             </div>
 
-            <div class="sm:text-right sm:min-w-[145px] pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F0F4F2]">
+            <div class="sm:text-right sm:min-w-[145px] pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F0F4F2] shrink-0">
               <div class="flex sm:justify-end items-baseline gap-1.5">
                 <span ${isLive ? 'id="liveShiftRowTimer"' : ''} class="text-base font-bold text-[#1E6B52] tabular-nums">${_fmtHrsPretty(hrs)}</span>
                 <span class="text-[11px] text-gray-400">/ 8h</span>
@@ -565,6 +596,7 @@ async function loadMonthlyAttendanceHistory(monthStr) {
         </div>
       `;
     }).join("");
+
     if (typeof window.__zenTickLiveClock === "function") window.__zenTickLiveClock();
   } catch (err) {
     listEl.innerHTML = `<p class="py-5 text-center text-xs text-red-500">Could not load attendance log: ${err.message || ""}</p>`;
@@ -675,7 +707,7 @@ function renderLeavesCards() {
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs font-semibold text-gray-900">${applicantName}</span>
             ${categoryChip}
-            <span class="text-[11px] text-gray-500 font-medium">${item.start_date} → ${item.end_date} (${item.days_count}d)</span>
+            <span class="text-[11px] text-gray-500 font-medium">${item.start_date} &rarr; ${item.end_date} (${item.days_count}d)</span>
           </div>
           <p class="text-xs text-gray-600 truncate">${item.reason}</p>
         </div>
@@ -734,4 +766,3 @@ function zenApplyPunchState(att) {
     if (pulseDot) pulseDot.className = "w-1.5 h-1.5 rounded-full bg-gray-400";
   }
 }
-window.handlePunchToggle = zenVerifyAndPunch;

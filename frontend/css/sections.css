@@ -598,3 +598,111 @@ body.is-night #heroTime {
     gap: 10px !important;
   }
 }
+
+/* __zenMobilePerfCalAdminAudit */
+@media (max-width: 860px) {
+  /* 1. Performance: Compact Progress Bars, Ridge Chart & Scorecard */
+  #section-dynamic .bar-row {
+    grid-template-columns: 84px 1fr 28px !important;
+    gap: 8px !important;
+    margin: 6px 0 !important;
+    font-size: 12px !important;
+  }
+
+  #section-dynamic .bar-row > span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #section-dynamic .ridge {
+    overflow: hidden;
+    padding: 4px 0;
+  }
+
+  #analyticsBigScore {
+    font-size: 26px !important;
+    line-height: 1.1 !important;
+  }
+
+  /* 2. Calendar: Crisp 7-Column Cells, Non-Overlapping Dots & Compact Agenda */
+  #section-dynamic .cal-full {
+    gap: 3px !important;
+  }
+
+  #section-dynamic .cal-dow {
+    font-size: 11px !important;
+    padding-bottom: 2px !important;
+  }
+
+  #section-dynamic .cal-cell {
+    aspect-ratio: 1 !important;
+    border-radius: 10px !important;
+    font-size: 12.5px !important;
+    padding-bottom: 6px !important;
+  }
+
+  #section-dynamic .dots {
+    bottom: 3px !important;
+    gap: 2px !important;
+  }
+
+  #section-dynamic .dots i,
+  #section-dynamic .agenda-item > i,
+  #section-dynamic .legend {
+    width: 4px !important;
+    height: 4px !important;
+  }
+
+  #section-dynamic .agenda-item {
+    gap: 8px !important;
+    padding: 8px 0 !important;
+    font-size: 12.5px !important;
+  }
+
+  #section-dynamic .date-badge {
+    width: 46px !important;
+    padding: 5px 0 !important;
+    border-radius: 11px !important;
+  }
+
+  #section-dynamic .date-badge b {
+    font-size: 18px !important;
+  }
+
+  /* 3. Admin Control: Full-Width Touch Inputs, Compact Action Buttons & Scrollable Tables */
+  #section-dynamic form {
+    gap: 10px !important;
+  }
+
+  #section-dynamic form input:not([type="checkbox"]),
+  #section-dynamic form select,
+  #section-dynamic form textarea {
+    padding: 9px 11px !important;
+    font-size: 16px !important;
+    border-radius: 10px !important;
+  }
+
+  #section-dynamic form button[type="submit"] {
+    width: 100% !important;
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+  }
+
+  #section-dynamic .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    margin: 0 -4px;
+    padding: 0 4px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Collapse 3-column Admin Control & Performance grids to 1 column on narrow phones */
+  #section-dynamic .grid-cols-3,
+  #section-dynamic .sm\:grid-cols-3,
+  #section-dynamic .md\:grid-cols-3,
+  #section-dynamic .lg\:grid-cols-3 {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+}

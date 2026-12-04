@@ -71,20 +71,14 @@ async function renderProfileSection() {
 
             return `
                 <div class="p-3 rounded-xl bg-[#F9FBFA] border border-[#E6ECE8] space-y-2"><div class="flex items-center justify-between gap-2"><p class="text-xs font-semibold text-gray-900 truncate">${esc(member.full_name)}</p><span class="font-mono text-[10px] text-gray-400 shrink-0">${esc(mCode)}</span></div><p class="text-[11px] text-gray-500 truncate">${esc(member.designation || member.role_tier)}</p><div class="flex items-center gap-1.5 flex-wrap pt-0.5"><a href="${mEmailHref}" title="Email ${esc(member.email)}"
-                            class="px-2.5 py-1 rounded-lg bg-white border border-gray-200 hover:border-[#1E6B52] text-gray-700 hover:text-[#1E6B52] text-[11px] font-semibold transition">
-                             Email
-                        </a>
+                            class="px-2.5 py-1 rounded-lg bg-white border border-gray-200 hover:border-[#1E6B52] text-gray-700 hover:text-[#1E6B52] text-[11px] font-semibold transition">Email</a>
                         ${mWaHref ? `
                             <a href="${mWaHref}" target="_blank" rel="noopener noreferrer" title="WhatsApp ${esc(member.whatsapp_number)}"
-                                class="px-2.5 py-1 rounded-lg bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#166534] text-[11px] font-semibold transition">
-                                 WhatsApp
-                            </a>
+                                class="px-2.5 py-1 rounded-lg bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#166534] text-[11px] font-semibold transition">WhatsApp</a>
                         ` : ""}
                         ${mLiHref ? `
                             <a href="${esc(mLiHref)}" target="_blank" rel="noopener noreferrer" title="Open LinkedIn Profile"
-                                class="px-2.5 py-1 rounded-lg bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] text-[11px] font-semibold transition">
-                                in LinkedIn
-                            </a>
+                                class="px-2.5 py-1 rounded-lg bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] text-[11px] font-semibold transition">LinkedIn</a>
                         ` : ""}
                     </div></div>
             `;
@@ -100,13 +94,13 @@ async function renderProfileSection() {
                                         ${esc(currentUser.role_tier)} TIER
                                     </span>
                                     ${liveStatusPill}
-                                </div></div></div><div class="flex items-center gap-2 shrink-0"><input type="file" id="profileDpInput" accept="image/*" class="hidden" onchange="openDpCropperModal(event)"><button type="button" id="uploadDpBtn" onclick="document.getElementById('profileDpInput').click()"
-                                class="px-3.5 py-2 rounded-xl bg-[#EBF3EF] hover:bg-[#DCEBE3] text-[#1E6B52] text-xs font-semibold transition cursor-pointer whitespace-nowrap">
+                                </div></div></div><div class="flex items-center gap-2 w-full sm:w-auto justify-start sm:justify-end shrink-0"><input type="file" id="profileDpInput" accept="image/*" class="hidden" onchange="openDpCropperModal(event)"><button type="button" id="uploadDpBtn" onclick="document.getElementById('profileDpInput').click()"
+                                class="flex-1 sm:flex-initial text-center px-3.5 py-2 rounded-xl bg-[#EBF3EF] hover:bg-[#DCEBE3] text-[#1E6B52] text-xs font-semibold transition cursor-pointer whitespace-nowrap">
                                 Change Photo
                             </button>
                             ${avatarSrc ? `
                                 <button type="button" onclick="removeProfileDp()"
-                                    class="px-3 py-2 rounded-xl border border-gray-200 hover:bg-red-50 hover:text-red-600 text-gray-500 text-xs font-semibold transition cursor-pointer whitespace-nowrap">
+                                    class="flex-1 sm:flex-initial text-center px-3 py-2 rounded-xl border border-gray-200 hover:bg-red-50 hover:text-red-600 text-gray-500 text-xs font-semibold transition cursor-pointer whitespace-nowrap">
                                     Remove
                                 </button>
                             ` : ""}

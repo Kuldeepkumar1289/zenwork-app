@@ -205,11 +205,11 @@ async function loadAdminDashboardData() {
                             ${mgrOptions}
                         </select></td><td class="py-3"><select id="role-${u.id}" class="px-2.5 py-1 rounded-lg border border-gray-200 text-xs font-medium ${u.role_tier === 'ADMIN' ? 'bg-amber-50 text-amber-800 border-amber-200' : ''}"><option value="INTERN" ${u.role_tier === 'INTERN' ? 'selected' : ''}>INTERN</option><option value="MEMBER" ${u.role_tier === 'MEMBER' ? 'selected' : ''}>MEMBER</option><option value="TEAM_LEAD" ${u.role_tier === 'TEAM_LEAD' ? 'selected' : ''}>TEAM_LEAD</option><option value="MANAGER" ${u.role_tier === 'MANAGER' ? 'selected' : ''}>MANAGER</option><option value="HR" ${u.role_tier === 'HR' ? 'selected' : ''}>HR</option><option value="ADMIN" ${u.role_tier === 'ADMIN' ? 'selected' : ''}>ADMIN</option></select></td><td class="py-3 text-right whitespace-nowrap space-x-1.5"><button onclick="saveUserAdminChanges(${u.id})" class="px-3 py-1 rounded-lg bg-[#1E6B52] hover:bg-[#15523E] text-white text-[11px] font-medium cursor-pointer">
                             Save
-                        </button><button onclick="resetEmployeeFaceId(${u.id}, '${u.full_name}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-[11px] hover:bg-amber-100 cursor-pointer">
+                        </button><button onclick="resetEmployeeFaceId(${u.id}, '${String(u.full_name || '').replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-[11px] hover:bg-amber-100 cursor-pointer">
                             Reset Face
                         </button>
                         ${!isSelf ? `
-                            <button onclick="deleteUserByAdmin(${u.id}, '${u.full_name}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] hover:bg-red-100 cursor-pointer">
+                            <button onclick="deleteUserByAdmin(${u.id}, '${String(u.full_name || '').replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] hover:bg-red-100 cursor-pointer">
                                 Remove
                             </button>
                         ` : ''}

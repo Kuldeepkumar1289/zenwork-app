@@ -50,7 +50,72 @@ window.DaylightTheme = (() => {
     return { ...stop, hour: h, isNight, cycleLine, accentInk: "#FFFFFF" };
   }
 
+
+  function ensureGlobalContrastStyles() {
+    if (document.getElementById("zenGlobalContrastGuard")) return;
+    const style = document.createElement("style");
+    style.id = "zenGlobalContrastGuard";
+    style.textContent = `
+      html, body { max-width: 100%; overflow-x: hidden; }
+      body.is-night h1,
+      body.is-night .brand,
+      body.is-night .brand span,
+      body.is-night .kicker,
+      body.is-night #heroGreeting,
+      body.is-night #heroDate,
+      body.is-night #heroTime,
+      body.is-night #cycleStatusLabel,
+      body.is-night .crumb,
+      body.is-night .crumb b,
+      body.is-night #topUserName,
+      body.is-night #topUserRole {
+        color: #FFFFFF !important;
+        text-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+      }
+      body.is-night p:not(.bg-white p):not(.card p):not(.glass p):not([class*="rounded-"] p) {
+        color: rgba(255, 255, 255, 0.92) !important;
+      }
+      body.is-night #timeOutput {
+        background: rgba(15, 23, 42, 0.65) !important;
+        color: #FFFFFF !important;
+        border: 1px solid rgba(255, 255, 255, 0.35) !important;
+        text-shadow: none !important;
+      }
+      body.is-night .bg-white,
+      body.is-night .card,
+      body.is-night .stat,
+      body.is-night .kpi,
+      body.is-night .modal-box,
+      body.is-night [class*="rounded-3xl"],
+      body.is-night [class*="rounded-2xl"]:not(.brand-mark) {
+        background: rgba(255, 255, 255, 0.96) !important;
+        color: #0F172A !important;
+      }
+      body.is-night .bg-white h1,
+      body.is-night .bg-white h2,
+      body.is-night .bg-white h3,
+      body.is-night .bg-white b,
+      body.is-night .bg-white strong,
+      body.is-night .bg-white label,
+      body.is-night [class*="rounded-3xl"] h1,
+      body.is-night [class*="rounded-3xl"] h2,
+      body.is-night [class*="rounded-3xl"] label,
+      body.is-night [class*="rounded-2xl"] b {
+        color: #0F172A !important;
+        text-shadow: none !important;
+      }
+      body.is-night .bg-white p,
+      body.is-night [class*="rounded-3xl"] p,
+      body.is-night [class*="rounded-2xl"] p {
+        color: #475569 !important;
+        text-shadow: none !important;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
   function apply(hourFloat = new Date().getHours(), force = false) {
+    ensureGlobalContrastStyles();
     const p = getPalette(hourFloat);
     if (!force && lastAppliedHour === p.hour) return p;
 

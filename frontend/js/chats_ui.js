@@ -170,7 +170,7 @@ function showIncomingMessageToast(partnerId, senderName, text, timeStr) {
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;"><span style="font-size:11px;font-weight:700;color:var(--accent, #1d6b52);text-transform:uppercase;letter-spacing:.04em;">
         New Message | ${esc(timeStr)}
       </span><button type="button" onclick="document.getElementById('zenChatToast')?.remove()"
-        style="font-size:13px;color:#64748B;cursor:pointer;line-height:1;"></button></div><div style="font-size:13px;font-weight:700;color:#0F172A;">${esc(senderName)} messaged you</div><div style="font-size:12px;color:#475569;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+        style="font-size:13px;color:#64748B;font-weight:700;cursor:pointer;line-height:1;">X</button></div><div style="font-size:13px;font-weight:700;color:#0F172A;">${esc(senderName)} messaged you</div><div style="font-size:12px;color:#475569;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
       ${esc(text || "Sent an attachment")}
     </div><div style="margin-top:10px;display:flex;justify-content:flex-end;"><button type="button" id="zenToastOpenBtn"
         style="padding:5px 12px;border-radius:9px;background:var(--accent, #1d6b52);color:#fff;font-size:11px;font-weight:600;cursor:pointer;">

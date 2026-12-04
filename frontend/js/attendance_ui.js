@@ -553,3 +553,190 @@ function zenApplyPunchState(att) {
     if (pulseDot) pulseDot.className = "w-1.5 h-1.5 rounded-full bg-gray-400";
   }
 }
+
+// __zenAttendanceWeeklyPagination
+(function () {
+  let zenAttWeekOffset = 0;
+  let zenCachedPunchLogs = null;
+  let zenPunchLogsCacheTs = 0;
+
+  function getAttWeekBounds(offset = 0) {
+    const now = new Date();
+    const day = now.getDay(); // 0 = Sun, 1 = Mon ... 6 = Sat
+    const diffToMon = day === 0 ? -6 : 1 - day;
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon + offset * 7, 0, 0, 0, 0);
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6, 23, 59, 59, 999);
+    return { start, end };
+  }
+
+  function formatAttWeekMeta(offset) {
+    const { start, end } = getAttWeekBounds(offset);
+    const opts = { month: "short", day: "numeric" };
+    const range = `${start.toLocaleDateString("en-US", opts)} - ${end.toLocaleDateString("en-US", { ...opts, year: "numeric" })}`;
+    if (offset === 0) return { title: "This Week", range };
+    if (offset === -1) return { title: "Previous Week", range };
+    if (offset === 1) return { title: "Next Week", range };
+    return { title: offset < 0 ? `${Math.abs(offset)} Weeks Ago` : `In ${offset} Weeks`, range };
+  }
+
+  function parsePunchLogDate(raw) {
+    if (!raw) return null;
+    const s = String(raw).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+      const [y, m, d] = s.split("-").map(Number);
+      return new Date(y, m - 1, d, 12, 0, 0, 0);
+    }
+    const dt = new Date(s);
+    return Number.isNaN(dt.getTime()) ? null : dt;
+  }
+
+  function filterPunchLogsByWeek(logs, offset) {
+    const { start, end } = getAttWeekBounds(offset);
+    return (Array.isArray(logs) ? logs : []).filter((entry) => {
+      const rawDate = entry?.date || entry?.punch_in || entry?.work_date || entry?.shift_date || entry?.created_at;
+      if (!rawDate) return offset === 0;
+      const dt = parsePunchLogDate(rawDate);
+      if (!dt) return offset === 0;
+      return dt >= start && dt <= end;
+    });
+  }
+
+  function triggerAttendanceRerender() {
+    if (typeof renderAttendanceSection === "function") {
+      renderAttendanceSection();
+    } else if (typeof SECTION_RENDERERS !== "undefined" && typeof SECTION_RENDERERS.attendance === "function") {
+      SECTION_RENDERERS.attendance();
+    }
+  }
+
+  function renderAttWeekNavigatorBar() {
+    const host = document.getElementById("section-dynamic");
+    if (!host) return;
+    const h1 = host.querySelector("h1");
+    if (!h1 || !h1.textContent.trim().toLowerCase().includes("attendance")) return;
+
+    let bar = document.getElementById("zenAttWeekBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "zenAttWeekBar";
+      bar.style.cssText = [
+        "display:flex",
+        "align-items:center",
+        "justify-content:space-between",
+        "gap:8px",
+        "padding:10px 14px",
+        "border-radius:14px",
+        "background:rgba(255,255,255,0.94)",
+        "border:1px solid rgba(15,23,42,0.10)",
+        "margin-bottom:10px",
+        "flex-wrap:wrap"
+      ].join(";");
+
+      // Place directly inside the Punch Logs card above its table/list, or fallback below page header
+      const headings = Array.from(host.querySelectorAll("h2, h3"));
+      const logsHeading = headings.find((el) => /punch|attendance log|shift log|history/i.test(el.textContent || ""));
+      const logsCard = logsHeading ? logsHeading.closest(".bg-white, .card, section") : null;
+      const logsTable = (logsCard || host).querySelector("table, .table-scroll, .overflow-x-auto");
+
+      if (logsTable && logsTable.parentElement) {
+        logsTable.parentElement.insertBefore(bar, logsTable);
+      } else if (logsCard) {
+        logsCard.appendChild(bar);
+      } else {
+        const headerWrap = h1.closest(".page-head") || h1.parentElement;
+        if (headerWrap && headerWrap.parentElement === host) {
+          headerWrap.insertAdjacentElement("afterend", bar);
+        } else {
+          host.prepend(bar);
+        }
+      }
+    }
+
+    const meta = formatAttWeekMeta(zenAttWeekOffset);
+    const count = Array.isArray(zenCachedPunchLogs)
+      ? filterPunchLogsByWeek(zenCachedPunchLogs, zenAttWeekOffset).length
+      : 0;
+
+    bar.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button" id="zenAttPrevWeekBtn" aria-label="Previous week punch logs"
+          style="width:32px;height:32px;border-radius:10px;border:1px solid rgba(15,23,42,0.15);background:#FFFFFF;color:#0F172A;font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">&lt;</button>
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#0F172A;line-height:1.2;">${meta.title} <span style="font-weight:600;color:var(--accent);">(${count})</span></div>
+          <div style="font-size:11px;color:#475569;margin-top:1px;">${meta.range}</div>
+        </div>
+        <button type="button" id="zenAttNextWeekBtn" aria-label="Next week punch logs"
+          style="width:32px;height:32px;border-radius:10px;border:1px solid rgba(15,23,42,0.15);background:#FFFFFF;color:#0F172A;font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">&gt;</button>
+      </div>
+      ${zenAttWeekOffset !== 0
+        ? `<button type="button" id="zenAttResetWeekBtn" style="padding:5px 11px;border-radius:999px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:11.5px;font-weight:700;cursor:pointer;">Current Week</button>`
+        : `<span style="font-size:11px;font-weight:600;color:#64748B;">Mon - Sun Punch Logs</span>`}
+    `;
+
+    document.getElementById("zenAttPrevWeekBtn")?.addEventListener("click", () => {
+      zenAttWeekOffset -= 1;
+      triggerAttendanceRerender();
+    });
+    document.getElementById("zenAttNextWeekBtn")?.addEventListener("click", () => {
+      zenAttWeekOffset += 1;
+      triggerAttendanceRerender();
+    });
+    document.getElementById("zenAttResetWeekBtn")?.addEventListener("click", () => {
+      zenAttWeekOffset = 0;
+      triggerAttendanceRerender();
+    });
+  }
+
+  function isPunchLogsEndpoint(endpoint) {
+    if (typeof endpoint !== "string") return false;
+    const clean = endpoint.split("?")[0].toLowerCase();
+    if (!clean.startsWith("/attendance")) return false;
+    const excluded = ["/today", "/live-status", "/leave", "/wfh", "/regulariz", "/policy", "/wifi", "/stats", "/summary"];
+    return !excluded.some((part) => clean.includes(part));
+  }
+
+  function attachAttendanceWeeklyHook() {
+    if (typeof window.apiRequest !== "function" || window.__zenAttUiWeeklyAttached) return;
+    window.__zenAttUiWeeklyAttached = true;
+    const baseApiRequest = window.apiRequest;
+
+    window.apiRequest = async function (endpoint, method = "GET", body = null) {
+      const verb = String(method || "GET").toUpperCase();
+      if (typeof endpoint === "string" && endpoint.startsWith("/attendance") && verb !== "GET") {
+        zenCachedPunchLogs = null;
+      }
+
+      const activeNav = document.querySelector(".nav-item.is-active");
+      const inAttendanceSection = activeNav && activeNav.id === "nav-attendance";
+
+      if (inAttendanceSection && verb === "GET" && isPunchLogsEndpoint(endpoint)) {
+        if (!zenCachedPunchLogs || Date.now() - zenPunchLogsCacheTs > 15000) {
+          const res = await baseApiRequest(endpoint, method, body);
+          const extracted = Array.isArray(res) ? res : (Array.isArray(res?.items) ? res.items : (Array.isArray(res?.logs) ? res.logs : null));
+          if (extracted) {
+            zenCachedPunchLogs = extracted;
+            zenPunchLogsCacheTs = Date.now();
+            setTimeout(renderAttWeekNavigatorBar, 0);
+            const filtered = filterPunchLogsByWeek(zenCachedPunchLogs, zenAttWeekOffset);
+            if (Array.isArray(res)) return filtered;
+            if (Array.isArray(res?.items)) return { ...res, items: filtered };
+            if (Array.isArray(res?.logs)) return { ...res, logs: filtered };
+          }
+          return res;
+        }
+
+        setTimeout(renderAttWeekNavigatorBar, 0);
+        return filterPunchLogsByWeek(zenCachedPunchLogs, zenAttWeekOffset);
+      }
+
+      return baseApiRequest(endpoint, method, body);
+    };
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", attachAttendanceWeeklyHook);
+  } else {
+    attachAttendanceWeeklyHook();
+  }
+  setTimeout(attachAttendanceWeeklyHook, 150);
+})();

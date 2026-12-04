@@ -39,24 +39,40 @@ async function apiRequest(endpoint, method = "GET", body = null, isFormData = fa
         config.body = isFormData ? body : JSON.stringify(body);
     }
 
-    try {
-        const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
+    const maxRetries = (!method || method.toUpperCase() === "GET") ? 3 : 1;
+    let lastError = null;
 
-        // Unauthorized -> redirect to login
-        if (response.status === 401 && !endpoint.includes("/login")) {
-            logout();
-            return null;
-        }
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+            const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
 
-        const data = await response.json();
-        if (!response.ok) {
-            throw new Error(data.detail || "Something went wrong");
+            if (response.status === 401 && !endpoint.includes("/login")) {
+                logout();
+                return null;
+            }
+
+            if ([502, 503, 504].includes(response.status) && attempt < maxRetries) {
+                await new Promise(r => setTimeout(r, 900 * (attempt + 1)));
+                continue;
+            }
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.detail || "Something went wrong");
+            }
+            return data;
+        } catch (error) {
+            lastError = error;
+            const isNetworkErr = error instanceof TypeError || /failed to fetch|network/i.test(error.message || "");
+            if (isNetworkErr && attempt < maxRetries) {
+                await new Promise(r => setTimeout(r, 900 * (attempt + 1)));
+                continue;
+            }
+            console.error(`API Error [${endpoint}]:`, error.message);
+            throw error;
         }
-        return data;
-    } catch (error) {
-        console.error(`API Error [${endpoint}]:`, error.message);
-        throw error;
     }
+    throw lastError;
 }
 
 

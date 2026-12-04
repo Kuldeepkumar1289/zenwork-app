@@ -56,6 +56,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     drawMiniCalendar();
 
     try {
+        const cachedUserRaw = localStorage.getItem("zenwork_user");
+        if (cachedUserRaw) {
+            try {
+                currentUser = JSON.parse(cachedUserRaw);
+                updateProfileUI(currentUser);
+            } catch (_) {}
+        }
         currentUser = await apiRequest("/users/me");
         localStorage.setItem("zenwork_user", JSON.stringify(currentUser));
         updateProfileUI(currentUser);

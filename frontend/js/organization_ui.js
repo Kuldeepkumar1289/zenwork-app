@@ -113,7 +113,7 @@ async function loadOrganizationData() {
   } catch (err) {
     const body = document.getElementById("orgBodyContainer");
     if (body) {
-      body.innerHTML = `<div class="bg-white rounded-2xl border border-red-200 p-5 text-xs text-red-600">Could not load organization data: ${_orgEsc(err.message)}</div>`;
+      body.innerHTML = `<div class="bg-white rounded-2xl border border-[#E6ECE8] p-5 flex items-center justify-between gap-3 text-xs"><span class="text-gray-600">Could not load organization data (${_orgEsc(err.message)}).</span><button type="button" onclick="loadOrganizationData()" class="px-3.5 py-1.5 rounded-xl bg-[#1E6B52] text-white font-semibold cursor-pointer shrink-0">Retry</button></div>`;
     }
   }
 }
@@ -365,7 +365,7 @@ if (typeof loadOrganizationData === "function") {
     try {
       await Promise.race([
         __origLoadOrg(),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Organization load timed out")), 6000))
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Organization load timed out")), 20000))
       ]);
     } catch (err) {
       if (body && body.textContent.includes("Loading organization")) {

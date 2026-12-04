@@ -264,7 +264,8 @@ async function pollAllChatsAndNotifications() {
     ]);
 
     pendingChatInvites = Array.isArray(invites) ? invites : [];
-    const teammates = flattenOrgTree(Array.isArray(tree) ? tree : []).filter(u => u.id !== currentUser.id);
+    const selfId = currentUser?.id || (() => { try { return JSON.parse(localStorage.getItem('zenwork_user') || 'null')?.id; } catch { return null; } })();
+    const teammates = flattenOrgTree(Array.isArray(tree) ? tree : []).filter(u => u.id !== selfId);
     const readMap = getReadMap();
 
     const chatsVisible = (() => {
@@ -415,7 +416,7 @@ async function renderChatsSection() {
     }
   ];
 
-  const myId = currentUser?.id;
+  const myId = currentUser?.id || (() => { try { return JSON.parse(localStorage.getItem('zenwork_user') || 'null')?.id; } catch { return null; } })();
   const people = flattenOrgTree(Array.isArray(tree) ? tree : [])
     .filter(u => u.id !== myId)
     .map(u => ({

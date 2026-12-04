@@ -8,8 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%231d6b52'/><text x='50' y='68' font-size='56' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>Z</text></svg>">
-  <link rel="stylesheet" href="css/daylight.css?v=14">
-  <link rel="stylesheet" href="css/sections.css?v=14">
+  <link rel="stylesheet" href="css/daylight.css?v=15">
+  <link rel="stylesheet" href="css/sections.css?v=15">
 </head>
 
 <body>
@@ -288,28 +288,28 @@
 </div>
 
 <!-- SCRIPTS (Core + Shared Presence loaded first) -->
-<script src="js/api.js?v=14"></script>
-<script src="js/ui_kit.js?v=14"></script>
+<script src="js/api.js?v=15"></script>
+<script src="js/ui_kit.js?v=15"></script>
 
-<script src="js/attendance_ui.js?v=14"></script>
-<script src="js/admin_ui.js?v=14"></script>
-<script src="js/profile_ui.js?v=14"></script>
-<script src="js/settings_ui.js?v=14"></script>
-<script src="js/tasks_ui.js?v=14"></script>
-<script src="js/performance_ui.js?v=14"></script>
-<script src="js/calendar_ui.js?v=14"></script>
-<script src="js/events_ui.js?v=14"></script>
-<script src="js/chats_ui.js?v=14"></script>
-<script src="js/queries_ui.js?v=14"></script>
-<script src="js/organization_ui.js?v=14"></script>
+<script src="js/attendance_ui.js?v=15"></script>
+<script src="js/admin_ui.js?v=15"></script>
+<script src="js/profile_ui.js?v=15"></script>
+<script src="js/settings_ui.js?v=15"></script>
+<script src="js/tasks_ui.js?v=15"></script>
+<script src="js/performance_ui.js?v=15"></script>
+<script src="js/calendar_ui.js?v=15"></script>
+<script src="js/events_ui.js?v=15"></script>
+<script src="js/chats_ui.js?v=15"></script>
+<script src="js/queries_ui.js?v=15"></script>
+<script src="js/organization_ui.js?v=15"></script>
 
-<script src="js/dashboard.js?v=14"></script>
+<script src="js/dashboard.js?v=15"></script>
 
-<script src="js/theme.js?v=14"></script>
-<script src="js/sky.js?v=14"></script>
-<script src="js/chart.js?v=14"></script>
-<script src="js/daylight-init.js?v=14"></script>
-<script src="js/zen_features.js?v=14"></script>
+<script src="js/theme.js?v=15"></script>
+<script src="js/sky.js?v=15"></script>
+<script src="js/chart.js?v=15"></script>
+<script src="js/daylight-init.js?v=15"></script>
+<script src="js/zen_features.js?v=15"></script>
 
 
 <style id="zenMobileCleanLayout">
@@ -488,6 +488,299 @@
           if (inp) inp.value = '';
           closeSearchIfEmpty(openWrap);
         }
+      }
+    });
+  })();
+</script>
+
+
+<style id="zenLiveSearchDropdownStyle">
+  .zen-search-wrap {
+    position: relative;
+  }
+  #zenLiveSearchResults {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    width: min(420px, 88vw);
+    max-height: 380px;
+    overflow-y: auto;
+    background: #FFFFFF;
+    border: 1px solid rgba(30, 58, 138, 0.14);
+    border-radius: 16px;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16);
+    padding: 8px;
+    z-index: 9999;
+    display: none;
+  }
+  #zenLiveSearchResults.is-visible {
+    display: block;
+  }
+  .zen-search-group-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748B;
+    padding: 6px 10px 4px;
+  }
+  .zen-search-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 10px;
+    cursor: pointer;
+    color: #0F172A;
+  }
+  .zen-search-item:hover {
+    background: #EFF6FF;
+  }
+  .zen-search-item-main {
+    min-width: 0;
+    flex: 1;
+  }
+  .zen-search-item-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #0F172A;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .zen-search-item-sub {
+    font-size: 11px;
+    color: #64748B;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .zen-search-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #DBEAFE;
+    color: #1D4ED8;
+    flex-shrink: 0;
+  }
+  .zen-search-empty {
+    padding: 14px 12px;
+    font-size: 12px;
+    color: #64748B;
+    text-align: center;
+  }
+</style>
+<script id="zenLiveSearchDropdownScript">
+  (function () {
+    const API_BASE = window.location.hostname.includes("localhost")
+      ? "http://localhost:8000/api/v1"
+      : "https://zenwork-app.onrender.com/api/v1";
+
+    let cachedTasks = null;
+    let cachedPeople = null;
+    let cachedDepts = null;
+
+    function getToken() {
+      for (const k of ["token", "access_token", "zenwork_token", "auth_token"]) {
+        const v = localStorage.getItem(k) || sessionStorage.getItem(k);
+        if (v) return v;
+      }
+      return "";
+    }
+
+    function flattenTree(nodes, out = []) {
+      for (const n of nodes || []) {
+        out.push(n);
+        if (Array.isArray(n.subordinates) && n.subordinates.length) {
+          flattenTree(n.subordinates, out);
+        }
+      }
+      return out;
+    }
+
+    async function loadSources() {
+      const token = getToken();
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+      if (!cachedTasks) {
+        try {
+          const r = await fetch(`${API_BASE}/tasks`, { headers });
+          if (r.ok) {
+            const data = await r.json();
+            cachedTasks = Array.isArray(data) ? data : (data.items || data.tasks || []);
+          }
+        } catch (_) {}
+      }
+
+      if (!cachedPeople || !cachedDepts) {
+        try {
+          const r = await fetch(`${API_BASE}/users/org-tree`, { headers });
+          if (r.ok) {
+            const tree = await r.json();
+            const flat = flattenTree(Array.isArray(tree) ? tree : (tree.tree || []));
+            cachedPeople = flat;
+            const deptSet = new Set();
+            for (const u of flat) {
+              const rawDesig = String(u.designation || "");
+              const m = rawDesig.match(/\(([^)]+)\)\s*$/);
+              if (m && m[1]) deptSet.add(m[1].trim());
+              if (u.department) deptSet.add(String(u.department).trim());
+            }
+            if (!deptSet.size) {
+              ["DEV", "Engineering", "Finance", "HR", "IT", "QA", "R&D", "Client Support", "Cloud Operation", "Marketing"].forEach(d => deptSet.add(d));
+            }
+            cachedDepts = Array.from(deptSet).map(name => ({ name }));
+          }
+        } catch (_) {}
+      }
+
+      return {
+        tasks: cachedTasks || [],
+        people: cachedPeople || [],
+        depts: cachedDepts || [],
+      };
+    }
+
+    function ensureDropdown(wrap) {
+      if (!wrap) return null;
+      let dd = wrap.querySelector("#zenLiveSearchResults");
+      if (!dd) {
+        dd = document.createElement("div");
+        dd.id = "zenLiveSearchResults";
+        dd.setAttribute("role", "listbox");
+        wrap.appendChild(dd);
+      }
+      return dd;
+    }
+
+    function navigateToSection(label) {
+      const target = label.toLowerCase();
+      const links = Array.from(document.querySelectorAll("a, button, [role='tab']"));
+      const match = links.find(el => (el.textContent || "").trim().toLowerCase().includes(target));
+      if (match) match.click();
+    }
+
+    function renderResults(dd, query, sources) {
+      if (!dd) return;
+      const q = (query || "").trim().toLowerCase();
+      if (!q) {
+        dd.innerHTML = `<div class="zen-search-empty">Type to search tasks, employees, or departments...</div>`;
+        dd.classList.add("is-visible");
+        return;
+      }
+
+      const matchedTasks = (sources.tasks || []).filter(t => {
+        const hay = `${t.title || ""} ${t.description || ""} ${t.status || ""} ${t.priority || ""}`.toLowerCase();
+        return hay.includes(q);
+      }).slice(0, 5);
+
+      const matchedPeople = (sources.people || []).filter(p => {
+        const hay = `${p.full_name || ""} ${p.email || ""} ${p.designation || ""} ${p.employee_code || ""}`.toLowerCase();
+        return hay.includes(q);
+      }).slice(0, 5);
+
+      const matchedDepts = (sources.depts || []).filter(d => {
+        return String(d.name || "").toLowerCase().includes(q);
+      }).slice(0, 5);
+
+      let htmlOut = "";
+
+      if (matchedTasks.length) {
+        htmlOut += `<div class="zen-search-group-title">Tasks</div>`;
+        for (const t of matchedTasks) {
+          htmlOut += `
+            <button type="button" class="zen-search-item" data-jump="tasks">
+              <div class="zen-search-item-main">
+                <div class="zen-search-item-title">${escapeHtml(t.title || "Untitled Task")}</div>
+                <div class="zen-search-item-sub">${escapeHtml(t.status || "Active")} · ${escapeHtml(t.priority || "Normal")}</div>
+              </div>
+              <span class="zen-search-badge">Task</span>
+            </button>`;
+        }
+      }
+
+      if (matchedPeople.length) {
+        htmlOut += `<div class="zen-search-group-title">Employees</div>`;
+        for (const p of matchedPeople) {
+          htmlOut += `
+            <button type="button" class="zen-search-item" data-jump="organization">
+              <div class="zen-search-item-main">
+                <div class="zen-search-item-title">${escapeHtml(p.full_name || p.email || "Employee")}</div>
+                <div class="zen-search-item-sub">${escapeHtml(p.designation || p.email || "")}</div>
+              </div>
+              <span class="zen-search-badge">${escapeHtml(p.employee_code || "Member")}</span>
+            </button>`;
+        }
+      }
+
+      if (matchedDepts.length) {
+        htmlOut += `<div class="zen-search-group-title">Departments</div>`;
+        for (const d of matchedDepts) {
+          htmlOut += `
+            <button type="button" class="zen-search-item" data-jump="organization">
+              <div class="zen-search-item-main">
+                <div class="zen-search-item-title">${escapeHtml(d.name)}</div>
+                <div class="zen-search-item-sub">Department · Organization</div>
+              </div>
+              <span class="zen-search-badge">Dept</span>
+            </button>`;
+        }
+      }
+
+      if (!htmlOut) {
+        htmlOut = `<div class="zen-search-empty">No matching tasks, employees, or departments for "${escapeHtml(query)}"</div>`;
+      }
+
+      dd.innerHTML = htmlOut;
+      dd.classList.add("is-visible");
+    }
+
+    function escapeHtml(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    document.addEventListener("input", async function (e) {
+      const inp = e.target.closest('input[placeholder*="Search"]');
+      if (!inp) return;
+      const wrap = inp.closest(".zen-search-wrap") || inp.parentElement;
+      const dd = ensureDropdown(wrap);
+      const sources = await loadSources();
+      renderResults(dd, inp.value, sources);
+    });
+
+    document.addEventListener("focusin", async function (e) {
+      const inp = e.target.closest('input[placeholder*="Search"]');
+      if (!inp) return;
+      const wrap = inp.closest(".zen-search-wrap") || inp.parentElement;
+      if (wrap) wrap.classList.add("is-open");
+      const dd = ensureDropdown(wrap);
+      const sources = await loadSources();
+      renderResults(dd, inp.value, sources);
+    });
+
+    document.addEventListener("click", function (e) {
+      const item = e.target.closest(".zen-search-item");
+      if (item) {
+        const jump = item.getAttribute("data-jump");
+        const dd = item.closest("#zenLiveSearchResults");
+        if (dd) dd.classList.remove("is-visible");
+        if (jump) navigateToSection(jump);
+        return;
+      }
+
+      const wrap = e.target.closest(".zen-search-wrap");
+      if (!wrap) {
+        document.querySelectorAll("#zenLiveSearchResults.is-visible").forEach(el => el.classList.remove("is-visible"));
       }
     });
   })();

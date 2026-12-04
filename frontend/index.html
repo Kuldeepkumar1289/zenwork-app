@@ -8,8 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%231d6b52'/><text x='50' y='68' font-size='56' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>Z</text></svg>">
-  <link rel="stylesheet" href="css/daylight.css?v=22">
-  <link rel="stylesheet" href="css/sections.css?v=22">
+  <link rel="stylesheet" href="css/daylight.css?v=23">
+  <link rel="stylesheet" href="css/sections.css?v=23">
 </head>
 
 <body>
@@ -288,28 +288,28 @@
 </div>
 
 <!-- SCRIPTS (Core + Shared Presence loaded first) -->
-<script src="js/api.js?v=22"></script>
-<script src="js/ui_kit.js?v=22"></script>
+<script src="js/api.js?v=23"></script>
+<script src="js/ui_kit.js?v=23"></script>
 
-<script src="js/attendance_ui.js?v=22"></script>
-<script src="js/admin_ui.js?v=22"></script>
-<script src="js/profile_ui.js?v=22"></script>
-<script src="js/settings_ui.js?v=22"></script>
-<script src="js/tasks_ui.js?v=22"></script>
-<script src="js/performance_ui.js?v=22"></script>
-<script src="js/calendar_ui.js?v=22"></script>
-<script src="js/events_ui.js?v=22"></script>
-<script src="js/chats_ui.js?v=22"></script>
-<script src="js/queries_ui.js?v=22"></script>
-<script src="js/organization_ui.js?v=22"></script>
+<script src="js/attendance_ui.js?v=23"></script>
+<script src="js/admin_ui.js?v=23"></script>
+<script src="js/profile_ui.js?v=23"></script>
+<script src="js/settings_ui.js?v=23"></script>
+<script src="js/tasks_ui.js?v=23"></script>
+<script src="js/performance_ui.js?v=23"></script>
+<script src="js/calendar_ui.js?v=23"></script>
+<script src="js/events_ui.js?v=23"></script>
+<script src="js/chats_ui.js?v=23"></script>
+<script src="js/queries_ui.js?v=23"></script>
+<script src="js/organization_ui.js?v=23"></script>
 
-<script src="js/dashboard.js?v=22"></script>
+<script src="js/dashboard.js?v=23"></script>
 
-<script src="js/theme.js?v=22"></script>
-<script src="js/sky.js?v=22"></script>
-<script src="js/chart.js?v=22"></script>
-<script src="js/daylight-init.js?v=22"></script>
-<script src="js/zen_features.js?v=22"></script>
+<script src="js/theme.js?v=23"></script>
+<script src="js/sky.js?v=23"></script>
+<script src="js/chart.js?v=23"></script>
+<script src="js/daylight-init.js?v=23"></script>
+<script src="js/zen_features.js?v=23"></script>
 
 
 
@@ -697,6 +697,99 @@
     window.addEventListener("DOMContentLoaded", organizeBentoStructure);
     window.addEventListener("load", organizeBentoStructure);
     const obs = new MutationObserver(organizeBentoStructure);
+    obs.observe(document.documentElement, { childList: true, subtree: true });
+  })();
+</script>
+
+
+<style id="zenCompactTopHeroStyle">
+  #zenCompactHeroCard {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 14px 20px !important;
+    flex-wrap: wrap !important;
+    padding: 16px 20px !important;
+    border-radius: 20px !important;
+    background: rgba(255, 255, 255, 0.88) !important;
+    border: 1px solid rgba(37, 99, 235, 0.16) !important;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.06) !important;
+    backdrop-filter: blur(10px);
+  }
+  #zenCompactHeroCard .zen-hero-left {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    min-width: 0 !important;
+    flex: 1 1 260px !important;
+  }
+  #zenCompactHeroCard .zen-hero-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    flex-wrap: wrap !important;
+  }
+  @media (max-width: 767px) {
+    #zenCompactHeroCard {
+      padding: 14px 16px !important;
+      border-radius: 16px !important;
+      gap: 12px !important;
+    }
+    #zenCompactHeroCard .zen-hero-right {
+      width: 100% !important;
+      justify-content: space-between !important;
+    }
+  }
+</style>
+<script id="zenCompactTopHeroScript">
+  (function () {
+    function buildCompactHeroCard() {
+      if (document.getElementById("zenCompactHeroCard")) return;
+
+      const greetingEl = Array.from(document.querySelectorAll("h1, h2, h3, div")).find(el =>
+        /Good (morning|afternoon|evening),/i.test((el.textContent || "").trim()) &&
+        (el.textContent || "").trim().length < 70 &&
+        el.children.length === 0
+      );
+      if (!greetingEl) return;
+
+      const dateEl = Array.from(document.querySelectorAll("div, p, span")).find(el => {
+        const t = (el.textContent || "").trim();
+        return /(Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+[A-Z][a-z]+\s+\d{1,2},\s+\d{4}/.test(t) && t.length < 70;
+      });
+
+      const checkBtn = Array.from(document.querySelectorAll("button")).find(btn => {
+        const t = (btn.textContent || "").trim().toLowerCase();
+        return t === "check in" || t === "check out";
+      });
+
+      const attendanceBox = checkBtn ? (checkBtn.closest("div[class*='card'], div[class*='attendance'], div") || checkBtn.parentElement) : null;
+      const anchorParent = greetingEl.parentElement;
+      if (!anchorParent || !attendanceBox || anchorParent.contains(attendanceBox)) return;
+
+      const card = document.createElement("div");
+      card.id = "zenCompactHeroCard";
+
+      const left = document.createElement("div");
+      left.className = "zen-hero-left";
+
+      const right = document.createElement("div");
+      right.className = "zen-hero-right";
+
+      left.appendChild(greetingEl);
+      if (dateEl && !left.contains(dateEl)) {
+        left.appendChild(dateEl);
+      }
+      right.appendChild(attendanceBox);
+
+      card.appendChild(left);
+      card.appendChild(right);
+      anchorParent.insertBefore(card, anchorParent.firstChild);
+    }
+
+    window.addEventListener("DOMContentLoaded", buildCompactHeroCard);
+    window.addEventListener("load", buildCompactHeroCard);
+    const obs = new MutationObserver(buildCompactHeroCard);
     obs.observe(document.documentElement, { childList: true, subtree: true });
   })();
 </script>

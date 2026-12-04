@@ -115,3 +115,71 @@ async def global_exception_handler(request: Request, exc: Exception):
 @app.get("/")
 def health_check():
     return {"message": "Zenwork Workspace API is running!"}
+
+# __zenRedisCacheMiddleware
+import importlib.util as _zen_ilu
+import pathlib as _zen_pl
+from starlette.requests import Request as _ZenCacheRequest
+from starlette.responses import Response as _ZenCacheResponse
+
+_zen_spec = _zen_ilu.spec_from_file_location("_zen_cache_mod", str(_zen_pl.Path(__file__).with_name("zen_cache.py")))
+_zen_cache = _zen_ilu.module_from_spec(_zen_spec)
+_zen_spec.loader.exec_module(_zen_cache)
+
+
+@app.middleware("http")
+async def zen_redis_cache_middleware(request: _ZenCacheRequest, call_next):
+    path = request.url.path
+    method = request.method.upper()
+
+    if (
+        not path.startswith("/api/")
+        or "/login" in path
+        or "/register" in path
+        or "/forgot-password" in path
+        or "/health" in path
+    ):
+        return await call_next(request)
+
+    if method in ("POST", "PUT", "PATCH", "DELETE"):
+        response = await call_next(request)
+        if response.status_code < 400:
+            _zen_cache.bump_cache_version()
+        return response
+
+    if method != "GET":
+        return await call_next(request)
+
+    cache_key = _zen_cache.build_cache_key(
+        request.headers.get("authorization", ""),
+        path,
+        request.url.query,
+    )
+    cached = _zen_cache.get_cached_response(cache_key)
+    if cached is not None:
+        payload, hit_source = cached
+        return _ZenCacheResponse(
+            content=payload["body"],
+            status_code=payload["status_code"],
+            media_type=payload["media_type"],
+            headers={"X-Cache": hit_source},
+        )
+
+    response = await call_next(request)
+    if response.status_code == 200 and "application/json" in (response.headers.get("content-type") or ""):
+        chunks = [chunk async for chunk in response.body_iterator]
+        raw_bytes = b"".join(chunks)
+        body_text = raw_bytes.decode("utf-8", errors="replace")
+        ttl = _zen_cache.ttl_for_path(path)
+        _zen_cache.set_cached_response(cache_key, 200, body_text, response.media_type, ttl)
+        new_headers = dict(response.headers)
+        new_headers.pop("content-length", None)
+        new_headers["X-Cache"] = "MISS"
+        return _ZenCacheResponse(
+            content=raw_bytes,
+            status_code=200,
+            media_type=response.media_type,
+            headers=new_headers,
+        )
+
+    return response

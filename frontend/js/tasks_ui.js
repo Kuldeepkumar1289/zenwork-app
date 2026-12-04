@@ -260,3 +260,139 @@ if (typeof renderTasksSection === "function") {
     }
   };
 }
+
+// __zenTaskWeeklyPagination
+(function () {
+  let zenTaskWeekOffset = 0;
+  let zenCachedAllTasks = null;
+  let zenTasksCacheTs = 0;
+
+  function getWeekBounds(offset = 0) {
+    const now = new Date();
+    const day = now.getDay();
+    const diffToMon = day === 0 ? -6 : 1 - day;
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon + offset * 7, 0, 0, 0, 0);
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6, 23, 59, 59, 999);
+    return { start, end };
+  }
+
+  function formatWeekMeta(offset) {
+    const { start, end } = getWeekBounds(offset);
+    const opts = { month: "short", day: "numeric" };
+    const range = `${start.toLocaleDateString("en-US", opts)} - ${end.toLocaleDateString("en-US", { ...opts, year: "numeric" })}`;
+    if (offset === 0) return { title: "This Week", range };
+    if (offset === -1) return { title: "Previous Week", range };
+    if (offset === 1) return { title: "Next Week", range };
+    return { title: offset < 0 ? `${Math.abs(offset)} Weeks Ago` : `In ${offset} Weeks`, range };
+  }
+
+  function filterTasksByWeek(tasks, offset) {
+    const { start, end } = getWeekBounds(offset);
+    return (Array.isArray(tasks) ? tasks : []).filter((t) => {
+      const rawDate = t.due_date || t.scheduled_date || t.created_at;
+      if (!rawDate) return offset === 0;
+      const dt = new Date(rawDate);
+      if (Number.isNaN(dt.getTime())) return offset === 0;
+      return dt >= start && dt <= end;
+    });
+  }
+
+  function renderWeekNavigatorBar() {
+    const host = document.getElementById("section-dynamic");
+    if (!host) return;
+    const h1 = host.querySelector("h1");
+    if (!h1 || !h1.textContent.trim().toLowerCase().startsWith("task")) return;
+
+    let bar = document.getElementById("zenTaskWeekBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "zenTaskWeekBar";
+      bar.style.cssText = [
+        "display:flex",
+        "align-items:center",
+        "justify-content:space-between",
+        "gap:8px",
+        "padding:10px 14px",
+        "border-radius:14px",
+        "background:rgba(255,255,255,0.94)",
+        "border:1px solid rgba(15,23,42,0.10)",
+        "flex-wrap:wrap"
+      ].join(";");
+      const headerWrap = h1.closest(".page-head") || h1.parentElement;
+      if (headerWrap && headerWrap.parentElement === host) {
+        headerWrap.insertAdjacentElement("afterend", bar);
+      } else {
+        host.prepend(bar);
+      }
+    }
+
+    const meta = formatWeekMeta(zenTaskWeekOffset);
+    const count = Array.isArray(zenCachedAllTasks)
+      ? filterTasksByWeek(zenCachedAllTasks, zenTaskWeekOffset).length
+      : 0;
+
+    bar.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button" id="zenPrevWeekBtn" aria-label="Previous week"
+          style="width:32px;height:32px;border-radius:10px;border:1px solid rgba(15,23,42,0.15);background:#FFFFFF;color:#0F172A;font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">&lt;</button>
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#0F172A;line-height:1.2;">${meta.title} <span style="font-weight:600;color:var(--accent);">(${count})</span></div>
+          <div style="font-size:11px;color:#475569;margin-top:1px;">${meta.range}</div>
+        </div>
+        <button type="button" id="zenNextWeekBtn" aria-label="Next week"
+          style="width:32px;height:32px;border-radius:10px;border:1px solid rgba(15,23,42,0.15);background:#FFFFFF;color:#0F172A;font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">&gt;</button>
+      </div>
+      ${zenTaskWeekOffset !== 0
+        ? `<button type="button" id="zenResetWeekBtn" style="padding:5px 11px;border-radius:999px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:11.5px;font-weight:700;cursor:pointer;">Current Week</button>`
+        : `<span style="font-size:11px;font-weight:600;color:#64748B;">Mon - Sun Schedule</span>`}
+    `;
+
+    document.getElementById("zenPrevWeekBtn")?.addEventListener("click", () => {
+      zenTaskWeekOffset -= 1;
+      if (typeof renderTasksSection === "function") renderTasksSection();
+    });
+    document.getElementById("zenNextWeekBtn")?.addEventListener("click", () => {
+      zenTaskWeekOffset += 1;
+      if (typeof renderTasksSection === "function") renderTasksSection();
+    });
+    document.getElementById("zenResetWeekBtn")?.addEventListener("click", () => {
+      zenTaskWeekOffset = 0;
+      if (typeof renderTasksSection === "function") renderTasksSection();
+    });
+  }
+
+  function attachWeeklyHook() {
+    if (typeof window.apiRequest !== "function" || window.__zenTaskUiWeeklyAttached) return;
+    window.__zenTaskUiWeeklyAttached = true;
+    const baseApiRequest = window.apiRequest;
+
+    window.apiRequest = async function (endpoint, method = "GET", body = null) {
+      const verb = String(method || "GET").toUpperCase();
+      if (typeof endpoint === "string" && endpoint.startsWith("/tasks") && verb !== "GET") {
+        zenCachedAllTasks = null;
+      }
+
+      const activeNav = document.querySelector(".nav-item.is-active");
+      const inTasksSection = activeNav && activeNav.id === "nav-tasks";
+
+      if (inTasksSection && (endpoint === "/tasks/" || endpoint === "/tasks") && verb === "GET") {
+        if (!zenCachedAllTasks || Date.now() - zenTasksCacheTs > 15000) {
+          const res = await baseApiRequest(endpoint, method, body);
+          zenCachedAllTasks = Array.isArray(res) ? res : (res?.items || []);
+          zenTasksCacheTs = Date.now();
+        }
+        setTimeout(renderWeekNavigatorBar, 0);
+        return filterTasksByWeek(zenCachedAllTasks, zenTaskWeekOffset);
+      }
+
+      return baseApiRequest(endpoint, method, body);
+    };
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", attachWeeklyHook);
+  } else {
+    attachWeeklyHook();
+  }
+  setTimeout(attachWeeklyHook, 150);
+})();

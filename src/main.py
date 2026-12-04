@@ -127,13 +127,29 @@ _zen_cache = _zen_ilu.module_from_spec(_zen_spec)
 _zen_spec.loader.exec_module(_zen_cache)
 
 
+def _zen_cors_headers(request: _ZenCacheRequest, extra: dict = None) -> dict:
+    origin = request.headers.get("origin") or "*"
+    hdrs = {
+        "Access-Control-Allow-Origin": origin,
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+        "Access-Control-Allow-Headers": "*",
+        "Access-Control-Expose-Headers": "X-Cache",
+        "Vary": "Origin",
+    }
+    if extra:
+        hdrs.update(extra)
+    return hdrs
+
+
 @app.middleware("http")
 async def zen_redis_cache_middleware(request: _ZenCacheRequest, call_next):
     path = request.url.path
     method = request.method.upper()
 
     if (
-        not path.startswith("/api/")
+        method == "OPTIONS"
+        or not path.startswith("/api/")
         or "/login" in path
         or "/register" in path
         or "/forgot-password" in path
@@ -162,7 +178,7 @@ async def zen_redis_cache_middleware(request: _ZenCacheRequest, call_next):
             content=payload["body"],
             status_code=payload["status_code"],
             media_type=payload["media_type"],
-            headers={"X-Cache": hit_source},
+            headers=_zen_cors_headers(request, {"X-Cache": hit_source}),
         )
 
     response = await call_next(request)
@@ -172,7 +188,7 @@ async def zen_redis_cache_middleware(request: _ZenCacheRequest, call_next):
         body_text = raw_bytes.decode("utf-8", errors="replace")
         ttl = _zen_cache.ttl_for_path(path)
         _zen_cache.set_cached_response(cache_key, 200, body_text, response.media_type, ttl)
-        new_headers = dict(response.headers)
+        new_headers = _zen_cors_headers(request, dict(response.headers))
         new_headers.pop("content-length", None)
         new_headers["X-Cache"] = "MISS"
         return _ZenCacheResponse(

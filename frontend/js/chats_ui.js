@@ -254,7 +254,9 @@ window.getUnreadChatSummaries = function () {
 };
 
 async function pollAllChatsAndNotifications() {
-  if (!currentUser?.id || !getAuthToken()) return;
+  if (!currentUser?.id || !getAuthToken() || document.hidden) return;
+  const _chatDyn = document.getElementById('section-dynamic');
+  if (!_chatDyn || _chatDyn.classList.contains('hidden') || !document.getElementById('chatMsgs')) return;
   if ((dmRecorder && dmRecorder.state === "recording") || showNoticeComposer || pendingAttachment) return;
 
   try {
@@ -368,7 +370,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setTimeout(() => {
     pollAllChatsAndNotifications();
     clearInterval(globalChatPollTimer);
-    globalChatPollTimer = setInterval(pollAllChatsAndNotifications, 15000);
+    globalChatPollTimer = setInterval(pollAllChatsAndNotifications, 30000);
   }, 1200);
 });
 

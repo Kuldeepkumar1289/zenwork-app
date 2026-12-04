@@ -27,8 +27,8 @@ def get_redis():
             _redis_client = redis.from_url(
                 REDIS_URL,
                 decode_responses=True,
-                socket_connect_timeout=1.5,
-                socket_timeout=1.5,
+                socket_connect_timeout=0.5,
+                socket_timeout=0.5,
             )
             _redis_client.ping()
         except Exception:

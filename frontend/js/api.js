@@ -1,6 +1,9 @@
 const API_BASE_URL = "https://zenwork-app.onrender.com/api/v1";
 
-// Per-tab Token management (keeps each browser tab's login session separate)
+const __zenGetCache = new Map();
+const __zenInFlight = new Map();
+const ZEN_CLIENT_TTL_MS = 25000;
+
 function setAuthToken(token) {
     sessionStorage.setItem("zenwork_token", token);
 }
@@ -9,7 +12,12 @@ function getAuthToken() {
     return sessionStorage.getItem("zenwork_token");
 }
 
+function clearClientApiCache() {
+    __zenGetCache.clear();
+}
+
 function logout() {
+    clearClientApiCache();
     sessionStorage.removeItem("zenwork_token");
     sessionStorage.removeItem("zenwork_user");
     localStorage.removeItem("zenwork_token");
@@ -17,73 +25,78 @@ function logout() {
     window.location.href = "login.html";
 }
 
-// Universal Fetch Wrapper
 async function apiRequest(endpoint, method = "GET", body = null, isFormData = false) {
+    const upperMethod = String(method || "GET").toUpperCase();
     const token = getAuthToken();
+
+    if (upperMethod !== "GET") {
+        clearClientApiCache();
+    } else if (token && !endpoint.includes("/me/today")) {
+        const cacheKey = `${token.slice(-12)}:${endpoint}`;
+        const hit = __zenGetCache.get(cacheKey);
+        if (hit && Date.now() - hit.ts < ZEN_CLIENT_TTL_MS) {
+            return structuredClone ? structuredClone(hit.data) : JSON.parse(JSON.stringify(hit.data));
+        }
+        if (__zenInFlight.has(cacheKey)) {
+            const shared = await __zenInFlight.get(cacheKey);
+            return structuredClone ? structuredClone(shared) : JSON.parse(JSON.stringify(shared));
+        }
+    }
+
     const headers = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    if (!isFormData && body) headers["Content-Type"] = "application/json";
 
-    if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
-    }
+    const config = { method: upperMethod, headers };
+    if (body) config.body = isFormData ? body : JSON.stringify(body);
 
-    if (!isFormData && body) {
-        headers["Content-Type"] = "application/json";
-    }
-
-    const config = {
-        method,
-        headers,
+    const execFetch = async () => {
+        const maxRetries = upperMethod === "GET" ? 1 : 0;
+        let lastErr = null;
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+            try {
+                const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
+                if (response.status === 401 && !endpoint.includes("/login")) {
+                    logout();
+                    return null;
+                }
+                if ([502, 503, 504].includes(response.status) && attempt < maxRetries) {
+                    await new Promise(r => setTimeout(r, 450));
+                    continue;
+                }
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.detail || "Something went wrong");
+                }
+                return data;
+            } catch (error) {
+                lastErr = error;
+                if (attempt < maxRetries) {
+                    await new Promise(r => setTimeout(r, 450));
+                    continue;
+                }
+                throw error;
+            }
+        }
+        throw lastErr;
     };
 
-    if (body) {
-        config.body = isFormData ? body : JSON.stringify(body);
-    }
-
-    const maxRetries = (!method || method.toUpperCase() === "GET") ? 3 : 1;
-    let lastError = null;
-
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
-        try {
-            const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
-
-            if (response.status === 401 && !endpoint.includes("/login")) {
-                logout();
-                return null;
-            }
-
-            if ([502, 503, 504].includes(response.status) && attempt < maxRetries) {
-                await new Promise(r => setTimeout(r, 900 * (attempt + 1)));
-                continue;
-            }
-
-            const data = await response.json();
-            if (!response.ok) {
-                throw new Error(data.detail || "Something went wrong");
+    if (upperMethod === "GET" && token) {
+        const cacheKey = `${token.slice(-12)}:${endpoint}`;
+        const promise = execFetch().then(data => {
+            if (data !== null) {
+                __zenGetCache.set(cacheKey, { ts: Date.now(), data });
             }
             return data;
-        } catch (error) {
-            lastError = error;
-            const isNetworkErr = error instanceof TypeError || /failed to fetch|network/i.test(error.message || "");
-            if (isNetworkErr && attempt < maxRetries) {
-                await new Promise(r => setTimeout(r, 900 * (attempt + 1)));
-                continue;
-            }
-            console.error(`API Error [${endpoint}]:`, error.message);
-            throw error;
-        }
+        }).finally(() => {
+            __zenInFlight.delete(cacheKey);
+        });
+        __zenInFlight.set(cacheKey, promise);
+        const res = await promise;
+        return res && typeof res === "object"
+            ? (structuredClone ? structuredClone(res) : JSON.parse(JSON.stringify(res)))
+            : res;
     }
-    throw lastError;
-}
 
-
-async function fetchWithRetry(url, options, retries = 1) {
-    try {
-        return await fetch(url, options);
-    } catch (err) {
-        if (retries > 0 && err.name === "TypeError") {
-            await new Promise(r => setTimeout(r, 600));
-            return fetchWithRetry(url, options, retries - 1);
-        }
-        throw err;
-    }
+    return await execFetch();
 }

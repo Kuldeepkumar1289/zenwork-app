@@ -439,3 +439,162 @@ body.is-night #heroTime {
   color: rgba(255, 255, 255, 0.92) !important;
   text-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
 }
+
+/* __zenMobileSectionsAudit */
+@media (max-width: 860px) {
+  /* 1. Shared Dynamic Section & Page Header Tightening (Attendance, Tasks, Chats) */
+  #section-dynamic {
+    gap: 12px !important;
+  }
+
+  #section-dynamic .page-head {
+    margin-bottom: 8px !important;
+    gap: 10px !important;
+    align-items: flex-start !important;
+  }
+
+  #section-dynamic .page-head h1 {
+    font-size: 24px !important;
+    line-height: 1.15 !important;
+  }
+
+  #section-dynamic .page-head p {
+    font-size: 12.5px !important;
+    margin-top: 3px !important;
+  }
+
+  #section-dynamic .bg-white,
+  #section-dynamic .card.glass {
+    padding: 14px !important;
+    border-radius: 16px !important;
+  }
+
+  /* Segmented Tabs & Filter Strips */
+  #section-dynamic .seg {
+    max-width: 100%;
+    overflow-x: auto;
+    padding: 3px !important;
+    gap: 2px !important;
+  }
+
+  #section-dynamic .seg button {
+    padding: 5px 11px !important;
+    font-size: 12px !important;
+    white-space: nowrap;
+  }
+
+  /* 2. Attendance: Compact 2x2 KPIs, Clean Grids & Form Spacing */
+  #section-dynamic .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    margin-bottom: 10px !important;
+  }
+
+  #section-dynamic .kpi {
+    padding: 12px !important;
+    gap: 4px !important;
+    border-radius: 14px !important;
+  }
+
+  #section-dynamic .kpi b {
+    font-size: 22px !important;
+  }
+
+  #section-dynamic .split {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  /* 3. Tasks: Compact Card Grids, Table Cells & Action Rows */
+  #section-dynamic .grid-cards {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+    margin-top: 10px !important;
+  }
+
+  #section-dynamic table {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #section-dynamic table th,
+  #section-dynamic table td {
+    padding: 9px 8px !important;
+    font-size: 12.5px !important;
+  }
+
+  /* 4. Chats: Override Desktop Height Lock & Balance Channel List + Message Feed */
+  .card.glass.chat,
+  #section-dynamic .card.glass.chat {
+    display: flex !important;
+    flex-direction: column !important;
+    height: calc(100dvh - 155px) !important;
+    min-height: 430px !important;
+    max-height: none !important;
+    margin-top: 8px !important;
+    padding: 0 !important;
+    border-radius: 16px !important;
+    overflow: hidden !important;
+  }
+
+  .chat-list {
+    height: auto !important;
+    max-height: 124px !important;
+    flex-shrink: 0 !important;
+    padding: 6px 8px !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+  }
+
+  .chat-row {
+    padding: 7px 9px !important;
+    border-radius: 10px !important;
+    font-size: 12.5px !important;
+    gap: 8px !important;
+  }
+
+  .chat-title {
+    padding: 10px 14px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .chat-msgs {
+    flex: 1 1 auto !important;
+    min-height: 180px !important;
+    padding: 12px !important;
+    gap: 8px !important;
+  }
+
+  .bubble {
+    max-width: 84% !important;
+    padding: 8px 12px !important;
+    font-size: 13px !important;
+    line-height: 1.4 !important;
+  }
+
+  .chat-compose {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+
+  .chat-compose input {
+    padding: 8px 12px !important;
+    font-size: 16px !important;
+  }
+
+  .chat-compose button {
+    padding: 8px 14px !important;
+    font-size: 12.5px !important;
+    flex-shrink: 0 !important;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Collapse 2-column Attendance/Task forms to 1 column on narrow phones */
+  #section-dynamic .form-row,
+  #section-dynamic .grid-cols-2,
+  #section-dynamic .sm\:grid-cols-2,
+  #section-dynamic .md\:grid-cols-2 {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+}

@@ -8,8 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%231d6b52'/><text x='50' y='68' font-size='56' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>Z</text></svg>">
-  <link rel="stylesheet" href="css/daylight.css?v=21">
-  <link rel="stylesheet" href="css/sections.css?v=21">
+  <link rel="stylesheet" href="css/daylight.css?v=22">
+  <link rel="stylesheet" href="css/sections.css?v=22">
 </head>
 
 <body>
@@ -288,28 +288,28 @@
 </div>
 
 <!-- SCRIPTS (Core + Shared Presence loaded first) -->
-<script src="js/api.js?v=21"></script>
-<script src="js/ui_kit.js?v=21"></script>
+<script src="js/api.js?v=22"></script>
+<script src="js/ui_kit.js?v=22"></script>
 
-<script src="js/attendance_ui.js?v=21"></script>
-<script src="js/admin_ui.js?v=21"></script>
-<script src="js/profile_ui.js?v=21"></script>
-<script src="js/settings_ui.js?v=21"></script>
-<script src="js/tasks_ui.js?v=21"></script>
-<script src="js/performance_ui.js?v=21"></script>
-<script src="js/calendar_ui.js?v=21"></script>
-<script src="js/events_ui.js?v=21"></script>
-<script src="js/chats_ui.js?v=21"></script>
-<script src="js/queries_ui.js?v=21"></script>
-<script src="js/organization_ui.js?v=21"></script>
+<script src="js/attendance_ui.js?v=22"></script>
+<script src="js/admin_ui.js?v=22"></script>
+<script src="js/profile_ui.js?v=22"></script>
+<script src="js/settings_ui.js?v=22"></script>
+<script src="js/tasks_ui.js?v=22"></script>
+<script src="js/performance_ui.js?v=22"></script>
+<script src="js/calendar_ui.js?v=22"></script>
+<script src="js/events_ui.js?v=22"></script>
+<script src="js/chats_ui.js?v=22"></script>
+<script src="js/queries_ui.js?v=22"></script>
+<script src="js/organization_ui.js?v=22"></script>
 
-<script src="js/dashboard.js?v=21"></script>
+<script src="js/dashboard.js?v=22"></script>
 
-<script src="js/theme.js?v=21"></script>
-<script src="js/sky.js?v=21"></script>
-<script src="js/chart.js?v=21"></script>
-<script src="js/daylight-init.js?v=21"></script>
-<script src="js/zen_features.js?v=21"></script>
+<script src="js/theme.js?v=22"></script>
+<script src="js/sky.js?v=22"></script>
+<script src="js/chart.js?v=22"></script>
+<script src="js/daylight-init.js?v=22"></script>
+<script src="js/zen_features.js?v=22"></script>
 
 
 
@@ -571,6 +571,135 @@
 </script>
 
 
+
+
+<style id="zenUniqueBentoStructureStyle">
+  :root {
+    --zen-card-radius: 18px;
+    --zen-gap: 16px;
+  }
+
+  /* Smooth bento rhythm without breaking existing functionality */
+  .zen-bento-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+    gap: var(--zen-gap);
+    align-items: start;
+  }
+  .zen-bento-main,
+  .zen-bento-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--zen-gap);
+    min-width: 0;
+  }
+
+  /* Keep 3-line menu icon centered inside its button */
+  #mobileMenuBtn,
+  #menuToggleBtn,
+  [data-mobile-menu],
+  button[aria-label="Open navigation menu"] {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+
+  @media (max-width: 1023px) {
+    .zen-bento-shell {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 767px) {
+    body {
+      padding-bottom: 96px !important;
+      overflow-x: hidden !important;
+    }
+    .zen-bento-shell {
+      gap: 14px;
+    }
+    .zen-bento-main,
+    .zen-bento-side {
+      gap: 14px;
+    }
+    /* Keep KPI cards readable in 2 columns on mobile with clean breathing room */
+    .zen-kpi-bento-grid {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 12px !important;
+    }
+    .zen-kpi-bento-grid > div {
+      min-width: 0;
+      border-radius: 16px !important;
+    }
+  }
+</style>
+<script id="zenUniqueBentoStructureScript">
+  (function () {
+    function organizeBentoStructure() {
+      const main = document.querySelector("main") || document.querySelector("[class*='dashboard-main'], [class*='main-content']");
+      if (!main || main.dataset.zenBentoReady === "1") return;
+
+      const kids = Array.from(main.children).filter(el => {
+        const r = el.getBoundingClientRect();
+        return r.height > 20 && getComputedStyle(el).position !== "fixed";
+      });
+
+      if (kids.length >= 4) {
+        main.dataset.zenBentoReady = "1";
+        const shell = document.createElement("div");
+        shell.className = "zen-bento-shell";
+
+        const leftCol = document.createElement("div");
+        leftCol.className = "zen-bento-main";
+
+        const rightCol = document.createElement("div");
+        rightCol.className = "zen-bento-side";
+
+        // Put primary dashboard cards in leftCol and secondary widgets (calendar/meetings/social) in rightCol
+        kids.forEach(el => {
+          const txt = (el.textContent || "");
+          const isSecondaryWidget =
+            (txt.includes("December") && txt.includes("Your meetings")) ||
+            (txt.includes("Team social") && txt.includes("Your meetings"));
+          if (isSecondaryWidget) {
+            rightCol.appendChild(el);
+          } else {
+            leftCol.appendChild(el);
+          }
+        });
+
+        if (rightCol.children.length > 0) {
+          shell.appendChild(leftCol);
+          shell.appendChild(rightCol);
+          main.appendChild(shell);
+        } else {
+          main.appendChild(leftCol);
+        }
+      }
+
+      // Tag 4-card KPI row for cleaner mobile spacing
+      document.querySelectorAll("div").forEach(div => {
+        const t = div.textContent || "";
+        if (
+          t.includes("Tasks completed") &&
+          t.includes("Team performance") &&
+          t.includes("Attendance") &&
+          t.includes("Open queries") &&
+          div.children.length === 4
+        ) {
+          div.classList.add("zen-kpi-bento-grid");
+        }
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", organizeBentoStructure);
+    window.addEventListener("load", organizeBentoStructure);
+    const obs = new MutationObserver(organizeBentoStructure);
+    obs.observe(document.documentElement, { childList: true, subtree: true });
+  })();
+</script>
 
 </body>
 </html>

@@ -147,7 +147,8 @@ async function loadTasks() {
         const totalSubEl = document.getElementById("statTotalTasksSub");
         if (totalSubEl) totalSubEl.textContent = `of ${allTasks.length} assigned`;
 
-        renderTasksTable(allTasks); catch (err) {
+        renderTasksTable(allTasks);
+    } catch (err) {
         const tbody = document.getElementById("dashboardTasksBody");
         if (tbody) {
             tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-red-500">Unable to load tasks right now.</td></tr>`;

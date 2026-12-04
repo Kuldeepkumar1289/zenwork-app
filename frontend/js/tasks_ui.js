@@ -297,54 +297,55 @@ if (typeof renderTasksSection === "function") {
     });
   }
 
-  function renderWeekNavigatorBar() {
+  function polishTasksVisualUI() {
     const host = document.getElementById("section-dynamic");
     if (!host) return;
     const h1 = host.querySelector("h1");
     if (!h1 || !h1.textContent.trim().toLowerCase().startsWith("task")) return;
 
+    // 1. Place Week Switcher directly below the Tasks header row (never above h1)
     let bar = document.getElementById("zenTaskWeekBar");
     if (!bar) {
       bar = document.createElement("div");
       bar.id = "zenTaskWeekBar";
-      bar.style.cssText = [
-        "display:flex",
-        "align-items:center",
-        "justify-content:space-between",
-        "gap:8px",
-        "padding:10px 14px",
-        "border-radius:14px",
-        "background:rgba(255,255,255,0.94)",
-        "border:1px solid rgba(15,23,42,0.10)",
-        "flex-wrap:wrap"
-      ].join(";");
-      const headerWrap = h1.closest(".page-head") || h1.parentElement;
-      if (headerWrap && headerWrap.parentElement === host) {
+      const headerWrap = h1.closest(".page-head") || h1.parentElement?.parentElement || h1.parentElement;
+      if (headerWrap && headerWrap.parentElement) {
         headerWrap.insertAdjacentElement("afterend", bar);
-      } else {
-        host.prepend(bar);
       }
     }
 
     const meta = formatWeekMeta(zenTaskWeekOffset);
-    const count = Array.isArray(zenCachedAllTasks)
-      ? filterTasksByWeek(zenCachedAllTasks, zenTaskWeekOffset).length
-      : 0;
+    const weekTasks = Array.isArray(zenCachedAllTasks)
+      ? filterTasksByWeek(zenCachedAllTasks, zenTaskWeekOffset)
+      : [];
+
+    bar.style.cssText = [
+      "display:flex",
+      "align-items:center",
+      "justify-content:space-between",
+      "gap:8px",
+      "padding:8px 12px",
+      "border-radius:14px",
+      "background:rgba(255,255,255,0.95)",
+      "border:1px solid rgba(15,23,42,0.08)",
+      "margin:10px 0",
+      "flex-wrap:wrap"
+    ].join(";");
 
     bar.innerHTML = `
       <div style="display:flex;align-items:center;gap:8px;">
         <button type="button" id="zenPrevWeekBtn" aria-label="Previous week"
-          style="width:32px;height:32px;border-radius:10px;border:1px solid rgba(15,23,42,0.15);background:#FFFFFF;color:#0F172A;font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">&lt;</button>
+          style="width:30px;height:30px;border-radius:9px;border:1px solid rgba(15,23,42,0.14);background:#F8FAFC;color:#0F172A;font-weight:800;font-size:13px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">&lt;</button>
         <div>
-          <div style="font-size:13px;font-weight:700;color:#0F172A;line-height:1.2;">${meta.title} <span style="font-weight:600;color:var(--accent);">(${count})</span></div>
-          <div style="font-size:11px;color:#475569;margin-top:1px;">${meta.range}</div>
+          <div style="font-size:12.5px;font-weight:700;color:#0F172A;line-height:1.2;">${meta.title} <span style="color:var(--accent);">(${weekTasks.length})</span></div>
+          <div style="font-size:10.5px;color:#64748B;">${meta.range}</div>
         </div>
         <button type="button" id="zenNextWeekBtn" aria-label="Next week"
-          style="width:32px;height:32px;border-radius:10px;border:1px solid rgba(15,23,42,0.15);background:#FFFFFF;color:#0F172A;font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">&gt;</button>
+          style="width:30px;height:30px;border-radius:9px;border:1px solid rgba(15,23,42,0.14);background:#F8FAFC;color:#0F172A;font-weight:800;font-size:13px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">&gt;</button>
       </div>
       ${zenTaskWeekOffset !== 0
-        ? `<button type="button" id="zenResetWeekBtn" style="padding:5px 11px;border-radius:999px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:11.5px;font-weight:700;cursor:pointer;">Current Week</button>`
-        : `<span style="font-size:11px;font-weight:600;color:#64748B;">Mon - Sun Schedule</span>`}
+        ? `<button type="button" id="zenResetWeekBtn" style="padding:4px 10px;border-radius:999px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:11px;font-weight:700;cursor:pointer;">Today</button>`
+        : `<span style="font-size:10.5px;font-weight:600;color:#64748B;">Mon - Sun</span>`}
     `;
 
     document.getElementById("zenPrevWeekBtn")?.addEventListener("click", () => {
@@ -358,6 +359,27 @@ if (typeof renderTasksSection === "function") {
     document.getElementById("zenResetWeekBtn")?.addEventListener("click", () => {
       zenTaskWeekOffset = 0;
       if (typeof renderTasksSection === "function") renderTasksSection();
+    });
+
+    // 2. Convert overflowing status tab strip into clean wrapping pill chips
+    host.querySelectorAll("button").forEach((btn) => {
+      const txt = (btn.textContent || "").trim();
+      if (/^(All|To Do|In Progress|Review|Blocked|Done)(\s*\(\d+\))?$/i.test(txt)) {
+        const parent = btn.parentElement;
+        if (parent) {
+          parent.classList.add("zen-pill-strip");
+          parent.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-bottom:10px;border-bottom:1px solid rgba(15,23,42,0.08);";
+        }
+        btn.classList.add("zen-filter-pill");
+      }
+    });
+
+    // 3. Hide redundant second empty placeholder box when no task is selected
+    host.querySelectorAll("div, section").forEach((el) => {
+      if (el.children.length <= 2 && /Select any task card to inspect details/i.test(el.textContent || "")) {
+        const card = el.closest(".bg-white, .card") || el;
+        if (card && card !== host) card.style.display = "none";
+      }
     });
   }
 
@@ -381,7 +403,7 @@ if (typeof renderTasksSection === "function") {
           zenCachedAllTasks = Array.isArray(res) ? res : (res?.items || []);
           zenTasksCacheTs = Date.now();
         }
-        setTimeout(renderWeekNavigatorBar, 0);
+        setTimeout(polishTasksVisualUI, 0);
         return filterTasksByWeek(zenCachedAllTasks, zenTaskWeekOffset);
       }
 

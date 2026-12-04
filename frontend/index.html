@@ -8,8 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%231d6b52'/><text x='50' y='68' font-size='56' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>Z</text></svg>">
-  <link rel="stylesheet" href="css/daylight.css?v=20">
-  <link rel="stylesheet" href="css/sections.css?v=20">
+  <link rel="stylesheet" href="css/daylight.css?v=21">
+  <link rel="stylesheet" href="css/sections.css?v=21">
 </head>
 
 <body>
@@ -288,28 +288,28 @@
 </div>
 
 <!-- SCRIPTS (Core + Shared Presence loaded first) -->
-<script src="js/api.js?v=20"></script>
-<script src="js/ui_kit.js?v=20"></script>
+<script src="js/api.js?v=21"></script>
+<script src="js/ui_kit.js?v=21"></script>
 
-<script src="js/attendance_ui.js?v=20"></script>
-<script src="js/admin_ui.js?v=20"></script>
-<script src="js/profile_ui.js?v=20"></script>
-<script src="js/settings_ui.js?v=20"></script>
-<script src="js/tasks_ui.js?v=20"></script>
-<script src="js/performance_ui.js?v=20"></script>
-<script src="js/calendar_ui.js?v=20"></script>
-<script src="js/events_ui.js?v=20"></script>
-<script src="js/chats_ui.js?v=20"></script>
-<script src="js/queries_ui.js?v=20"></script>
-<script src="js/organization_ui.js?v=20"></script>
+<script src="js/attendance_ui.js?v=21"></script>
+<script src="js/admin_ui.js?v=21"></script>
+<script src="js/profile_ui.js?v=21"></script>
+<script src="js/settings_ui.js?v=21"></script>
+<script src="js/tasks_ui.js?v=21"></script>
+<script src="js/performance_ui.js?v=21"></script>
+<script src="js/calendar_ui.js?v=21"></script>
+<script src="js/events_ui.js?v=21"></script>
+<script src="js/chats_ui.js?v=21"></script>
+<script src="js/queries_ui.js?v=21"></script>
+<script src="js/organization_ui.js?v=21"></script>
 
-<script src="js/dashboard.js?v=20"></script>
+<script src="js/dashboard.js?v=21"></script>
 
-<script src="js/theme.js?v=20"></script>
-<script src="js/sky.js?v=20"></script>
-<script src="js/chart.js?v=20"></script>
-<script src="js/daylight-init.js?v=20"></script>
-<script src="js/zen_features.js?v=20"></script>
+<script src="js/theme.js?v=21"></script>
+<script src="js/sky.js?v=21"></script>
+<script src="js/chart.js?v=21"></script>
+<script src="js/daylight-init.js?v=21"></script>
+<script src="js/zen_features.js?v=21"></script>
 
 
 
@@ -571,71 +571,124 @@
 </script>
 
 
-<style id="zenSidebarProfileShiftStyle">
-  #zenSidebarProfileSlot {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 12px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.9);
-    border: 1px solid rgba(37, 99, 235, 0.14);
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
-    box-sizing: border-box;
+
+<style id="zenHeroHorizontalAndSidebarProfileStyle">
+  #zenSidebarProfileCard {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    padding: 12px 14px !important;
+    border-radius: 16px !important;
+    background: rgba(255, 255, 255, 0.92) !important;
+    border: 1px solid rgba(37, 99, 235, 0.16) !important;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06) !important;
+    box-sizing: border-box !important;
   }
-  #zenSidebarProfileSlot * {
-    max-width: 100%;
+  .zen-hero-top-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 14px !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+  }
+  .zen-hero-greeting-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: baseline !important;
+    justify-content: space-between !important;
+    gap: 12px 20px !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+  }
+  @media (max-width: 767px) {
+    body {
+      padding-bottom: 92px !important;
+      overflow-x: hidden !important;
+    }
+    .zen-hero-top-row,
+    .zen-hero-greeting-row {
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+    }
+    .zen-hero-greeting-row h1,
+    .zen-hero-greeting-row [class*="greeting"] {
+      font-size: 1.55rem !important;
+      line-height: 1.2 !important;
+      margin: 0 !important;
+    }
   }
 </style>
-<script id="zenSidebarProfileShiftScript">
+<script id="zenHeroHorizontalAndSidebarProfileScript">
   (function () {
-    function moveProfileToSidebarPromo() {
-      // 1. Find the marked sidebar promo box ("A little less busy." / "Explore team plan")
-      const sidebarNodes = Array.from(document.querySelectorAll("aside *, nav *, [class*='sidebar'] *"));
-      const promoTextEl = sidebarNodes.find(el =>
-        el.textContent && el.textContent.includes("A little less busy.") && el.textContent.includes("Explore team plan")
-      );
-
-      let promoBox = promoTextEl;
-      while (promoBox && promoBox.parentElement && promoBox.parentElement.tagName !== "ASIDE" && promoBox.parentElement.tagName !== "NAV") {
-        const rect = promoBox.getBoundingClientRect();
-        if (rect.height >= 70 && rect.height <= 240 && promoBox.parentElement.children.length > 1) {
+    function applyLayoutFixes() {
+      // 1. Replace "A little less busy / Explore team plan" box with user profile card
+      const sidebarContainers = Array.from(document.querySelectorAll("aside, nav, [class*='sidebar']"));
+      let promoBox = null;
+      for (const root of sidebarContainers) {
+        const match = Array.from(root.querySelectorAll("div, section")).find(el => {
+          const t = (el.textContent || "");
+          const r = el.getBoundingClientRect();
+          return t.includes("A little less busy") && t.includes("Explore team plan") && r.height >= 60 && r.height <= 260;
+        });
+        if (match) {
+          promoBox = match;
           break;
         }
-        promoBox = promoBox.parentElement;
       }
 
-      // 2. Find the top header profile block ("Kuldeep Kumar" / "Workspace Super Admin" / avatar K)
+      let profileSource = null;
       const allNodes = Array.from(document.querySelectorAll("header *, main *, div"));
-      const profileBox = allNodes.find(el => {
-        if (promoBox && promoBox.contains(el)) return false;
-        if (el.closest("#zenSidebarProfileSlot")) return false;
-        const txt = (el.textContent || "").trim();
-        const rect = el.getBoundingClientRect();
-        return (
-          (txt.includes("Workspace Super Admin") || txt.includes("Kuldeep Kumar")) &&
-          txt.length < 120 &&
-          rect.height > 24 &&
-          rect.height < 95 &&
-          el.querySelector("div, span, img")
-        );
-      });
+      for (const el of allNodes) {
+        if (promoBox && promoBox.contains(el)) continue;
+        if (el.id === "zenSidebarProfileCard" || (el.closest && el.closest("#zenSidebarProfileCard"))) continue;
+        const t = (el.textContent || "").trim();
+        const r = el.getBoundingClientRect();
+        if ((t.includes("Kuldeep Kumar") || t.includes("Workspace Super Admin")) && t.length < 110 && r.height > 20 && r.height < 110 && r.width < 420) {
+          profileSource = el;
+          break;
+        }
+      }
 
-      if (promoBox && profileBox && !document.getElementById("zenSidebarProfileSlot")) {
-        promoBox.innerHTML = "";
-        promoBox.id = "zenSidebarProfileSlot";
-        promoBox.appendChild(profileBox);
-      } else if (promoBox && !document.getElementById("zenSidebarProfileSlot")) {
-        // Even if profile already moved or structure differs, remove the promo copy
-        promoBox.style.display = "none";
+      if (promoBox) {
+        promoBox.id = "zenSidebarProfileCard";
+        if (profileSource && !promoBox.contains(profileSource)) {
+          promoBox.innerHTML = "";
+          promoBox.appendChild(profileSource);
+        } else if (!promoBox.innerHTML.trim()) {
+          promoBox.innerHTML = '<div style="display:flex;align-items:center;gap:10px;"><div style="width:36px;height:36px;border-radius:999px;background:#2563EB;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;">K</div><div><div style="font-weight:700;color:#0F172A;font-size:13px;">Kuldeep Kumar</div><div style="color:#64748B;font-size:11px;">Workspace Super Admin</div></div></div>';
+        }
+      }
+
+      // 2. Make dashboard top row (Workspace / Overview + search) and greeting/date row horizontal
+      const breadcrumbEl = Array.from(document.querySelectorAll("div, span, p, a")).find(el =>
+        (el.textContent || "").trim().startsWith("Workspace /") && (el.textContent || "").trim().length < 40
+      );
+      if (breadcrumbEl && breadcrumbEl.parentElement && !breadcrumbEl.parentElement.classList.contains("zen-hero-top-row")) {
+        const topRow = breadcrumbEl.parentElement;
+        if (topRow.children.length >= 2) {
+          topRow.classList.add("zen-hero-top-row");
+        }
+      }
+
+      const greetingEl = Array.from(document.querySelectorAll("h1, h2, div")).find(el =>
+        /Good (morning|afternoon|evening),/i.test((el.textContent || "").trim()) && (el.textContent || "").trim().length < 60
+      );
+      if (greetingEl && greetingEl.parentElement && !greetingEl.parentElement.classList.contains("zen-hero-greeting-row")) {
+        const gRow = greetingEl.parentElement;
+        if (gRow.children.length >= 2) {
+          gRow.classList.add("zen-hero-greeting-row");
+        }
       }
     }
 
-    window.addEventListener("DOMContentLoaded", moveProfileToSidebarPromo);
-    window.addEventListener("load", moveProfileToSidebarPromo);
-    const obs = new MutationObserver(moveProfileToSidebarPromo);
-    obs.observe(document.documentElement, { childList: true, subtree: true });
+    window.addEventListener("DOMContentLoaded", applyLayoutFixes);
+    window.addEventListener("load", applyLayoutFixes);
+    const observer = new MutationObserver(applyLayoutFixes);
+    observer.observe(document.documentElement, { childList: true, subtree: true });
   })();
 </script>
 

@@ -706,3 +706,91 @@ body.is-night #heroTime {
     gap: 10px !important;
   }
 }
+
+/* __zenMobileEventsProfileAudit */
+@media (max-width: 860px) {
+  /* 1. Events: Compact Event Cards, Balanced RSVP Buttons & Native Date/Time Pickers */
+  #section-dynamic .event {
+    gap: 10px !important;
+  }
+
+  #section-dynamic .event-body h2 {
+    font-size: 15.5px !important;
+    line-height: 1.25 !important;
+    margin-bottom: 3px !important;
+  }
+
+  #section-dynamic .event-body p {
+    font-size: 12.5px !important;
+    line-height: 1.4 !important;
+  }
+
+  #section-dynamic .event-actions {
+    gap: 6px !important;
+    margin-top: 2px !important;
+  }
+
+  #section-dynamic .event-actions button,
+  #section-dynamic .event-actions a {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    text-align: center !important;
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+  }
+
+  #section-dynamic input[type="date"],
+  #section-dynamic input[type="time"],
+  #section-dynamic input[type="datetime-local"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    font-size: 16px !important;
+  }
+
+  /* 2. My Profile: Clean Avatar Header, Contact Pills & Info Rows */
+  #section-dynamic img.rounded-full,
+  #section-dynamic img.rounded-2xl {
+    flex-shrink: 0 !important;
+  }
+
+  #section-dynamic a[href^="mailto:"],
+  #section-dynamic a[href*="wa.me"],
+  #section-dynamic a[href*="linkedin.com"] {
+    padding: 5px 10px !important;
+    font-size: 11.5px !important;
+  }
+
+  #section-dynamic .space-y-5 {
+    gap: 12px !important;
+  }
+
+  #section-dynamic .space-y-4 > * + * {
+    margin-top: 12px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Stack Profile header action buttons cleanly below user details on narrow phones */
+  #section-dynamic .flex.items-center.justify-between.gap-4,
+  #section-dynamic .flex.flex-wrap.items-center.justify-between.gap-4 {
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+
+  /* Ensure multi-column Profile & Event grids collapse cleanly to 1 column */
+  #section-dynamic .grid-cols-12,
+  #section-dynamic .lg\:grid-cols-12,
+  #section-dynamic .lg\:grid-cols-3 {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  #section-dynamic .lg\:col-span-2,
+  #section-dynamic .lg\:col-span-7,
+  #section-dynamic .lg\:col-span-8,
+  #section-dynamic .lg\:col-span-4,
+  #section-dynamic .lg\:col-span-5 {
+    grid-column: span 1 / span 1 !important;
+  }
+}

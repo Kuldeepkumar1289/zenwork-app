@@ -8,8 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%231d6b52'/><text x='50' y='68' font-size='56' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>Z</text></svg>">
-  <link rel="stylesheet" href="css/daylight.css?v=17">
-  <link rel="stylesheet" href="css/sections.css?v=17">
+  <link rel="stylesheet" href="css/daylight.css?v=18">
+  <link rel="stylesheet" href="css/sections.css?v=18">
 </head>
 
 <body>
@@ -288,151 +288,33 @@
 </div>
 
 <!-- SCRIPTS (Core + Shared Presence loaded first) -->
-<script src="js/api.js?v=17"></script>
-<script src="js/ui_kit.js?v=17"></script>
+<script src="js/api.js?v=18"></script>
+<script src="js/ui_kit.js?v=18"></script>
 
-<script src="js/attendance_ui.js?v=17"></script>
-<script src="js/admin_ui.js?v=17"></script>
-<script src="js/profile_ui.js?v=17"></script>
-<script src="js/settings_ui.js?v=17"></script>
-<script src="js/tasks_ui.js?v=17"></script>
-<script src="js/performance_ui.js?v=17"></script>
-<script src="js/calendar_ui.js?v=17"></script>
-<script src="js/events_ui.js?v=17"></script>
-<script src="js/chats_ui.js?v=17"></script>
-<script src="js/queries_ui.js?v=17"></script>
-<script src="js/organization_ui.js?v=17"></script>
+<script src="js/attendance_ui.js?v=18"></script>
+<script src="js/admin_ui.js?v=18"></script>
+<script src="js/profile_ui.js?v=18"></script>
+<script src="js/settings_ui.js?v=18"></script>
+<script src="js/tasks_ui.js?v=18"></script>
+<script src="js/performance_ui.js?v=18"></script>
+<script src="js/calendar_ui.js?v=18"></script>
+<script src="js/events_ui.js?v=18"></script>
+<script src="js/chats_ui.js?v=18"></script>
+<script src="js/queries_ui.js?v=18"></script>
+<script src="js/organization_ui.js?v=18"></script>
 
-<script src="js/dashboard.js?v=17"></script>
+<script src="js/dashboard.js?v=18"></script>
 
-<script src="js/theme.js?v=17"></script>
-<script src="js/sky.js?v=17"></script>
-<script src="js/chart.js?v=17"></script>
-<script src="js/daylight-init.js?v=17"></script>
-<script src="js/zen_features.js?v=17"></script>
-
-
-<script id="zenSearchIconFocusScript">
-  document.addEventListener("click", function (e) {
-    const btn = e.target.closest("#zenSearchIconBtn");
-    if (!btn) return;
-    const inp = btn.closest(".zen-search-wrap")?.querySelector("input") || document.querySelector('input[placeholder*="Search"]');
-    if (inp) {
-      inp.focus();
-      inp.select?.();
-    }
-  });
-</script>
+<script src="js/theme.js?v=18"></script>
+<script src="js/sky.js?v=18"></script>
+<script src="js/chart.js?v=18"></script>
+<script src="js/daylight-init.js?v=18"></script>
+<script src="js/zen_features.js?v=18"></script>
 
 
 
-<style id="zenSingleSearchCleanStyle">
-  .zen-search-wrap {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    position: relative;
-  }
-  #zenSearchIconBtn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 999px;
-    border: 1px solid rgba(37, 99, 235, 0.2);
-    background: #EFF6FF;
-    color: #1D4ED8;
-    flex-shrink: 0;
-    cursor: pointer;
-  }
-  #zenSearchIconBtn:hover {
-    background: #DBEAFE;
-  }
-  .zen-search-wrap input[placeholder*="Search"] {
-    display: none;
-    width: min(260px, 56vw);
-    border-radius: 999px;
-  }
-  .zen-search-wrap.is-open input[placeholder*="Search"],
-  .zen-search-wrap input[placeholder*="Search"]:focus {
-    display: inline-block;
-  }
-  @media (min-width: 768px) {
-    .zen-search-wrap.is-open input[placeholder*="Search"] {
-      width: 260px;
-    }
-  }
-  @media (max-width: 767px) {
-    body {
-      padding-bottom: 88px !important;
-    }
-    #mobileMenuBtn, #menuToggleBtn, [data-mobile-menu] {
-      width: 40px !important;
-      height: 40px !important;
-      padding: 0 !important;
-      border-radius: 999px !important;
-      display: inline-flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-    }
-  }
-</style>
-<script id="zenSingleSearchCleanScript">
-  (function () {
-    function getInput(wrap) {
-      return (wrap && wrap.querySelector('input[placeholder*="Search"], input[type="search"]')) ||
-        document.querySelector('input[placeholder*="Search anything..."], input[placeholder*="Search"]');
-    }
-
-    document.addEventListener("click", function (e) {
-      const btn = e.target.closest("#zenSearchIconBtn, [aria-label='Search workspace']");
-      if (btn) {
-        e.preventDefault();
-        e.stopPropagation();
-        const wrap = btn.closest(".zen-search-wrap") || btn.parentElement;
-        const inp = getInput(wrap);
-        if (wrap) wrap.classList.add("is-open");
-        if (inp) {
-          inp.style.display = "inline-block";
-          setTimeout(() => {
-            inp.focus();
-            if (typeof inp.select === "function") inp.select();
-          }, 10);
-        }
-        return;
-      }
-
-      const openWrap = document.querySelector(".zen-search-wrap.is-open");
-      if (openWrap && !openWrap.contains(e.target)) {
-        const inp = getInput(openWrap);
-        if (inp && !inp.value.trim()) {
-          openWrap.classList.remove("is-open");
-          inp.style.display = "none";
-        }
-      }
-    });
-
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") {
-        const openWrap = document.querySelector(".zen-search-wrap.is-open");
-        if (openWrap) {
-          const inp = getInput(openWrap);
-          if (inp) {
-            inp.value = "";
-            inp.dispatchEvent(new Event("input", { bubbles: true }));
-            inp.style.display = "none";
-          }
-          openWrap.classList.remove("is-open");
-        }
-      }
-    });
-  })();
-</script>
-
-
-<style id="zenMobileCenterAndGapFix">
-  /* 1. Center the 3 horizontal lines inside the menu button */
+<style id="zenOneShotMobileFixStyle">
+  /* 1. Exact center alignment for 3-line menu icon */
   #mobileMenuBtn,
   #menuToggleBtn,
   [data-mobile-menu],
@@ -441,77 +323,188 @@
     align-items: center !important;
     justify-content: center !important;
     padding: 0 !important;
+    margin: 0 !important;
     line-height: 0 !important;
-    text-align: center !important;
   }
   #mobileMenuBtn > span,
   #menuToggleBtn > span,
   [data-mobile-menu] > span,
   button[aria-label="Open navigation menu"] > span {
-    display: inline-flex !important;
+    display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
     gap: 4px !important;
-    margin: 0 auto !important;
+    width: 18px !important;
+    height: 18px !important;
+    margin: 0 !important;
+  }
+  #mobileMenuBtn > span > span,
+  #menuToggleBtn > span > span,
+  [data-mobile-menu] > span > span,
+  button[aria-label="Open navigation menu"] > span > span {
+    display: block !important;
+    width: 18px !important;
+    height: 2px !important;
+    border-radius: 999px !important;
+    margin: 0 !important;
   }
 
-  /* 2. Remove awkward empty gap on mobile between search, bell, and user profile */
-  @media (max-width: 767px) {
-    .zen-search-wrap {
-      display: inline-flex !important;
-      align-items: center !important;
-      width: auto !important;
-      margin: 0 !important;
-      flex: 0 0 auto !important;
-    }
-    .zen-search-wrap:not(.is-open) input[placeholder*="Search"] {
-      display: none !important;
-    }
-    .zen-search-wrap.is-open input[placeholder*="Search"] {
-      display: inline-block !important;
-      width: min(175px, 42vw) !important;
-    }
+  /* 2. Search button + input behavior */
+  .zen-search-wrap {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: auto !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+  }
+  #zenSearchIconBtn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(37, 99, 235, 0.22) !important;
+    background: #EFF6FF !important;
+    color: #1D4ED8 !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+    padding: 0 !important;
+  }
+  .zen-search-wrap:not(.is-open) input[placeholder*="Search"] {
+    display: none !important;
+  }
+  .zen-search-wrap.is-open input[placeholder*="Search"] {
+    display: inline-block !important;
+    width: min(170px, 38vw) !important;
+    border-radius: 999px !important;
+  }
 
-    /* Pull search icon, bell, and profile into a balanced horizontal strip without wide gaps */
-    .zen-search-wrap,
-    .zen-search-wrap + *,
-    header [class*="flex"],
-    main > div:first-child [class*="flex"] {
-      flex-wrap: wrap !important;
-      row-gap: 10px !important;
+  /* 3. Mobile single-row toolbar + clean spacing + safe bottom clearance */
+  @media (max-width: 767px) {
+    body {
+      padding-bottom: 96px !important;
+      overflow-x: hidden !important;
+    }
+    .zen-mobile-action-strip {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 10px !important;
+      width: 100% !important;
+      margin-top: 6px !important;
+      margin-bottom: 12px !important;
+    }
+    .zen-mobile-action-strip .zen-strip-right {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 10px !important;
+      margin-left: auto !important;
     }
   }
 </style>
-<script id="zenMobileGapAlignScript">
+<script id="zenOneShotMobileFixScript">
   (function () {
-    function tightenMobileToolbar() {
-      if (window.innerWidth > 767) return;
-      const searchBtn = document.querySelector("#zenSearchIconBtn, [aria-label='Search workspace']");
-      const searchWrap = searchBtn && (searchBtn.closest(".zen-search-wrap") || searchBtn.parentElement);
+    function getSearchInput(wrap) {
+      return (wrap && wrap.querySelector('input[placeholder*="Search"], input[type="search"]')) ||
+        document.querySelector('input[placeholder*="Search anything..."], input[placeholder*="Search"]');
+    }
+
+    function arrangeMobileStrip() {
+      const searchBtn = document.querySelector('#zenSearchIconBtn, [aria-label="Search workspace"]');
+      const searchWrap = searchBtn && (searchBtn.closest('.zen-search-wrap') || searchBtn.parentElement);
       if (!searchWrap) return;
 
-      const parent = searchWrap.parentElement;
-      if (!parent) return;
+      if (window.innerWidth > 767) {
+        const strip = document.querySelector('.zen-mobile-action-strip');
+        if (strip && strip.dataset.zenUnwrapped === '1') return;
+        return;
+      }
 
-      // If searchWrap sits alone on a tall/wide row leaving empty space beside profile/bell, group them neatly
-      const siblings = Array.from(parent.children).filter(el => el !== searchWrap);
-      const profileOrBell = siblings.find(el =>
-        el.querySelector && (el.querySelector('[class*="avatar"]') || el.textContent.includes("Super Admin") || el.querySelector('button[aria-label*="notif" i], [class*="bell"]'))
-      );
-      if (profileOrBell && !parent.dataset.zenGrouped) {
-        parent.dataset.zenGrouped = "1";
-        parent.style.display = "flex";
-        parent.style.alignItems = "center";
-        parent.style.justifyContent = "space-between";
-        parent.style.gap = "10px";
-        parent.style.flexWrap = "wrap";
+      // Locate notification bell & profile block near the top header
+      const allEls = Array.from(document.querySelectorAll('header *, main > div *, section > div *'));
+      const bellBtn = allEls.find(el => {
+        if (!el.closest || el.closest('.zen-search-wrap')) return false;
+        const aria = (el.getAttribute && (el.getAttribute('aria-label') || '')).toLowerCase();
+        const hasBellSvg = el.tagName === 'BUTTON' && el.querySelector('svg') && el.getBoundingClientRect().width <= 56 && el.getBoundingClientRect().height <= 56;
+        return aria.includes('notif') || aria.includes('bell') || hasBellSvg;
+      });
+
+      const profileBox = allEls.find(el => {
+        if (!el.closest || el.closest('.zen-search-wrap') || el === bellBtn) return false;
+        if (bellBtn && bellBtn.contains(el)) return false;
+        const txt = (el.textContent || '');
+        return txt.includes('Workspace Super Admin') && txt.length < 120 && el.getBoundingClientRect().height < 90;
+      });
+
+      if (bellBtn && profileBox) {
+        let strip = document.querySelector('.zen-mobile-action-strip');
+        if (!strip) {
+          strip = document.createElement('div');
+          strip.className = 'zen-mobile-action-strip';
+          const rightGroup = document.createElement('div');
+          rightGroup.className = 'zen-strip-right';
+          searchWrap.parentNode.insertBefore(strip, searchWrap);
+          strip.appendChild(searchWrap);
+          rightGroup.appendChild(bellBtn);
+          rightGroup.appendChild(profileBox);
+          strip.appendChild(rightGroup);
+        }
       }
     }
 
-    window.addEventListener("load", tightenMobileToolbar);
-    window.addEventListener("resize", tightenMobileToolbar);
-    setTimeout(tightenMobileToolbar, 300);
+    document.addEventListener('click', function (e) {
+      const btn = e.target.closest('#zenSearchIconBtn, [aria-label="Search workspace"]');
+      if (btn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const wrap = btn.closest('.zen-search-wrap') || btn.parentElement;
+        const inp = getSearchInput(wrap);
+        if (wrap) wrap.classList.add('is-open');
+        if (inp) {
+          inp.style.display = 'inline-block';
+          setTimeout(() => {
+            inp.focus();
+            if (typeof inp.select === 'function') inp.select();
+          }, 10);
+        }
+        return;
+      }
+
+      const openWrap = document.querySelector('.zen-search-wrap.is-open');
+      if (openWrap && !openWrap.contains(e.target)) {
+        const inp = getSearchInput(openWrap);
+        if (inp && !inp.value.trim()) {
+          openWrap.classList.remove('is-open');
+          inp.style.display = 'none';
+        }
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        const openWrap = document.querySelector('.zen-search-wrap.is-open');
+        if (openWrap) {
+          const inp = getSearchInput(openWrap);
+          if (inp) {
+            inp.value = '';
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+            inp.style.display = 'none';
+          }
+          openWrap.classList.remove('is-open');
+        }
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', arrangeMobileStrip);
+    window.addEventListener('load', arrangeMobileStrip);
+    window.addEventListener('resize', arrangeMobileStrip);
+    const obs = new MutationObserver(arrangeMobileStrip);
+    obs.observe(document.documentElement, { childList: true, subtree: true });
   })();
 </script>
 

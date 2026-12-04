@@ -147,18 +147,7 @@ async function loadTasks() {
         const totalSubEl = document.getElementById("statTotalTasksSub");
         if (totalSubEl) totalSubEl.textContent = `of ${allTasks.length} assigned`;
 
-        renderTasksTable(allTasks);
-
-        if (window.DaylightSky) {
-            const todayStr = new Date().toDateString();
-            DaylightSky.setMarkers(allTasks
-                .filter(t => t.due_date && new Date(t.due_date).toDateString() === todayStr)
-                .map(t => {
-                    const d = new Date(t.due_date);
-                    return { label: t.title, hour: d.getHours() + d.getMinutes() / 60, done: t.status === "COMPLETED" };
-                }));
-        }
-    } catch (err) {
+        renderTasksTable(allTasks); catch (err) {
         const tbody = document.getElementById("dashboardTasksBody");
         if (tbody) {
             tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-red-500">Unable to load tasks right now.</td></tr>`;

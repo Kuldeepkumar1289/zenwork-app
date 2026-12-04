@@ -51,12 +51,6 @@ window.DaylightSky = (() => {
           </text></g>`;
     }).join("");
 
-    const markersHtml = taskMarkers.map(m => {
-      const p = pointAt(m.hour);
-      return `
-        <g><title>${m.label}</title><circle cx="${p.x}" cy="${p.y}" r="6.5" fill="${m.done ? "#22C55E" : palette.sun2}" stroke="#FFFFFF" stroke-width="2"/></g>`;
-    }).join("");
-
     const orb = pointAt(currentHour);
 
     svg.style.cursor = "default";
@@ -67,15 +61,13 @@ window.DaylightSky = (() => {
       <line x1="${X0}" y1="${Y_BASE}" x2="${X1}" y2="${Y_BASE}" stroke="${lineColor}" stroke-width="1.5"/><path d="${pathD}" fill="none" stroke="${dotColor}" stroke-opacity="0.55" stroke-width="2.5" stroke-dasharray="5 6"/>
 
       ${ticksHtml}
-      ${markersHtml}
 
       <g style="pointer-events:none;"><circle cx="${orb.x}" cy="${orb.y}" r="42" fill="url(#sunHalo)"/><circle cx="${orb.x}" cy="${orb.y}" r="14.5" fill="url(#sunOrbGrad)" stroke="#FFFFFF" stroke-width="3"/></g>
     `;
   }
 
-  function setMarkers(list) {
-    taskMarkers = Array.isArray(list) ? list : [];
-    render(currentHour);
+  function setMarkers() {
+    taskMarkers = [];
   }
 
   return { render, setMarkers };

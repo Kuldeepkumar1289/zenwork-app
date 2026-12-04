@@ -8,8 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%231d6b52'/><text x='50' y='68' font-size='56' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>Z</text></svg>">
-  <link rel="stylesheet" href="css/daylight.css?v=18">
-  <link rel="stylesheet" href="css/sections.css?v=18">
+  <link rel="stylesheet" href="css/daylight.css?v=19">
+  <link rel="stylesheet" href="css/sections.css?v=19">
 </head>
 
 <body>
@@ -288,28 +288,28 @@
 </div>
 
 <!-- SCRIPTS (Core + Shared Presence loaded first) -->
-<script src="js/api.js?v=18"></script>
-<script src="js/ui_kit.js?v=18"></script>
+<script src="js/api.js?v=19"></script>
+<script src="js/ui_kit.js?v=19"></script>
 
-<script src="js/attendance_ui.js?v=18"></script>
-<script src="js/admin_ui.js?v=18"></script>
-<script src="js/profile_ui.js?v=18"></script>
-<script src="js/settings_ui.js?v=18"></script>
-<script src="js/tasks_ui.js?v=18"></script>
-<script src="js/performance_ui.js?v=18"></script>
-<script src="js/calendar_ui.js?v=18"></script>
-<script src="js/events_ui.js?v=18"></script>
-<script src="js/chats_ui.js?v=18"></script>
-<script src="js/queries_ui.js?v=18"></script>
-<script src="js/organization_ui.js?v=18"></script>
+<script src="js/attendance_ui.js?v=19"></script>
+<script src="js/admin_ui.js?v=19"></script>
+<script src="js/profile_ui.js?v=19"></script>
+<script src="js/settings_ui.js?v=19"></script>
+<script src="js/tasks_ui.js?v=19"></script>
+<script src="js/performance_ui.js?v=19"></script>
+<script src="js/calendar_ui.js?v=19"></script>
+<script src="js/events_ui.js?v=19"></script>
+<script src="js/chats_ui.js?v=19"></script>
+<script src="js/queries_ui.js?v=19"></script>
+<script src="js/organization_ui.js?v=19"></script>
 
-<script src="js/dashboard.js?v=18"></script>
+<script src="js/dashboard.js?v=19"></script>
 
-<script src="js/theme.js?v=18"></script>
-<script src="js/sky.js?v=18"></script>
-<script src="js/chart.js?v=18"></script>
-<script src="js/daylight-init.js?v=18"></script>
-<script src="js/zen_features.js?v=18"></script>
+<script src="js/theme.js?v=19"></script>
+<script src="js/sky.js?v=19"></script>
+<script src="js/chart.js?v=19"></script>
+<script src="js/daylight-init.js?v=19"></script>
+<script src="js/zen_features.js?v=19"></script>
 
 
 
@@ -505,6 +505,68 @@
     window.addEventListener('resize', arrangeMobileStrip);
     const obs = new MutationObserver(arrangeMobileStrip);
     obs.observe(document.documentElement, { childList: true, subtree: true });
+  })();
+</script>
+
+
+<style id="zenOpenSearchProfileFixStyle">
+  @media (max-width: 767px) {
+    .zen-mobile-action-strip {
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      gap: 8px 10px !important;
+    }
+    .zen-mobile-action-strip .zen-strip-right {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+      flex-shrink: 0 !important;
+      margin-left: auto !important;
+    }
+    /* Keep profile name & role on clean horizontal lines without squeezing into vertical letters/words */
+    .zen-mobile-action-strip .zen-strip-right > *:last-child,
+    .zen-mobile-action-strip .zen-strip-right > *:last-child * {
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+    }
+    /* When search opens on mobile, put search bar on its own full-width row so profile stays clean */
+    .zen-mobile-action-strip .zen-search-wrap.is-open {
+      order: 10 !important;
+      flex: 1 1 100% !important;
+      width: 100% !important;
+    }
+    .zen-mobile-action-strip .zen-search-wrap.is-open input[placeholder*="Search"] {
+      display: inline-block !important;
+      flex: 1 1 auto !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+  }
+</style>
+<script id="zenOpenSearchProfileFixScript">
+  (function () {
+    function syncSearchOpenState() {
+      document.querySelectorAll(".zen-search-wrap").forEach(function (wrap) {
+        const inp = wrap.querySelector('input[placeholder*="Search"], input[type="search"]');
+        if (!inp) return;
+        if (document.activeElement === inp || inp.value.trim().length > 0) {
+          wrap.classList.add("is-open");
+        }
+      });
+    }
+    document.addEventListener("focusin", syncSearchOpenState);
+    document.addEventListener("input", syncSearchOpenState);
+    document.addEventListener("focusout", function (e) {
+      const inp = e.target && e.target.closest && e.target.closest('.zen-search-wrap input[placeholder*="Search"]');
+      if (!inp) return;
+      setTimeout(function () {
+        const wrap = inp.closest(".zen-search-wrap");
+        if (wrap && document.activeElement !== inp && !inp.value.trim()) {
+          wrap.classList.remove("is-open");
+          inp.style.display = "none";
+        }
+      }, 120);
+    });
   })();
 </script>
 

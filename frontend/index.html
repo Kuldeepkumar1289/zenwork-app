@@ -8,8 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%231d6b52'/><text x='50' y='68' font-size='56' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>Z</text></svg>">
-  <link rel="stylesheet" href="css/daylight.css?v=11">
-  <link rel="stylesheet" href="css/sections.css?v=11">
+  <link rel="stylesheet" href="css/daylight.css?v=12">
+  <link rel="stylesheet" href="css/sections.css?v=12">
 </head>
 
 <body>
@@ -18,9 +18,7 @@
   <!-- MOBILE TOP HEADER -->
   <div class="mobile-header">
     <div class="brand" style="margin:0;"><span class="brand-mark">z</span> zenwork</div>
-    <button type="button" id="mobileMenuOpenBtn" class="mobile-menu-toggle" onclick="toggleMobileSidebar(true)">
-       Menu
-    </button>
+    <button type="button" id="mobileMenuOpenBtn" class="mobile-menu-toggle" onclick="toggleMobileSidebar(true)"><span style="display:inline-flex;flex-direction:column;gap:4px;width:18px;align-items:center;justify-content:center;" aria-hidden="true"><span style="display:block;width:18px;height:2px;background:currentColor;border-radius:999px;"></span><span style="display:block;width:18px;height:2px;background:currentColor;border-radius:999px;"></span><span style="display:block;width:18px;height:2px;background:currentColor;border-radius:999px;"></span></span></button>
   </div>
 
   <!-- MOBILE BACKDROP OVERLAY -->
@@ -30,7 +28,7 @@
   <aside id="appSidebar" class="sidebar glass">
     <div class="brand" style="display:flex;align-items:center;justify-content:space-between;">
       <span><span class="brand-mark">z</span> zenwork</span>
-      <button type="button" id="mobileMenuCloseBtn" class="mobile-close-btn" onclick="toggleMobileSidebar(false)">X</button>
+      <button type="button" id="mobileMenuCloseBtn" class="mobile-close-btn" onclick="toggleMobileSidebar(false)"><span style="display:inline-flex;flex-direction:column;gap:4px;width:18px;align-items:center;justify-content:center;" aria-hidden="true"><span style="display:block;width:18px;height:2px;background:currentColor;border-radius:999px;"></span><span style="display:block;width:18px;height:2px;background:currentColor;border-radius:999px;"></span><span style="display:block;width:18px;height:2px;background:currentColor;border-radius:999px;"></span></span></button>
     </div>
 
     <div class="workspace" style="padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,0.45); border: 1px solid var(--line); margin-bottom: 10px;">
@@ -76,7 +74,7 @@
       <div class="crumb">Workspace / <b id="breadcrumbTitle">Overview</b></div>
 
       <div class="search">
-        <input id="globalSearch" type="text" placeholder="Search anything..." onkeyup="handleSearchFilter(this.value)">
+        <span style="display:inline-flex;align-items:center;gap:8px;flex:1;min-width:0;"><button type="button" id="zenSearchIconBtn" aria-label="Search workspace" style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:999px;border:1px solid rgba(37,99,235,0.18);background:#EFF6FF;color:#1D4ED8;flex-shrink:0;cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button><input id="globalSearch" type="text" placeholder="Search anything..." onkeyup="handleSearchFilter(this.value)"></span>
         <kbd> K</kbd>
       </div>
 
@@ -290,27 +288,65 @@
 </div>
 
 <!-- SCRIPTS (Core + Shared Presence loaded first) -->
-<script src="js/api.js?v=11"></script>
-<script src="js/ui_kit.js?v=11"></script>
+<script src="js/api.js?v=12"></script>
+<script src="js/ui_kit.js?v=12"></script>
 
-<script src="js/attendance_ui.js?v=11"></script>
-<script src="js/admin_ui.js?v=11"></script>
-<script src="js/profile_ui.js?v=11"></script>
-<script src="js/settings_ui.js?v=11"></script>
-<script src="js/tasks_ui.js?v=11"></script>
-<script src="js/performance_ui.js?v=11"></script>
-<script src="js/calendar_ui.js?v=11"></script>
-<script src="js/events_ui.js?v=11"></script>
-<script src="js/chats_ui.js?v=11"></script>
-<script src="js/queries_ui.js?v=11"></script>
-<script src="js/organization_ui.js?v=11"></script>
+<script src="js/attendance_ui.js?v=12"></script>
+<script src="js/admin_ui.js?v=12"></script>
+<script src="js/profile_ui.js?v=12"></script>
+<script src="js/settings_ui.js?v=12"></script>
+<script src="js/tasks_ui.js?v=12"></script>
+<script src="js/performance_ui.js?v=12"></script>
+<script src="js/calendar_ui.js?v=12"></script>
+<script src="js/events_ui.js?v=12"></script>
+<script src="js/chats_ui.js?v=12"></script>
+<script src="js/queries_ui.js?v=12"></script>
+<script src="js/organization_ui.js?v=12"></script>
 
-<script src="js/dashboard.js?v=11"></script>
+<script src="js/dashboard.js?v=12"></script>
 
-<script src="js/theme.js?v=11"></script>
-<script src="js/sky.js?v=11"></script>
-<script src="js/chart.js?v=11"></script>
-<script src="js/daylight-init.js?v=11"></script>
-<script src="js/zen_features.js?v=11"></script>
+<script src="js/theme.js?v=12"></script>
+<script src="js/sky.js?v=12"></script>
+<script src="js/chart.js?v=12"></script>
+<script src="js/daylight-init.js?v=12"></script>
+<script src="js/zen_features.js?v=12"></script>
+
+<style id="zenMobileFirstImpressionPolish">
+  @media (max-width: 767px) {
+    body { padding-bottom: 84px !important; }
+    main, .main-content, [class*="dashboard"] {
+      padding-left: 14px !important;
+      padding-right: 14px !important;
+    }
+    [class*="grid"] {
+      gap: 14px !important;
+      row-gap: 16px !important;
+    }
+    [class*="card"], [class*="stat"], .bg-white {
+      border-radius: 16px !important;
+      padding: 16px !important;
+    }
+    #mobileMenuBtn, #menuToggleBtn, [data-mobile-menu] {
+      width: 42px !important;
+      height: 42px !important;
+      padding: 0 !important;
+      border-radius: 12px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+  }
+  #zenSearchIconBtn:hover { background: #DBEAFE; }
+</style>
+<script id="zenSearchIconFocusScript">
+  document.addEventListener("click", function (e) {
+    const btn = e.target.closest("#zenSearchIconBtn");
+    if (!btn) return;
+    const wrap = btn.parentElement;
+    const inp = wrap ? wrap.querySelector("input") : document.querySelector('input[placeholder*="Search"]');
+    if (inp) { inp.focus(); inp.select?.(); }
+  });
+</script>
+
 </body>
 </html>

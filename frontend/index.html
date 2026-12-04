@@ -8,8 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%231d6b52'/><text x='50' y='68' font-size='56' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>Z</text></svg>">
-  <link rel="stylesheet" href="css/daylight.css?v=19">
-  <link rel="stylesheet" href="css/sections.css?v=19">
+  <link rel="stylesheet" href="css/daylight.css?v=20">
+  <link rel="stylesheet" href="css/sections.css?v=20">
 </head>
 
 <body>
@@ -288,28 +288,28 @@
 </div>
 
 <!-- SCRIPTS (Core + Shared Presence loaded first) -->
-<script src="js/api.js?v=19"></script>
-<script src="js/ui_kit.js?v=19"></script>
+<script src="js/api.js?v=20"></script>
+<script src="js/ui_kit.js?v=20"></script>
 
-<script src="js/attendance_ui.js?v=19"></script>
-<script src="js/admin_ui.js?v=19"></script>
-<script src="js/profile_ui.js?v=19"></script>
-<script src="js/settings_ui.js?v=19"></script>
-<script src="js/tasks_ui.js?v=19"></script>
-<script src="js/performance_ui.js?v=19"></script>
-<script src="js/calendar_ui.js?v=19"></script>
-<script src="js/events_ui.js?v=19"></script>
-<script src="js/chats_ui.js?v=19"></script>
-<script src="js/queries_ui.js?v=19"></script>
-<script src="js/organization_ui.js?v=19"></script>
+<script src="js/attendance_ui.js?v=20"></script>
+<script src="js/admin_ui.js?v=20"></script>
+<script src="js/profile_ui.js?v=20"></script>
+<script src="js/settings_ui.js?v=20"></script>
+<script src="js/tasks_ui.js?v=20"></script>
+<script src="js/performance_ui.js?v=20"></script>
+<script src="js/calendar_ui.js?v=20"></script>
+<script src="js/events_ui.js?v=20"></script>
+<script src="js/chats_ui.js?v=20"></script>
+<script src="js/queries_ui.js?v=20"></script>
+<script src="js/organization_ui.js?v=20"></script>
 
-<script src="js/dashboard.js?v=19"></script>
+<script src="js/dashboard.js?v=20"></script>
 
-<script src="js/theme.js?v=19"></script>
-<script src="js/sky.js?v=19"></script>
-<script src="js/chart.js?v=19"></script>
-<script src="js/daylight-init.js?v=19"></script>
-<script src="js/zen_features.js?v=19"></script>
+<script src="js/theme.js?v=20"></script>
+<script src="js/sky.js?v=20"></script>
+<script src="js/chart.js?v=20"></script>
+<script src="js/daylight-init.js?v=20"></script>
+<script src="js/zen_features.js?v=20"></script>
 
 
 
@@ -567,6 +567,75 @@
         }
       }, 120);
     });
+  })();
+</script>
+
+
+<style id="zenSidebarProfileShiftStyle">
+  #zenSidebarProfileSlot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(37, 99, 235, 0.14);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+    box-sizing: border-box;
+  }
+  #zenSidebarProfileSlot * {
+    max-width: 100%;
+  }
+</style>
+<script id="zenSidebarProfileShiftScript">
+  (function () {
+    function moveProfileToSidebarPromo() {
+      // 1. Find the marked sidebar promo box ("A little less busy." / "Explore team plan")
+      const sidebarNodes = Array.from(document.querySelectorAll("aside *, nav *, [class*='sidebar'] *"));
+      const promoTextEl = sidebarNodes.find(el =>
+        el.textContent && el.textContent.includes("A little less busy.") && el.textContent.includes("Explore team plan")
+      );
+
+      let promoBox = promoTextEl;
+      while (promoBox && promoBox.parentElement && promoBox.parentElement.tagName !== "ASIDE" && promoBox.parentElement.tagName !== "NAV") {
+        const rect = promoBox.getBoundingClientRect();
+        if (rect.height >= 70 && rect.height <= 240 && promoBox.parentElement.children.length > 1) {
+          break;
+        }
+        promoBox = promoBox.parentElement;
+      }
+
+      // 2. Find the top header profile block ("Kuldeep Kumar" / "Workspace Super Admin" / avatar K)
+      const allNodes = Array.from(document.querySelectorAll("header *, main *, div"));
+      const profileBox = allNodes.find(el => {
+        if (promoBox && promoBox.contains(el)) return false;
+        if (el.closest("#zenSidebarProfileSlot")) return false;
+        const txt = (el.textContent || "").trim();
+        const rect = el.getBoundingClientRect();
+        return (
+          (txt.includes("Workspace Super Admin") || txt.includes("Kuldeep Kumar")) &&
+          txt.length < 120 &&
+          rect.height > 24 &&
+          rect.height < 95 &&
+          el.querySelector("div, span, img")
+        );
+      });
+
+      if (promoBox && profileBox && !document.getElementById("zenSidebarProfileSlot")) {
+        promoBox.innerHTML = "";
+        promoBox.id = "zenSidebarProfileSlot";
+        promoBox.appendChild(profileBox);
+      } else if (promoBox && !document.getElementById("zenSidebarProfileSlot")) {
+        // Even if profile already moved or structure differs, remove the promo copy
+        promoBox.style.display = "none";
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", moveProfileToSidebarPromo);
+    window.addEventListener("load", moveProfileToSidebarPromo);
+    const obs = new MutationObserver(moveProfileToSidebarPromo);
+    obs.observe(document.documentElement, { childList: true, subtree: true });
   })();
 </script>
 

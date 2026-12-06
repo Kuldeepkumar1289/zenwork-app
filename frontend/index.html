@@ -8,8 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%231d6b52'/><text x='50' y='68' font-size='56' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>Z</text></svg>">
-  <link rel="stylesheet" href="css/daylight.css?v=24">
-  <link rel="stylesheet" href="css/sections.css?v=24">
+  <link rel="stylesheet" href="css/daylight.css?v=25">
+  <link rel="stylesheet" href="css/sections.css?v=25">
 
 <style id="zenNightThemeContrastFix">
   /* Ensure readable contrast on evening/night violet-purple theme across sidebar, hero, and login */
@@ -333,28 +333,28 @@
 </div>
 
 <!-- SCRIPTS (Core + Shared Presence loaded first) -->
-<script src="js/api.js?v=24"></script>
-<script src="js/ui_kit.js?v=24"></script>
+<script src="js/api.js?v=25"></script>
+<script src="js/ui_kit.js?v=25"></script>
 
-<script src="js/attendance_ui.js?v=24"></script>
-<script src="js/admin_ui.js?v=24"></script>
-<script src="js/profile_ui.js?v=24"></script>
-<script src="js/settings_ui.js?v=24"></script>
-<script src="js/tasks_ui.js?v=24"></script>
-<script src="js/performance_ui.js?v=24"></script>
-<script src="js/calendar_ui.js?v=24"></script>
-<script src="js/events_ui.js?v=24"></script>
-<script src="js/chats_ui.js?v=24"></script>
-<script src="js/queries_ui.js?v=24"></script>
-<script src="js/organization_ui.js?v=24"></script>
+<script src="js/attendance_ui.js?v=25"></script>
+<script src="js/admin_ui.js?v=25"></script>
+<script src="js/profile_ui.js?v=25"></script>
+<script src="js/settings_ui.js?v=25"></script>
+<script src="js/tasks_ui.js?v=25"></script>
+<script src="js/performance_ui.js?v=25"></script>
+<script src="js/calendar_ui.js?v=25"></script>
+<script src="js/events_ui.js?v=25"></script>
+<script src="js/chats_ui.js?v=25"></script>
+<script src="js/queries_ui.js?v=25"></script>
+<script src="js/organization_ui.js?v=25"></script>
 
-<script src="js/dashboard.js?v=24"></script>
+<script src="js/dashboard.js?v=25"></script>
 
-<script src="js/theme.js?v=24"></script>
-<script src="js/sky.js?v=24"></script>
-<script src="js/chart.js?v=24"></script>
-<script src="js/daylight-init.js?v=24"></script>
-<script src="js/zen_features.js?v=24"></script>
+<script src="js/theme.js?v=25"></script>
+<script src="js/sky.js?v=25"></script>
+<script src="js/chart.js?v=25"></script>
+<script src="js/daylight-init.js?v=25"></script>
+<script src="js/zen_features.js?v=25"></script>
 
 
 
@@ -746,6 +746,248 @@
   })();
 </script>
 
+
+
+<style id="zenHolidayWorkingHoursStyle">
+  #zenPolicyBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    margin: 12px 0;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(37, 99, 235, 0.16);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+    font-size: 12px;
+  }
+  #zenPolicyBar input,
+  #zenPolicyBar select,
+  #zenPolicyBar button {
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid #CBD5E1;
+  }
+  #zenPolicyBar button.zen-btn-primary {
+    background: #2563EB;
+    color: #FFFFFF;
+    border-color: #2563EB;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .zen-holiday-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid rgba(37, 99, 235, 0.2);
+    font-size: 11px;
+    font-weight: 600;
+    margin: 4px 6px 0 0;
+  }
+</style>
+<script id="zenHolidayWorkingHoursScript">
+  (function () {
+    const API_BASE = window.ZENWORK_API_BASE || "https://zenwork-app.onrender.com/api/v1";
+    const LOCAL_HOLIDAYS_KEY = "zenwork_holidays_v1";
+    const LOCAL_WH_KEY = "zenwork_daily_working_hours_v1";
+
+    function getHeaders() {
+      const token = localStorage.getItem("zenwork_token") || localStorage.getItem("access_token") || "";
+      const role = localStorage.getItem("zenwork_role") || "super_admin";
+      const h = { "Content-Type": "application/json", "X-User-Role": role };
+      if (token) h["Authorization"] = "Bearer " + token;
+      return h;
+    }
+
+    function loadLocalHolidays() {
+      try { return JSON.parse(localStorage.getItem(LOCAL_HOLIDAYS_KEY) || "[]"); } catch { return []; }
+    }
+    function saveLocalHolidays(list) {
+      localStorage.setItem(LOCAL_HOLIDAYS_KEY, JSON.stringify(list));
+    }
+    function getWorkingHoursVal() {
+      const v = parseFloat(localStorage.getItem(LOCAL_WH_KEY) || "8");
+      return Number.isFinite(v) && v > 0 ? v : 8;
+    }
+    function setWorkingHoursVal(v) {
+      localStorage.setItem(LOCAL_WH_KEY, String(v));
+    }
+
+    async function fetchHolidays() {
+      try {
+        const res = await fetch(API_BASE + "/calendar/holidays", { headers: getHeaders() });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.holidays)) {
+            saveLocalHolidays(data.holidays);
+            return data.holidays;
+          }
+        }
+      } catch (_) {}
+      return loadLocalHolidays();
+    }
+
+    async function fetchWorkingHours() {
+      try {
+        const res = await fetch(API_BASE + "/workspace/working-hours", { headers: getHeaders() });
+        if (res.ok) {
+          const data = await res.json();
+          if (typeof data.daily_working_hours === "number") {
+            setWorkingHoursVal(data.daily_working_hours);
+            return data.daily_working_hours;
+          }
+        }
+      } catch (_) {}
+      return getWorkingHoursVal();
+    }
+
+    function applyHolidaysToCalendar(holidays) {
+      const dayMap = {};
+      holidays.forEach(h => {
+        if (h.holiday_date) dayMap[h.holiday_date] = h;
+      });
+
+      // Highlight matching date cells in calendar grid
+      document.querySelectorAll("button, td, div, span").forEach(el => {
+        if (el.children.length > 1) return;
+        const txt = (el.textContent || "").trim();
+        if (!/^(?:[1-9]|[12][0-9]|3[01])$/.test(txt)) return;
+        const dayNum = parseInt(txt, 10);
+        const matched = holidays.find(h => {
+          const parts = String(h.holiday_date || "").split("-");
+          return parts.length === 3 && parseInt(parts[2], 10) === dayNum;
+        });
+        if (matched) {
+          el.title = "Holiday: " + matched.title + " (" + (matched.holiday_type || "Company Holiday") + ")";
+          el.style.outline = "2px solid #2563EB";
+          el.style.outlineOffset = "-2px";
+          el.style.borderRadius = "8px";
+        }
+      });
+
+      // Render holiday chips strip near calendar/main area
+      let chipBox = document.getElementById("zenCalendarHolidayChips");
+      const calAnchor = Array.from(document.querySelectorAll("div, section")).find(el =>
+        (el.textContent || "").includes("December") && (el.textContent || "").includes("M") && (el.textContent || "").includes("S") && el.getBoundingClientRect().height > 120
+      );
+      if (calAnchor && !chipBox) {
+        chipBox = document.createElement("div");
+        chipBox.id = "zenCalendarHolidayChips";
+        calAnchor.appendChild(chipBox);
+      }
+      if (chipBox) {
+        chipBox.innerHTML = holidays.map(h =>
+          '<span class="zen-holiday-chip" title="' + (h.holiday_date || "") + '">' +
+          (h.holiday_date || "") + ' • ' + h.title + '</span>'
+        ).join("");
+      }
+    }
+
+    function applyWorkingHoursTarget(hours) {
+      // Update any visible "/ 8h" or "8h daily" target text if present
+      document.querySelectorAll("span, div, p, small").forEach(el => {
+        if (el.children.length > 0) return;
+        const t = (el.textContent || "").trim();
+        if (/^\s*\/\s*\d+(?:\.\d+)?\s*h\s*$/i.test(t)) {
+          el.textContent = " / " + hours + "h";
+        }
+      });
+    }
+
+    function mountPolicyControls() {
+      if (document.getElementById("zenPolicyBar")) return;
+      const main = document.querySelector("main") || document.body;
+      const bar = document.createElement("div");
+      bar.id = "zenPolicyBar";
+
+      const whVal = getWorkingHoursVal();
+      bar.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong>Daily Shift Target:</strong>
+          <select id="zenWorkingHoursSelect" aria-label="Daily Working Hours">
+            <option value="8" ${whVal === 8 ? "selected" : ""}>8h Daily</option>
+            <option value="9" ${whVal === 9 ? "selected" : ""}>9h Daily</option>
+            <option value="7.5" ${whVal === 7.5 ? "selected" : ""}>7.5h Daily</option>
+            <option value="8.5" ${whVal === 8.5 ? "selected" : ""}>8.5h Daily</option>
+          </select>
+          <button type="button" class="zen-btn-primary" id="zenSaveWorkingHoursBtn">Save Shift</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong>Add Holiday:</strong>
+          <input type="date" id="zenHolidayDateInput" aria-label="Holiday Date" />
+          <input type="text" id="zenHolidayTitleInput" placeholder="Holiday name (e.g. Republic Day)" />
+          <button type="button" class="zen-btn-primary" id="zenAddHolidayBtn">+ Add Holiday</button>
+        </div>
+      `;
+
+      main.insertBefore(bar, main.firstChild);
+
+      document.getElementById("zenSaveWorkingHoursBtn").addEventListener("click", async function () {
+        const val = parseFloat(document.getElementById("zenWorkingHoursSelect").value || "8");
+        setWorkingHoursVal(val);
+        applyWorkingHoursTarget(val);
+        try {
+          await fetch(API_BASE + "/admin/working-hours", {
+            method: "PUT",
+            headers: getHeaders(),
+            body: JSON.stringify({ daily_working_hours: val, grace_minutes: 15 }),
+          });
+        } catch (_) {}
+      });
+
+      document.getElementById("zenAddHolidayBtn").addEventListener("click", async function () {
+        const dInput = document.getElementById("zenHolidayDateInput");
+        const tInput = document.getElementById("zenHolidayTitleInput");
+        const hDate = (dInput.value || "").trim();
+        const hTitle = (tInput.value || "").trim();
+        if (!hDate || !hTitle) return;
+
+        let created = { id: Date.now(), holiday_date: hDate, title: hTitle, holiday_type: "Company Holiday" };
+        try {
+          const res = await fetch(API_BASE + "/admin/holidays", {
+            method: "POST",
+            headers: getHeaders(),
+            body: JSON.stringify({ holiday_date: hDate, title: hTitle, holiday_type: "Company Holiday" }),
+          });
+          if (res.ok) {
+            const body = await res.json();
+            if (body.holiday) created = body.holiday;
+          }
+        } catch (_) {}
+
+        const next = loadLocalHolidays().filter(x => x.holiday_date !== created.holiday_date);
+        next.push(created);
+        saveLocalHolidays(next);
+        tInput.value = "";
+        applyHolidaysToCalendar(next);
+      });
+    }
+
+    async function initPolicyUI() {
+      mountPolicyControls();
+      const wh = await fetchWorkingHours();
+      applyWorkingHoursTarget(wh);
+      const hols = await fetchHolidays();
+      applyHolidaysToCalendar(hols);
+    }
+
+    window.addEventListener("DOMContentLoaded", initPolicyUI);
+    window.addEventListener("load", initPolicyUI);
+    const obs = new MutationObserver(() => {
+      mountPolicyControls();
+      applyHolidaysToCalendar(loadLocalHolidays());
+      applyWorkingHoursTarget(getWorkingHoursVal());
+    });
+    obs.observe(document.documentElement, { childList: true, subtree: true });
+  })();
+</script>
 
 </body>
 </html>

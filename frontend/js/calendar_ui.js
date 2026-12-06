@@ -103,3 +103,154 @@ function drawCalendar() {
 }
 
 registerSection("calendar", renderCalendarSection);
+
+// === ZEN_CALENDAR_POLICY_START ===
+const ZEN_HOLIDAYS_KEY = "zenwork_holidays_v1";
+const ZEN_WH_KEY = "zenwork_daily_working_hours_v1";
+const ZEN_TIMING_KEY = "zenwork_office_timing_v1";
+
+function getZenHolidays() {
+  try { return JSON.parse(localStorage.getItem(ZEN_HOLIDAYS_KEY) || "[]"); } catch { return []; }
+}
+function saveZenHolidays(list) {
+  localStorage.setItem(ZEN_HOLIDAYS_KEY, JSON.stringify(list));
+}
+function getZenShiftHours() {
+  const v = parseFloat(localStorage.getItem(ZEN_WH_KEY) || "8");
+  return Number.isFinite(v) && v > 0 ? v : 8;
+}
+function getZenOfficeTiming() {
+  return localStorage.getItem(ZEN_TIMING_KEY) || "9am-6pm";
+}
+
+async function syncZenCalendarPolicyFromApi() {
+  try {
+    const wh = await apiRequest("/workspace/working-hours");
+    if (wh && typeof wh.daily_working_hours === "number") localStorage.setItem(ZEN_WH_KEY, String(wh.daily_working_hours));
+    if (wh && wh.office_timing) localStorage.setItem(ZEN_TIMING_KEY, String(wh.office_timing));
+  } catch (_) {}
+  try {
+    const res = await apiRequest("/calendar/holidays");
+    if (res && Array.isArray(res.holidays)) saveZenHolidays(res.holidays);
+  } catch (_) {}
+}
+
+async function saveZenShiftPolicy(e) {
+  e.preventDefault();
+  const hours = parseFloat(document.getElementById("calShiftHours")?.value || "8");
+  const timing = (document.getElementById("calOfficeTiming")?.value || "9am-6pm").trim();
+  localStorage.setItem(ZEN_WH_KEY, String(hours));
+  localStorage.setItem(ZEN_TIMING_KEY, timing);
+  try {
+    await apiRequest("/admin/working-hours", "PUT", { daily_working_hours: hours, grace_minutes: 15, office_timing: timing });
+  } catch (_) {}
+  if (typeof showToast === "function") showToast("Office timing & daily shift updated!", "success");
+  drawCalendar();
+}
+
+async function addZenCompanyHoliday(e) {
+  e.preventDefault();
+  const hDate = (document.getElementById("calHolidayDate")?.value || "").trim();
+  const hTitle = (document.getElementById("calHolidayTitle")?.value || "").trim();
+  if (!hDate || !hTitle) return;
+  let created = { id: Date.now(), holiday_date: hDate, title: hTitle, holiday_type: "Company Holiday" };
+  try {
+    const res = await apiRequest("/admin/holidays", "POST", { holiday_date: hDate, title: hTitle, holiday_type: "Company Holiday" });
+    if (res && res.holiday) created = res.holiday;
+  } catch (_) {}
+  const next = getZenHolidays().filter(x => x.holiday_date !== created.holiday_date);
+  next.push(created);
+  saveZenHolidays(next);
+  if (typeof showToast === "function") showToast("Company holiday added to calendar!", "success");
+  drawCalendar();
+}
+
+async function deleteZenCompanyHoliday(id, dateStr) {
+  try { await apiRequest(`/admin/holidays/${id}`, "DELETE"); } catch (_) {}
+  const next = getZenHolidays().filter(x => String(x.id) !== String(id) && x.holiday_date !== dateStr);
+  saveZenHolidays(next);
+  drawCalendar();
+}
+
+const _origRenderCalendarSection = renderCalendarSection;
+renderCalendarSection = async function () {
+  await syncZenCalendarPolicyFromApi();
+  await _origRenderCalendarSection();
+};
+
+const _origDrawCalendar = drawCalendar;
+drawCalendar = function () {
+  _origDrawCalendar();
+  const host = document.getElementById("calGridHost");
+  if (!host) return;
+  const holidays = getZenHolidays();
+  const y = calCursor.getFullYear();
+  const m = String(calCursor.getMonth() + 1).padStart(2, "0");
+
+  // Highlight holiday dates inside the month grid
+  host.querySelectorAll(".cal-cell").forEach(btn => {
+    const dayText = (btn.firstChild?.textContent || "").trim().padStart(2, "0");
+    const iso = `${y}-${m}-${dayText}`;
+    const hol = holidays.find(h => h.holiday_date === iso);
+    if (hol) {
+      btn.style.background = "#FEF2F2";
+      btn.style.color = "#B91C1C";
+      btn.style.fontWeight = "800";
+      btn.title = `Holiday: ${hol.title}`;
+    }
+  });
+
+  const isAdmin = currentUser && currentUser.role_tier === "ADMIN";
+  const wh = getZenShiftHours();
+  const timing = getZenOfficeTiming();
+
+  const chipsHtml = holidays.length
+    ? holidays.map(h => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">
+          ${esc(h.holiday_date)} · ${esc(h.title)}
+          ${isAdmin ? `<button type="button" onclick="deleteZenCompanyHoliday('${h.id}','${esc(h.holiday_date)}')" class="ml-1 font-bold hover:text-red-900 cursor-pointer">&times;</button>` : ""}
+        </span>`).join("")
+    : `<span class="text-xs text-gray-400">No company holidays added yet.</span>`;
+
+  const policyCard = document.createElement("section");
+  policyCard.className = "card glass mt-4";
+  policyCard.style.gridColumn = "1 / -1";
+  policyCard.innerHTML = `
+    <div class="card-head">
+      <div>
+        <h2>Company Holidays &amp; Office Shift Timing</h2>
+        <small class="muted">Active Shift: <b>${esc(timing)}</b> (${wh}h daily login target)</small>
+      </div>
+      <span class="chip push">${wh}h / day</span>
+    </div>
+    <div class="flex flex-wrap gap-2 mb-3">${chipsHtml}</div>
+    ${isAdmin ? `
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-[var(--line)]">
+        <form class="form" onsubmit="saveZenShiftPolicy(event)">
+          <b class="text-xs uppercase tracking-wider muted">Set Office Timing &amp; Daily Hours</b>
+          <div class="form-row">
+            <select id="calShiftHours">
+              <option value="8" ${wh === 8 ? "selected" : ""}>8h Daily</option>
+              <option value="9" ${wh === 9 ? "selected" : ""}>9h Daily</option>
+              <option value="10" ${wh === 10 ? "selected" : ""}>10h Daily</option>
+              <option value="12" ${wh === 12 ? "selected" : ""}>12h Daily</option>
+            </select>
+            <input id="calOfficeTiming" type="text" value="${esc(timing)}" placeholder="e.g. 8am-8pm or 9am-9pm" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Office Timing</button>
+        </form>
+        <form class="form" onsubmit="addZenCompanyHoliday(event)">
+          <b class="text-xs uppercase tracking-wider muted">Add Company Holiday</b>
+          <div class="form-row">
+            <input id="calHolidayDate" type="date" required>
+            <input id="calHolidayTitle" type="text" placeholder="Holiday title (e.g. Diwali)" required>
+          </div>
+          <button type="submit" class="btn btn-primary">+ Add Holiday to Calendar</button>
+        </form>
+      </div>
+    ` : ""}
+  `;
+  host.appendChild(policyCard);
+};
+registerSection("calendar", renderCalendarSection);
+// === ZEN_CALENDAR_POLICY_END ===

@@ -52,11 +52,44 @@ window.DaylightTheme = (() => {
 
 
   function ensureGlobalContrastStyles() {
-    if (document.getElementById("zenGlobalContrastGuard")) return;
-    const style = document.createElement("style");
-    style.id = "zenGlobalContrastGuard";
+    let style = document.getElementById("zenGlobalContrastGuard");
+    if (!style) {
+      style = document.createElement("style");
+      style.id = "zenGlobalContrastGuard";
+      document.head.appendChild(style);
+    }
     style.textContent = `
       html, body { max-width: 100%; overflow-x: hidden; }
+
+      /* === DAYLIGHT THEME (body:not(.is-night)): Crisp dark text everywhere === */
+      body:not(.is-night),
+      body:not(.is-night) h1,
+      body:not(.is-night) h2,
+      body:not(.is-night) h3,
+      body:not(.is-night) .brand,
+      body:not(.is-night) .brand span,
+      body:not(.is-night) .kicker,
+      body:not(.is-night) #heroGreeting,
+      body:not(.is-night) #heroDate,
+      body:not(.is-night) #heroTime,
+      body:not(.is-night) .crumb,
+      body:not(.is-night) .crumb b,
+      body:not(.is-night) #topUserName {
+        color: #0F172A !important;
+        text-shadow: none !important;
+      }
+      body:not(.is-night) .muted,
+      body:not(.is-night) [class*="muted"],
+      body:not(.is-night) #heroSubtitle,
+      body:not(.is-night) #cycleStatusLabel,
+      body:not(.is-night) #topUserRole,
+      body:not(.is-night) small {
+        color: #334155 !important;
+        opacity: 1 !important;
+        text-shadow: none !important;
+      }
+
+      /* === NIGHT / EVENING THEME (body.is-night): White only over dark sky === */
       body.is-night h1,
       body.is-night .brand,
       body.is-night .brand span,
@@ -70,48 +103,77 @@ window.DaylightTheme = (() => {
       body.is-night #topUserName,
       body.is-night #topUserRole {
         color: #FFFFFF !important;
+        text-shadow: 0 1px 4px rgba(15, 23, 42, 0.45);
+      }
+      body.is-night p,
+      body.is-night .muted,
+      body.is-night [class*="muted"] {
+        color: rgba(255, 255, 255, 0.92) !important;
+        opacity: 1 !important;
         text-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
       }
-      body.is-night p:not(.bg-white p):not(.card p):not(.glass p):not([class*="rounded-"] p) {
-        color: rgba(255, 255, 255, 0.92) !important;
+
+      /* === LIGHT / GLASS CARDS & SIDEBAR (BOTH DAY & NIGHT): Always dark readable ink === */
+      aside.sidebar,
+      aside.sidebar .brand,
+      aside.sidebar .brand span,
+      aside.sidebar #sidebarCompanyName,
+      aside.sidebar .nav-item:not(.is-active),
+      aside.sidebar .promo b,
+      aside.sidebar .promo span,
+      .glass,
+      .auth-card,
+      .feature-card,
+      .bg-white,
+      .card,
+      .stat,
+      .kpi,
+      .modal-box,
+      [class*="rounded-3xl"],
+      [class*="rounded-2xl"]:not(.brand-mark) {
+        color: #0F172A !important;
       }
+
+      .glass h1, .glass h2, .glass h3, .glass b, .glass strong, .glass label,
+      .auth-card h1, .auth-card h2, .auth-card h3, .auth-card b, .auth-card strong, .auth-card label,
+      .feature-card b, .feature-card strong,
+      .bg-white h1, .bg-white h2, .bg-white h3, .bg-white b, .bg-white strong, .bg-white label,
+      .card h1, .card h2, .card h3, .card b, .card strong, .card label,
+      .stat b, .kpi b,
+      .modal-box h1, .modal-box h2, .modal-box h3, .modal-box b, .modal-box label {
+        color: #0F172A !important;
+        text-shadow: none !important;
+      }
+
+      .glass p, .glass small, .glass .muted, .glass [class*="muted"],
+      .auth-card p, .auth-card small, .auth-card .muted, .auth-card [class*="muted"],
+      .feature-card small, .feature-card p,
+      .bg-white p, .bg-white small, .bg-white .muted,
+      .card p, .card small, .card .muted,
+      .stat span, .stat small, .kpi span, .kpi small,
+      .modal-box p, .modal-box small,
+      aside.sidebar small, aside.sidebar p {
+        color: #475569 !important;
+        opacity: 1 !important;
+        text-shadow: none !important;
+      }
+
+      /* Keep white text on primary filled buttons and active nav pills */
+      .btn-primary,
+      button[type="submit"],
+      .nav-item.is-active,
+      .brand-mark {
+        color: #FFFFFF !important;
+        text-shadow: none !important;
+      }
+
       body.is-night #timeOutput {
-        background: rgba(15, 23, 42, 0.65) !important;
+        background: rgba(15, 23, 42, 0.72) !important;
         color: #FFFFFF !important;
         border: 1px solid rgba(255, 255, 255, 0.35) !important;
         text-shadow: none !important;
       }
-      body.is-night .bg-white,
-      body.is-night .card,
-      body.is-night .stat,
-      body.is-night .kpi,
-      body.is-night .modal-box,
-      body.is-night [class*="rounded-3xl"],
-      body.is-night [class*="rounded-2xl"]:not(.brand-mark) {
-        background: rgba(255, 255, 255, 0.96) !important;
-        color: #0F172A !important;
-      }
-      body.is-night .bg-white h1,
-      body.is-night .bg-white h2,
-      body.is-night .bg-white h3,
-      body.is-night .bg-white b,
-      body.is-night .bg-white strong,
-      body.is-night .bg-white label,
-      body.is-night [class*="rounded-3xl"] h1,
-      body.is-night [class*="rounded-3xl"] h2,
-      body.is-night [class*="rounded-3xl"] label,
-      body.is-night [class*="rounded-2xl"] b {
-        color: #0F172A !important;
-        text-shadow: none !important;
-      }
-      body.is-night .bg-white p,
-      body.is-night [class*="rounded-3xl"] p,
-      body.is-night [class*="rounded-2xl"] p {
-        color: #475569 !important;
-        text-shadow: none !important;
-      }
     `;
-    document.head.appendChild(style);
   }
 
   function apply(hourFloat = new Date().getHours(), force = false) {

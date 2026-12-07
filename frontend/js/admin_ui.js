@@ -251,23 +251,95 @@ async function deleteUserByAdmin(userId, name) {
     }
 }
 
+
 // === ZEN_ADMIN_SHIFT_START ===
-const _origRenderAdminSection = renderAdminSection;
-renderAdminSection = async function () {
-  await _origRenderAdminSection();
+async function saveZenShiftAndWorkingHours(e) {
+  e.preventDefault();
+  if (!currentUser || currentUser.role_tier !== "ADMIN") return;
+
+  const selVal = document.getElementById("admShiftHoursSelect")?.value || "8";
+  const customVal = parseFloat(document.getElementById("admCustomHoursInput")?.value || "");
+  const hours = Number.isFinite(customVal) && customVal > 0 ? customVal : parseFloat(selVal) || 8;
+  const shift8to8 = Boolean(document.getElementById("admShift8to8Toggle")?.checked);
+
+  localStorage.setItem("zenwork_daily_working_hours_v1", String(hours));
+  localStorage.setItem("zenwork_shift_8am_8pm_v1", String(shift8to8));
+
+  try {
+    await apiRequest("/admin/working-hours", "PUT", {
+      daily_working_hours: hours,
+      grace_minutes: 15,
+      office_timing: shift8to8 ? "8am-8pm" : "Custom"
+    });
+  } catch (_) {}
+
+  if (typeof showToast === "function") showToast(`Saved ${hours}h daily working hours!`, "success");
+  await renderAdminSection();
+}
+
+function injectZenAdminShiftCard() {
   const container = document.getElementById("section-dynamic");
   if (!container || !currentUser || currentUser.role_tier !== "ADMIN") return;
   if (document.getElementById("zenAdmShiftPolicyCard")) return;
-  if (typeof buildShiftPolicyCardHtml === "function") {
-    const wrapper = document.createElement("div");
-    wrapper.innerHTML = buildShiftPolicyCardHtml("zenAdm");
-    const card = wrapper.firstElementChild;
-    const ipForm = document.getElementById("admOfficeAllowedIps")?.closest("div.bg-white");
-    if (ipForm && ipForm.parentElement) {
-      ipForm.insertAdjacentElement("afterend", card);
-    } else {
-      container.appendChild(card);
-    }
+
+  const wh = typeof getZenShiftHours === "function" ? getZenShiftHours() : 8;
+  const shift8to8 = typeof isZen8to8ShiftEnabled === "function" ? isZen8to8ShiftEnabled() : true;
+
+  const card = document.createElement("div");
+  card.id = "zenAdmShiftPolicyCard";
+  card.className = "bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 mt-4";
+  card.innerHTML = `
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[#F0F4F2]">
+      <div>
+        <h2 class="text-sm font-semibold text-gray-900">Shift &amp; Daily Working Hours</h2>
+        <p class="text-xs text-gray-500 mt-0.5">
+          ${shift8to8 ? "Shift Window: <strong class='text-gray-900'>8:00 AM – 8:00 PM</strong> · " : ""}Daily Login Target: <strong class="text-gray-900">${wh}h</strong>
+        </p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        ${shift8to8 ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EBF3EF] text-[#1E6B52]">8am – 8pm Shift</span>` : ""}
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-800">${wh}h / day</span>
+      </div>
+    </div>
+    <form onsubmit="saveZenShiftAndWorkingHours(event)" class="mt-3.5 space-y-3 text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block font-medium text-gray-700 mb-1">Daily Working Hours (8h / 9h / 10h)</label>
+          <select id="admShiftHoursSelect" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white">
+            <option value="8" ${wh === 8 ? "selected" : ""}>8h Daily</option>
+            <option value="9" ${wh === 9 ? "selected" : ""}>9h Daily</option>
+            <option value="10" ${wh === 10 ? "selected" : ""}>10h Daily</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-medium text-gray-700 mb-1">Custom Working Hours</label>
+          <input id="admCustomHoursInput" type="number" step="0.5" min="1" max="16" placeholder="e.g. 8.5 or 11"
+            class="w-full px-3 py-2 rounded-xl border border-gray-200">
+        </div>
+      </div>
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+        <label class="inline-flex items-center gap-2 cursor-pointer text-gray-700 font-medium">
+          <input type="checkbox" id="admShift8to8Toggle" ${shift8to8 ? "checked" : ""} class="w-4 h-4">
+          <span>Enable 8am – 8pm shift</span>
+        </label>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white font-semibold cursor-pointer">
+          Save Working Hours
+        </button>
+      </div>
+    </form>
+  `;
+
+  const ipCard = document.getElementById("admOfficeAllowedIps")?.closest("div.bg-white");
+  if (ipCard && ipCard.parentElement) {
+    ipCard.insertAdjacentElement("afterend", card);
+  } else {
+    container.appendChild(card);
   }
+}
+
+const _origRenderAdminSection = renderAdminSection;
+renderAdminSection = async function () {
+  await _origRenderAdminSection();
+  injectZenAdminShiftCard();
 };
 // === ZEN_ADMIN_SHIFT_END ===

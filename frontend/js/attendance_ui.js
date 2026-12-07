@@ -43,12 +43,31 @@ async function ensureFaceApiModels() {
   }
 
   if (!__zenFaceModelsLoaded) {
+    const tf = window.faceapi?.tf || window.tf;
+    if (tf && typeof tf.ready === "function") {
+      try {
+        await tf.ready();
+      } catch (_) {
+        if (typeof tf.setBackend === "function") {
+          for (const b of ["webgl", "cpu"]) {
+            try {
+              await tf.setBackend(b);
+              await tf.ready();
+              break;
+            } catch (__) {}
+          }
+        }
+      }
+    }
     const MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model";
     await Promise.all([
       window.faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
       window.faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
       window.faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
     ]);
+    if (tf && typeof tf.ready === "function") {
+      await tf.ready();
+    }
     __zenFaceModelsLoaded = true;
   }
 }

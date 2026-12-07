@@ -706,3 +706,135 @@ async function loadWeeklyAttendanceHistory() {
 }
 
 window.loadMonthlyAttendanceHistory = () => loadWeeklyAttendanceHistory();
+
+
+// === ZEN_ATTENDANCE_SHIFT_START ===
+const ZEN_WH_KEY = "zenwork_daily_working_hours_v1";
+const ZEN_SHIFT_KEY = "zenwork_shift_8am_8pm_v1";
+
+function getZenShiftHours() {
+  const v = parseFloat(localStorage.getItem(ZEN_WH_KEY) || "8");
+  return Number.isFinite(v) && v > 0 ? v : 8;
+}
+function isZen8to8ShiftEnabled() {
+  const saved = localStorage.getItem(ZEN_SHIFT_KEY);
+  return saved === null ? true : saved === "true";
+}
+
+async function syncZenAttendanceShiftPolicy() {
+  try {
+    const wh = await apiRequest("/workspace/working-hours");
+    if (wh && typeof wh.daily_working_hours === "number") {
+      localStorage.setItem(ZEN_WH_KEY, String(wh.daily_working_hours));
+    }
+  } catch (_) {}
+}
+
+async function saveZenAttendanceShiftPolicy(e) {
+  e.preventDefault();
+  const selVal = document.getElementById("attShiftHoursSelect")?.value || "8";
+  const customVal = parseFloat(document.getElementById("attCustomHoursInput")?.value || "");
+  const hours = Number.isFinite(customVal) && customVal > 0 ? customVal : parseFloat(selVal) || 8;
+  const shift8to8 = Boolean(document.getElementById("attShift8to8Toggle")?.checked);
+
+  localStorage.setItem(ZEN_WH_KEY, String(hours));
+  localStorage.setItem(ZEN_SHIFT_KEY, String(shift8to8));
+
+  try {
+    await apiRequest("/admin/working-hours", "PUT", {
+      daily_working_hours: hours,
+      grace_minutes: 15,
+      office_timing: shift8to8 ? "8am-8pm" : "Custom"
+    });
+  } catch (_) {}
+
+  if (typeof showToast === "function") showToast(`Saved ${hours}h daily working hours!`, "success");
+  await renderAttendanceSection();
+}
+
+function injectZenAttendanceShiftCard() {
+  const container = document.getElementById("section-dynamic");
+  if (!container || document.getElementById("zenAttendanceShiftCard")) return;
+  const rootWrap = container.firstElementChild;
+  if (!rootWrap) return;
+
+  const wh = getZenShiftHours();
+  const shift8to8 = isZen8to8ShiftEnabled();
+  const isAdmin = currentUser && currentUser.role_tier === "ADMIN";
+
+  const card = document.createElement("div");
+  card.id = "zenAttendanceShiftCard";
+  card.className = "bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5";
+  card.innerHTML = `
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[#F0F4F2]">
+      <div>
+        <h2 class="text-sm font-semibold text-gray-900">Shift &amp; Daily Working Hours</h2>
+        <p class="text-xs text-gray-500 mt-0.5">
+          ${shift8to8 ? "Shift Window: <strong class='text-gray-900'>8:00 AM – 8:00 PM</strong> · " : ""}Daily Login Target: <strong class="text-gray-900">${wh}h</strong>
+        </p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        ${shift8to8 ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EBF3EF] text-[#1E6B52]">8am – 8pm Shift</span>` : ""}
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-800">${wh}h / day</span>
+      </div>
+    </div>
+    ${isAdmin ? `
+      <form onsubmit="saveZenAttendanceShiftPolicy(event)" class="mt-3.5 space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-gray-700 mb-1">Daily Working Hours (8h / 9h / 10h)</label>
+            <select id="attShiftHoursSelect" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white">
+              <option value="8" ${wh === 8 ? "selected" : ""}>8h Daily</option>
+              <option value="9" ${wh === 9 ? "selected" : ""}>9h Daily</option>
+              <option value="10" ${wh === 10 ? "selected" : ""}>10h Daily</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-gray-700 mb-1">Custom Working Hours</label>
+            <input id="attCustomHoursInput" type="number" step="0.5" min="1" max="16" placeholder="e.g. 8.5 or 11"
+              class="w-full px-3 py-2 rounded-xl border border-gray-200">
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+          <label class="inline-flex items-center gap-2 cursor-pointer text-gray-700 font-medium">
+            <input type="checkbox" id="attShift8to8Toggle" ${shift8to8 ? "checked" : ""} class="w-4 h-4">
+            <span>Enable 8am – 8pm shift</span>
+          </label>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white font-semibold cursor-pointer">
+            Save Working Hours
+          </button>
+        </div>
+      </form>
+    ` : ""}
+  `;
+
+  // Place right after the 4 KPI cards row if present
+  const kpiRow = rootWrap.querySelector(".grid.grid-cols-2.lg\:grid-cols-4");
+  if (kpiRow && kpiRow.nextElementSibling) {
+    rootWrap.insertBefore(card, kpiRow.nextElementSibling);
+  } else {
+    rootWrap.appendChild(card);
+  }
+}
+
+const _origRenderAttendanceSection = renderAttendanceSection;
+renderAttendanceSection = async function () {
+  await syncZenAttendanceShiftPolicy();
+  await _origRenderAttendanceSection();
+  injectZenAttendanceShiftCard();
+};
+
+const _origLoadWeeklyAttendanceHistory = loadWeeklyAttendanceHistory;
+loadWeeklyAttendanceHistory = async function () {
+  await _origLoadWeeklyAttendanceHistory();
+  const wh = getZenShiftHours();
+  const listEl = document.getElementById("monthlyHistoryCards");
+  if (listEl) {
+    listEl.querySelectorAll("span.text-\[11px\].text-gray-400").forEach(sp => {
+      if (/^\/\s*\d+(?:\.\d+)?h$/i.test((sp.textContent || "").trim())) {
+        sp.textContent = `/ ${wh}h`;
+      }
+    });
+  }
+};
+// === ZEN_ATTENDANCE_SHIFT_END ===

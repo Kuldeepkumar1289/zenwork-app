@@ -708,6 +708,7 @@ async function loadWeeklyAttendanceHistory() {
 window.loadMonthlyAttendanceHistory = () => loadWeeklyAttendanceHistory();
 
 
+
 // === ZEN_ATTENDANCE_SHIFT_START ===
 const ZEN_WH_KEY = "zenwork_daily_working_hours_v1";
 const ZEN_SHIFT_KEY = "zenwork_shift_8am_8pm_v1";
@@ -752,33 +753,23 @@ async function saveZenAttendanceShiftPolicy(e) {
   await renderAttendanceSection();
 }
 
-function injectZenAttendanceShiftCard() {
-  const container = document.getElementById("section-dynamic");
-  if (!container || document.getElementById("zenAttendanceShiftCard")) return;
-  const rootWrap = container.firstElementChild;
-  if (!rootWrap) return;
-
+function buildShiftPolicyCardHtml(prefix) {
   const wh = getZenShiftHours();
   const shift8to8 = isZen8to8ShiftEnabled();
-  const isAdmin = currentUser && currentUser.role_tier === "ADMIN";
-
-  const card = document.createElement("div");
-  card.id = "zenAttendanceShiftCard";
-  card.className = "bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5";
-  card.innerHTML = `
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[#F0F4F2]">
-      <div>
-        <h2 class="text-sm font-semibold text-gray-900">Shift &amp; Daily Working Hours</h2>
-        <p class="text-xs text-gray-500 mt-0.5">
-          ${shift8to8 ? "Shift Window: <strong class='text-gray-900'>8:00 AM – 8:00 PM</strong> · " : ""}Daily Login Target: <strong class="text-gray-900">${wh}h</strong>
-        </p>
+  return `
+    <div id="${prefix}ShiftPolicyCard" class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5 mt-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[#F0F4F2]">
+        <div>
+          <h2 class="text-sm font-semibold text-gray-900">Shift &amp; Daily Working Hours</h2>
+          <p class="text-xs text-gray-500 mt-0.5">
+            ${shift8to8 ? "Shift Window: <strong class='text-gray-900'>8:00 AM – 8:00 PM</strong> · " : ""}Daily Login Target: <strong class="text-gray-900">${wh}h</strong>
+          </p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          ${shift8to8 ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EBF3EF] text-[#1E6B52]">8am – 8pm Shift</span>` : ""}
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-800">${wh}h / day</span>
+        </div>
       </div>
-      <div class="flex items-center gap-2 flex-wrap">
-        ${shift8to8 ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EBF3EF] text-[#1E6B52]">8am – 8pm Shift</span>` : ""}
-        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-800">${wh}h / day</span>
-      </div>
-    </div>
-    ${isAdmin ? `
       <form onsubmit="saveZenAttendanceShiftPolicy(event)" class="mt-3.5 space-y-3 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -805,15 +796,23 @@ function injectZenAttendanceShiftCard() {
           </button>
         </div>
       </form>
-    ` : ""}
+    </div>
   `;
+}
 
-  // Place right after the 4 KPI cards row if present
-  const kpiRow = rootWrap.querySelector(".grid.grid-cols-2.lg\:grid-cols-4");
-  if (kpiRow && kpiRow.nextElementSibling) {
-    rootWrap.insertBefore(card, kpiRow.nextElementSibling);
+function injectZenAttendanceShiftCard() {
+  const container = document.getElementById("section-dynamic");
+  if (!container || document.getElementById("zenAttShiftPolicyCard")) return;
+
+  const wrapper = document.createElement("div");
+  wrapper.innerHTML = buildShiftPolicyCardHtml("zenAtt");
+  const card = wrapper.firstElementChild;
+
+  const secBanner = document.getElementById("attSecurityBanner");
+  if (secBanner && secBanner.parentElement) {
+    secBanner.insertAdjacentElement("afterend", card);
   } else {
-    rootWrap.appendChild(card);
+    container.appendChild(card);
   }
 }
 
@@ -830,7 +829,7 @@ loadWeeklyAttendanceHistory = async function () {
   const wh = getZenShiftHours();
   const listEl = document.getElementById("monthlyHistoryCards");
   if (listEl) {
-    listEl.querySelectorAll("span.text-\[11px\].text-gray-400").forEach(sp => {
+    listEl.querySelectorAll("span").forEach(sp => {
       if (/^\/\s*\d+(?:\.\d+)?h$/i.test((sp.textContent || "").trim())) {
         sp.textContent = `/ ${wh}h`;
       }

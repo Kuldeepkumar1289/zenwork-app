@@ -250,3 +250,24 @@ async function deleteUserByAdmin(userId, name) {
         if (typeof showToast === "function") showToast(err.message, "error");
     }
 }
+
+// === ZEN_ADMIN_SHIFT_START ===
+const _origRenderAdminSection = renderAdminSection;
+renderAdminSection = async function () {
+  await _origRenderAdminSection();
+  const container = document.getElementById("section-dynamic");
+  if (!container || !currentUser || currentUser.role_tier !== "ADMIN") return;
+  if (document.getElementById("zenAdmShiftPolicyCard")) return;
+  if (typeof buildShiftPolicyCardHtml === "function") {
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML = buildShiftPolicyCardHtml("zenAdm");
+    const card = wrapper.firstElementChild;
+    const ipForm = document.getElementById("admOfficeAllowedIps")?.closest("div.bg-white");
+    if (ipForm && ipForm.parentElement) {
+      ipForm.insertAdjacentElement("afterend", card);
+    } else {
+      container.appendChild(card);
+    }
+  }
+};
+// === ZEN_ADMIN_SHIFT_END ===

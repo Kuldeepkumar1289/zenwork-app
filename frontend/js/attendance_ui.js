@@ -536,6 +536,8 @@ function zenApplyPunchState(att) {
 
 // __zenAttendanceWeeklyPagination
 let zenAttWeekOffset = 0;
+let zenSelectedAttDate = null;
+let zenCachedWeekDays = [];
 
 function getAttWeekBounds(offset = 0) {
   const now = new Date();
@@ -565,8 +567,130 @@ function toIsoLocalDate(d) {
 
 function shiftAttendanceWeek(delta) {
   zenAttWeekOffset = delta === 0 ? 0 : zenAttWeekOffset + delta;
+  zenSelectedAttDate = null;
   loadWeeklyAttendanceHistory();
 }
+
+function _zenFmtClock(iso, fallbackText) {
+  if (!iso) return `<span class="text-gray-600 font-semibold">${fallbackText || "--:--"}</span>`;
+  const s = iso.endsWith("Z") ? iso : iso + "Z";
+  return new Date(s).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function _zenFmtDateLabel(dStr) {
+  const d = new Date(dStr + "T00:00:00");
+  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+
+function _zenBuildDayRowHtml(r, todayIso) {
+  const hrs = Number(r.total_hours || 0);
+  const isLive = !r.punch_out && Boolean(r.punch_in);
+  const isToday = r.date === todayIso;
+  const pct = Math.min(100, Math.round((hrs / 8) * 100));
+  const statusStyles = {
+    PRESENT: "bg-[#E6F4EA] text-[#1E6B52]",
+    HALF_DAY: "bg-amber-50 text-amber-700",
+    ON_LEAVE: "bg-purple-50 text-purple-700",
+    ABSENT: "bg-red-50 text-red-700",
+    UPCOMING: "bg-slate-100 text-slate-500",
+    NO_LOG: "bg-gray-100 text-gray-500"
+  };
+  const statusLabel = isLive
+    ? "ACTIVE"
+    : r.status === "NO_LOG"
+    ? "NO PUNCH"
+    : (r.status || "PRESENT").replace("_", " ");
+
+  const rowBorder = isLive || isToday
+    ? "border-[#1E6B52]/60 bg-[#FCFDFC]"
+    : "border-[#E6ECE8] bg-[#FCFDFC]";
+
+  const noteBadge = r.notes && r.notes !== "Checked in via Zenwork"
+    ? `<span class="px-2 py-0.5 rounded-md bg-[#F2F8F5] text-[11px] text-[#1E6B52] font-medium">${r.notes}</span>`
+    : "";
+
+  return `
+    <div class="p-3.5 rounded-2xl border ${rowBorder}">
+      <div class="flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-sm font-bold text-gray-900">${_zenFmtDateLabel(r.date)}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${statusStyles[r.status] || "bg-gray-100 text-gray-700"}">
+              ${statusLabel}
+            </span>
+            ${noteBadge}
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span ${isLive ? 'id="liveShiftRowTimer"' : ''} class="text-sm font-extrabold text-[#1E6B52] tabular-nums">${_fmtHrsPretty(hrs)}</span>
+            <span class="text-[11px] text-gray-400">/ 8h</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 text-xs text-gray-600">
+          <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium">
+            In: <strong class="text-gray-900">${r.punch_in ? _zenFmtClock(r.punch_in) : "--:--"}</strong>
+          </span>
+          <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium">
+            Out: ${r.punch_out ? _zenFmtClock(r.punch_out) : _zenFmtClock(null, isLive ? "Active Shift" : "--:--")}
+          </span>
+        </div>
+
+        <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+          <div ${isLive ? 'id="liveShiftRowBar"' : ''} class="h-full bg-[#1E6B52] rounded-full transition-all" style="width: ${pct}%"></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function _zenRenderWeekListBody(todayIso) {
+  const bodyEl = document.getElementById("zenWeekRowsContainer");
+  if (!bodyEl) return;
+
+  if (zenSelectedAttDate) {
+    const picked = zenCachedWeekDays.find((d) => d.date === zenSelectedAttDate);
+    if (picked) {
+      bodyEl.innerHTML = `
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2 px-1">
+            <span class="text-xs font-semibold text-gray-600">Selected Day Login Detail</span>
+            <button type="button" onclick="selectAttendanceWeekDay(null)"
+              class="text-xs font-semibold text-[#1E6B52] hover:underline cursor-pointer">Show All 7 Days</button>
+          </div>
+          ${_zenBuildDayRowHtml(picked, todayIso)}
+        </div>
+      `;
+      if (typeof window.__zenTickLiveClock === "function") window.__zenTickLiveClock();
+      return;
+    }
+  }
+
+  bodyEl.innerHTML = `<div class="space-y-2">${zenCachedWeekDays.map((r) => _zenBuildDayRowHtml(r, todayIso)).join("")}</div>`;
+  if (typeof window.__zenTickLiveClock === "function") window.__zenTickLiveClock();
+}
+
+function selectAttendanceWeekDay(isoDate) {
+  if (!isoDate || zenSelectedAttDate === isoDate) {
+    zenSelectedAttDate = null;
+  } else {
+    zenSelectedAttDate = isoDate;
+  }
+
+  const todayIso = toIsoLocalDate(new Date());
+  document.querySelectorAll("[data-zen-week-day]").forEach((btn) => {
+    const dIso = btn.getAttribute("data-zen-week-day");
+    const isSelected = zenSelectedAttDate === dIso;
+    const isToday = dIso === todayIso;
+    btn.classList.toggle("ring-2", isSelected);
+    btn.classList.toggle("ring-[#1E6B52]", isSelected);
+    btn.classList.toggle("bg-[#EBF3EF]", isSelected);
+    btn.classList.toggle("border-[#1E6B52]", isSelected || isToday);
+  });
+
+  _zenRenderWeekListBody(todayIso);
+}
+
+window.selectAttendanceWeekDay = selectAttendanceWeekDay;
 
 async function loadWeeklyAttendanceHistory() {
   const listEl = document.getElementById("monthlyHistoryCards");
@@ -632,6 +756,11 @@ async function loadWeeklyAttendanceHistory() {
       }
     }
 
+    zenCachedWeekDays = weekDays;
+    if (zenSelectedAttDate && !weekDays.some((d) => d.date === zenSelectedAttDate)) {
+      zenSelectedAttDate = null;
+    }
+
     const loggedDaysCount = weekDays.filter((r) => !r._isPlaceholder || r.punch_in).length;
     const weekTotalHrs = weekDays.reduce((sum, r) => sum + (Number(r.total_hours) || 0), 0);
 
@@ -651,101 +780,30 @@ async function loadWeeklyAttendanceHistory() {
       <div class="grid grid-cols-7 gap-1.5 mb-3">
         ${weekDays.map((d) => {
           const isToday = d.date === todayIso;
-          const isLiveDay = !d.punch_out && Boolean(d.punch_in);
+          const isSelected = zenSelectedAttDate === d.date;
           const dayShort = d._dateObj.toLocaleDateString("en-US", { weekday: "short" });
           const dayNum = d._dateObj.getDate();
-          const cardCls = isLiveDay
-            ? "bg-emerald-50/70 border-[#1E6B52] text-gray-900"
+          const cardCls = isSelected
+            ? "bg-[#EBF3EF] border-[#1E6B52] ring-2 ring-[#1E6B52] text-gray-900"
             : isToday
             ? "bg-[#F2F8F5] border-[#1E6B52] text-gray-900"
             : d._isPlaceholder
-            ? "bg-[#F9FBFA] border-[#ECEFEF] text-gray-400"
-            : "bg-white border-[#E6ECE8] text-gray-800";
+            ? "bg-[#F9FBFA] border-[#ECEFEF] text-gray-500 hover:border-[#C5D8CE]"
+            : "bg-white border-[#E6ECE8] text-gray-800 hover:border-[#C5D8CE]";
 
           return `
-            <div class="px-2 py-2 rounded-xl border ${cardCls} text-center">
+            <button type="button" data-zen-week-day="${d.date}" onclick="selectAttendanceWeekDay('${d.date}')"
+              class="px-2 py-2.5 rounded-xl border ${cardCls} text-center cursor-pointer transition">
               <div class="text-[10px] font-bold uppercase tracking-wide">${dayShort}</div>
               <div class="text-xs font-extrabold mt-0.5">${dayNum}</div>
-              <div class="text-[10px] font-semibold mt-0.5 truncate">
-                ${isLiveDay ? "Active" : d._isPlaceholder ? (d._isFuture ? "—" : "Off/Nil") : `${Number(d.total_hours || 0).toFixed(1)}h`}
-              </div>
-            </div>
+            </button>
           `;
         }).join("")}
       </div>
     `;
 
-    const fmtClock = (iso, fallbackText) => {
-      if (!iso) return `<span class="text-gray-600 font-semibold">${fallbackText || "--:--"}</span>`;
-      const s = iso.endsWith("Z") ? iso : iso + "Z";
-      return new Date(s).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    };
-
-    const fmtDate = (dStr) => {
-      const d = new Date(dStr + "T00:00:00");
-      return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-    };
-
-    const statusStyles = {
-      PRESENT: "bg-[#E6F4EA] text-[#1E6B52]",
-      HALF_DAY: "bg-amber-50 text-amber-700",
-      ON_LEAVE: "bg-purple-50 text-purple-700",
-      ABSENT: "bg-red-50 text-red-700",
-      UPCOMING: "bg-slate-100 text-slate-500",
-      NO_LOG: "bg-gray-100 text-gray-500"
-    };
-
-    const rowsHtml = weekDays.map((r) => {
-      const hrs = Number(r.total_hours || 0);
-      const isLive = !r.punch_out && Boolean(r.punch_in);
-      const isToday = r.date === todayIso;
-      const pct = Math.min(100, Math.round((hrs / 8) * 100));
-      const statusLabel = isLive
-        ? "ACTIVE"
-        : r.status === "NO_LOG"
-        ? "NO PUNCH"
-        : (r.status || "PRESENT").replace("_", " ");
-
-      const rowBorder = isLive || isToday
-        ? "border-[#1E6B52]/60 bg-[#FCFDFC]"
-        : "border-[#E6ECE8] bg-[#FCFDFC]";
-
-      return `
-        <div class="p-3.5 rounded-2xl border ${rowBorder}">
-          <div class="flex flex-col gap-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm font-bold text-gray-900">${fmtDate(r.date)}</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${statusStyles[r.status] || "bg-gray-100 text-gray-700"}">
-                  ${statusLabel}
-                </span>
-              </div>
-              <div class="flex items-baseline gap-1.5">
-                <span ${isLive ? 'id="liveShiftRowTimer"' : ''} class="text-sm font-extrabold text-[#1E6B52] tabular-nums">${_fmtHrsPretty(hrs)}</span>
-                <span class="text-[11px] text-gray-400">/ 8h</span>
-              </div>
-            </div>
-
-            <div class="flex items-center justify-between gap-3 text-xs text-gray-600">
-              <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium">
-                In: <strong class="text-gray-900">${r.punch_in ? fmtClock(r.punch_in) : "--:--"}</strong>
-              </span>
-              <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium">
-                Out: ${r.punch_out ? fmtClock(r.punch_out) : fmtClock(null, isLive ? "Active Shift" : "--:--")}
-              </span>
-            </div>
-
-            <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-              <div ${isLive ? 'id="liveShiftRowBar"' : ''} class="h-full bg-[#1E6B52] rounded-full transition-all" style="width: ${pct}%"></div>
-            </div>
-          </div>
-        </div>
-      `;
-    }).join("");
-
-    listEl.innerHTML = weekNavHtml + weekStripHtml + `<div class="space-y-2">${rowsHtml}</div>`;
-
-    if (typeof window.__zenTickLiveClock === "function") window.__zenTickLiveClock();
+    listEl.innerHTML = weekNavHtml + weekStripHtml + `<div id="zenWeekRowsContainer"></div>`;
+    _zenRenderWeekListBody(todayIso);
   } catch (err) {
     listEl.innerHTML = weekNavHtml + `<p class="py-4 text-center text-xs text-red-500">Could not load attendance log.</p>`;
   }

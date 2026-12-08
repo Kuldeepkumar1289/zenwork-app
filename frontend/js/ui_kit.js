@@ -130,10 +130,13 @@ window.LivePresence = (() => {
           punch_in: todayAttendance.punch_in
         };
       } else if (todayAttendance.punch_out) {
+        const hrsFmt = typeof formatDuration === "function"
+          ? formatDuration(todayAttendance.total_hours)
+          : `${todayAttendance.total_hours || 0}h`;
         statusById[uid] = {
           ...(statusById[uid] || {}),
           state: "CHECKED_OUT",
-          label: `Checked out (${todayAttendance.total_hours || 0}h)`,
+          label: `Checked out (${hrsFmt})`,
           punch_in: todayAttendance.punch_in
         };
       }

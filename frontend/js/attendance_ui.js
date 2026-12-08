@@ -187,6 +187,25 @@ async function zenVerifyAndPunch() {
       return;
     }
 
+    // ALREADY CHECKED OUT TODAY: Lock re-check-in until next day
+    if (todayAttendance && todayAttendance.punch_in && todayAttendance.punch_out) {
+      if (desktopBtn) {
+        desktopBtn.textContent = "Shift Completed";
+        desktopBtn.disabled = true;
+        desktopBtn.setAttribute("disabled", "true");
+        desktopBtn.classList.add("opacity-60", "cursor-not-allowed");
+      }
+      if (mobileBtn) {
+        mobileBtn.textContent = "Completed";
+        mobileBtn.disabled = true;
+        mobileBtn.setAttribute("disabled", "true");
+      }
+      if (typeof showToast === "function") {
+        showToast("Today's shift is already checked out. Multiple check-ins are not allowed in a day.", "info");
+      }
+      return;
+    }
+
     // CHECK-IN FLOW: Check Wi-Fi + WFH + Face status first
     const statusInfo = await apiRequest("/attendance/verification-status");
 
@@ -506,9 +525,10 @@ async function reviewLeaveAction(requestId, status) {
 
 function zenApplyPunchState(att) {
   const btn = document.getElementById("punchActionBtn");
+  const mBtn = document.getElementById("mobileCheckInBtn");
   const statusLabel = document.getElementById("shiftStatusLabel");
   const pulseDot = document.getElementById("livePulseDot");
-  if (!btn) return;
+  if (!btn && !mBtn) return;
 
   if (!att) {
     btn.textContent = "Check in";
@@ -525,10 +545,17 @@ function zenApplyPunchState(att) {
     if (statusLabel) statusLabel.textContent = "Checked in";
     if (pulseDot) pulseDot.className = "w-1.5 h-1.5 rounded-full bg-[#1E6B52] animate-pulse";
   } else {
-    btn.textContent = "Shift Completed";
-    btn.disabled = true;
-    btn.setAttribute("disabled", "true");
-    btn.classList.add("opacity-60", "cursor-not-allowed");
+    if (btn) {
+      btn.textContent = "Shift Completed";
+      btn.disabled = true;
+      btn.setAttribute("disabled", "true");
+      btn.classList.add("opacity-60", "cursor-not-allowed");
+    }
+    if (mBtn) {
+      mBtn.textContent = "Completed";
+      mBtn.disabled = true;
+      mBtn.setAttribute("disabled", "true");
+    }
     if (statusLabel) statusLabel.textContent = "Checked out for today";
     if (pulseDot) pulseDot.className = "w-1.5 h-1.5 rounded-full bg-gray-400";
   }

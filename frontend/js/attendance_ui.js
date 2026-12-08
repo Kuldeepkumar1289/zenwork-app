@@ -686,10 +686,6 @@ async function loadWeeklyAttendanceHistory() {
 }
 
 window.loadMonthlyAttendanceHistory = () => loadWeeklyAttendanceHistory();
-
-
-
-
 function openLeaveModal(defaultType = "CASUAL") {
   const modal = document.getElementById("leaveModal");
   const select = document.getElementById("leaveType");
@@ -699,6 +695,32 @@ function openLeaveModal(defaultType = "CASUAL") {
 
 function closeLeaveModal() {
   document.getElementById("leaveModal")?.classList.add("hidden");
+}
+
+async function handleLeaveSubmit(e) {
+  e.preventDefault();
+  const payload = {
+    leave_type: document.getElementById("leaveType").value,
+    start_date: document.getElementById("leaveStartDate").value,
+    end_date: document.getElementById("leaveEndDate").value,
+    reason: document.getElementById("leaveReason").value.trim()
+  };
+
+  try {
+    await apiRequest("/attendance/leaves", "POST", payload);
+    closeLeaveModal();
+    e.target.reset();
+    if (typeof showToast === "function") {
+      showToast("Leave / WFH request submitted.", "success");
+    }
+    await Promise.all([loadLeavesData(), loadQuotasData()]);
+  } catch (err) {
+    if (typeof showToast === "function") {
+      showToast("Failed to submit: " + err.message, "error");
+    } else {
+      alert("Failed to submit: " + err.message);
+    }
+  }
 }
 
 function ensureRegularizeModal() {
@@ -798,115 +820,6 @@ async function handleRegularizeSubmit(e) {
 
 window.openLeaveModal = openLeaveModal;
 window.closeLeaveModal = closeLeaveModal;
-window.openRegularizeModal = openRegularizeModal;
-window.closeRegularizeModal = closeRegularizeModal;
-function openLeaveModal(defaultType = "CASUAL") {
-  const modal = document.getElementById("leaveModal");
-  const select = document.getElementById("leaveType");
-  if (select) select.value = defaultType;
-  if (modal) modal.classList.remove("hidden");
-}
-
-function closeLeaveModal() {
-  document.getElementById("leaveModal")?.classList.add("hidden");
-}
-
-function ensureRegularizeModal() {
-  if (document.getElementById("regularizeModal")) return;
-
-  const modal = document.createElement("div");
-  modal.id = "regularizeModal";
-  modal.className = "hidden fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50";
-  modal.innerHTML = `
-    <div class="bg-white rounded-2xl border border-[#E6ECE8] w-full max-w-md p-5 sm:p-6 shadow-xl">
-      <div class="flex items-center justify-between mb-4">
-        <div>
-          <h3 class="text-base font-semibold text-gray-900">Attendance Regularization</h3>
-          <p class="text-[11px] text-gray-500 mt-0.5">Request correction for a missed punch-in or punch-out.</p>
-        </div>
-        <button type="button" onclick="closeRegularizeModal()" class="text-gray-400 hover:text-gray-700 text-lg cursor-pointer">&times;</button>
-      </div>
-      <form id="regularizeForm" class="space-y-3.5 text-xs">
-        <div>
-          <label class="block font-medium text-gray-700 mb-1">Attendance Date</label>
-          <input type="date" id="regDate" required class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#1E6B52] focus:outline-none">
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-medium text-gray-700 mb-1">Punch In Time</label>
-            <input type="time" id="regPunchIn" required class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#1E6B52] focus:outline-none">
-          </div>
-          <div>
-            <label class="block font-medium text-gray-700 mb-1">Punch Out Time</label>
-            <input type="time" id="regPunchOut" required class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#1E6B52] focus:outline-none">
-          </div>
-        </div>
-        <div>
-          <label class="block font-medium text-gray-700 mb-1">Reason for Regularization</label>
-          <textarea id="regReason" rows="2" required placeholder="e.g. Missed check-out due to network drop or client call..."
-            class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#1E6B52] focus:outline-none"></textarea>
-        </div>
-        <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeRegularizeModal()" class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 cursor-pointer">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white font-semibold cursor-pointer">Submit Request</button>
-        </div>
-      </form>
-    </div>
-  `;
-
-  document.body.appendChild(modal);
-  document.getElementById("regularizeForm").addEventListener("submit", handleRegularizeSubmit);
-}
-
-function openRegularizeModal() {
-  ensureRegularizeModal();
-  const dateInput = document.getElementById("regDate");
-  if (dateInput && !dateInput.value) {
-    dateInput.value = new Date().toISOString().split("T")[0];
-  }
-  document.getElementById("regularizeModal")?.classList.remove("hidden");
-}
-
-function closeRegularizeModal() {
-  document.getElementById("regularizeModal")?.classList.add("hidden");
-}
-
-async function handleRegularizeSubmit(e) {
-  e.preventDefault();
-  const dateVal = document.getElementById("regDate").value;
-  const inTime = document.getElementById("regPunchIn").value;
-  const outTime = document.getElementById("regPunchOut").value;
-  const reasonVal = document.getElementById("regReason").value.trim();
-
-  const payload = {
-    date: dateVal,
-    punch_in: `${dateVal}T${inTime}:00`,
-    punch_out: `${dateVal}T${outTime}:00`,
-    reason: reasonVal
-  };
-
-  try {
-    await apiRequest("/attendance/regularize", "POST", payload);
-    closeRegularizeModal();
-    e.target.reset();
-    if (typeof showToast === "function") {
-      showToast("Regularization request submitted for review.", "success");
-    } else {
-      alert("Regularization request submitted for review.");
-    }
-    if (typeof loadWeeklyAttendanceHistory === "function") {
-      await loadWeeklyAttendanceHistory();
-    }
-  } catch (err) {
-    if (typeof showToast === "function") {
-      showToast("Failed to submit regularization: " + err.message, "error");
-    } else {
-      alert("Failed to submit regularization: " + err.message);
-    }
-  }
-}
-
-window.openLeaveModal = openLeaveModal;
-window.closeLeaveModal = closeLeaveModal;
+window.handleLeaveSubmit = handleLeaveSubmit;
 window.openRegularizeModal = openRegularizeModal;
 window.closeRegularizeModal = closeRegularizeModal;

@@ -106,7 +106,6 @@ async def global_exception_handler(request: Request, exc: Exception):
         status_code=500,
         content={"detail": f"Server Error: {str(exc)}"},
         headers={
-            "Access-Control-Allow-Origin": request.headers.get("origin", "*"),
             "Access-Control-Allow-Credentials": "true",
         },
     )
@@ -130,7 +129,6 @@ _zen_spec.loader.exec_module(_zen_cache)
 def _zen_cors_headers(request: _ZenCacheRequest, extra: dict = None) -> dict:
     origin = request.headers.get("origin") or "*"
     hdrs = {
-        "Access-Control-Allow-Origin": origin,
         "Access-Control-Allow-Credentials": "true",
         "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
         "Access-Control-Allow-Headers": "*",

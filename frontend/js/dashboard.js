@@ -943,13 +943,17 @@ function zenApplyPunchState(att) {
   }
 }
 
-(function zenHideDashboardPerfCard() {
-  function hideCard() {
-    const el = document.getElementById("analyticsBigScore");
-    const card = el ? el.closest("section.card") : null;
-    if (card) card.style.display = "none";
+(function zenBalanceDashboardGrid() {
+  function balanceRow() {
+    const scoreEl = document.getElementById("analyticsBigScore");
+    const perfCard = scoreEl ? scoreEl.closest("section.card") : null;
+    const twoCol = perfCard ? perfCard.closest(".two-col") : null;
+    if (perfCard) perfCard.style.display = "none";
+    if (twoCol) {
+      twoCol.style.gridTemplateColumns = "minmax(0, 1fr)";
+    }
   }
-  hideCard();
-  document.addEventListener("DOMContentLoaded", hideCard);
-  setTimeout(hideCard, 500);
+  balanceRow();
+  document.addEventListener("DOMContentLoaded", balanceRow);
+  setTimeout(balanceRow, 400);
 })();

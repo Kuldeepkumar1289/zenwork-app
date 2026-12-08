@@ -594,7 +594,7 @@ async function loadWeeklyAttendanceHistory() {
       <div class="flex items-center gap-2">
         ${zenAttWeekOffset !== 0
           ? `<button type="button" onclick="shiftAttendanceWeek(0)" class="px-3 py-1 rounded-full border border-[#1E6B52] text-[#1E6B52] text-[11px] font-bold cursor-pointer">This Week</button>`
-          : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6F4EA] text-[#1E6B52] text-[11px] font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-[#1E6B52] animate-ping"></span>Live Week (Mon - Sun)</span>`}
+          : `<span class="px-2.5 py-1 rounded-full bg-[#E6F4EA] text-[#1E6B52] text-[11px] font-semibold">Mon - Sun</span>`}
       </div>
     </div>
   `;
@@ -647,7 +647,6 @@ async function loadWeeklyAttendanceHistory() {
       if (timerEl) timerEl.textContent = _fmtHrsPretty(todayRec.total_hours);
     }
 
-    // Top 7-Day Compact Strip for Whole Week Glance
     const weekStripHtml = `
       <div class="grid grid-cols-7 gap-1.5 mb-3">
         ${weekDays.map((d) => {
@@ -656,7 +655,7 @@ async function loadWeeklyAttendanceHistory() {
           const dayShort = d._dateObj.toLocaleDateString("en-US", { weekday: "short" });
           const dayNum = d._dateObj.getDate();
           const cardCls = isLiveDay
-            ? "bg-emerald-50/90 border-emerald-500 ring-2 ring-emerald-200 text-emerald-950"
+            ? "bg-emerald-50/70 border-[#1E6B52] text-gray-900"
             : isToday
             ? "bg-[#F2F8F5] border-[#1E6B52] text-gray-900"
             : d._isPlaceholder
@@ -664,14 +663,11 @@ async function loadWeeklyAttendanceHistory() {
             : "bg-white border-[#E6ECE8] text-gray-800";
 
           return `
-            <div class="px-2 py-2 rounded-xl border ${cardCls} text-center transition">
-              <div class="text-[10px] font-bold uppercase tracking-wide flex items-center justify-center gap-1">
-                <span>${dayShort}</span>
-                ${isLiveDay ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping"></span>` : ""}
-              </div>
+            <div class="px-2 py-2 rounded-xl border ${cardCls} text-center">
+              <div class="text-[10px] font-bold uppercase tracking-wide">${dayShort}</div>
               <div class="text-xs font-extrabold mt-0.5">${dayNum}</div>
               <div class="text-[10px] font-semibold mt-0.5 truncate">
-                ${isLiveDay ? "LIVE" : d._isPlaceholder ? (d._isFuture ? "—" : "Off/Nil") : `${Number(d.total_hours || 0).toFixed(1)}h`}
+                ${isLiveDay ? "Active" : d._isPlaceholder ? (d._isFuture ? "—" : "Off/Nil") : `${Number(d.total_hours || 0).toFixed(1)}h`}
               </div>
             </div>
           `;
@@ -679,10 +675,8 @@ async function loadWeeklyAttendanceHistory() {
       </div>
     `;
 
-    const fmtClock = (iso, isLive) => {
-      if (!iso) return isLive
-        ? `<span class="inline-flex items-center gap-1 text-emerald-700 font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>Active Shift</span>`
-        : `<span class="text-gray-400">--:--</span>`;
+    const fmtClock = (iso, fallbackText) => {
+      if (!iso) return `<span class="text-gray-600 font-semibold">${fallbackText || "--:--"}</span>`;
       const s = iso.endsWith("Z") ? iso : iso + "Z";
       return new Date(s).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     };
@@ -707,51 +701,42 @@ async function loadWeeklyAttendanceHistory() {
       const isToday = r.date === todayIso;
       const pct = Math.min(100, Math.round((hrs / 8) * 100));
       const statusLabel = isLive
-        ? "LIVE TRACKING"
+        ? "ACTIVE"
         : r.status === "NO_LOG"
         ? "NO PUNCH"
         : (r.status || "PRESENT").replace("_", " ");
 
-      const rowBorder = isLive
-        ? "border-2 border-emerald-500 bg-gradient-to-r from-emerald-50/80 via-[#FCFDFC] to-emerald-50/40 shadow-sm"
-        : isToday
-        ? "border-[#1E6B52]/50 bg-[#FCFDFC]"
+      const rowBorder = isLive || isToday
+        ? "border-[#1E6B52]/60 bg-[#FCFDFC]"
         : "border-[#E6ECE8] bg-[#FCFDFC]";
 
       return `
-        <div class="p-3.5 rounded-2xl border ${rowBorder} transition">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-            <div class="space-y-1.5 min-w-0">
+        <div class="p-3.5 rounded-2xl border ${rowBorder}">
+          <div class="flex flex-col gap-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-sm font-bold text-gray-900">${fmtDate(r.date)}</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${statusStyles[r.status] || "bg-gray-100 text-gray-700"}">
                   ${statusLabel}
                 </span>
-                ${isLive ? `
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white tracking-wide">
-                    <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
-                    LIVE SHIFT
-                  </span>
-                ` : ""}
               </div>
-              <div class="flex flex-wrap items-center gap-2 text-xs text-gray-600">
-                <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium">
-                  In: <strong class="text-gray-900">${r.punch_in ? fmtClock(r.punch_in, false) : "--:--"}</strong>
-                </span>
-                <span class="text-gray-400">&rarr;</span>
-                <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium">
-                  Out: ${r.punch_out ? fmtClock(r.punch_out, false) : fmtClock(null, isLive)}
-                </span>
-              </div>
-            </div>
-            <div class="sm:text-right sm:min-w-[155px] pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F0F4F2] shrink-0">
-              <div class="flex sm:justify-end items-baseline gap-1.5">
-                <span ${isLive ? 'id="liveShiftRowTimer"' : ''} class="text-base font-extrabold ${isLive ? "text-emerald-700" : "text-[#1E6B52]"} tabular-nums">${_fmtHrsPretty(hrs)}</span>
+              <div class="flex items-baseline gap-1.5">
+                <span ${isLive ? 'id="liveShiftRowTimer"' : ''} class="text-sm font-extrabold text-[#1E6B52] tabular-nums">${_fmtHrsPretty(hrs)}</span>
                 <span class="text-[11px] text-gray-400">/ 8h</span>
               </div>
-              <div class="w-full sm:w-36 h-2 bg-gray-100 rounded-full overflow-hidden mt-1.5 sm:ml-auto">
-                <div ${isLive ? 'id="liveShiftRowBar"' : ''} class="h-full ${isLive ? "bg-emerald-600 animate-pulse" : "bg-[#1E6B52]"} rounded-full transition-all" style="width: ${pct}%"></div>
-              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 text-xs text-gray-600">
+              <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium">
+                In: <strong class="text-gray-900">${r.punch_in ? fmtClock(r.punch_in) : "--:--"}</strong>
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium">
+                Out: ${r.punch_out ? fmtClock(r.punch_out) : fmtClock(null, isLive ? "Active Shift" : "--:--")}
+              </span>
+            </div>
+
+            <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+              <div ${isLive ? 'id="liveShiftRowBar"' : ''} class="h-full bg-[#1E6B52] rounded-full transition-all" style="width: ${pct}%"></div>
             </div>
           </div>
         </div>

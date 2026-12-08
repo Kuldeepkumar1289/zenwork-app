@@ -1,393 +1,254 @@
 # Zenwork Workspace
 
-Zenwork Workspace is a full-stack employee operations platform for organizations. It combines task delegation, attendance and leave management, team communication, scheduling, performance reporting, and workspace administration.
-
-The frontend is a static HTML/CSS/JavaScript app. The backend is a FastAPI service backed by SQLAlchemy. API schemas are published by FastAPI as OpenAPI, Swagger UI, and ReDoc.
+Zenwork is a browser-based workspace for employee operations. It brings task delegation, attendance, team communication, calendar events, and organization-level reporting together in one dashboard.
 
 ## Contents
 
-- [Live application](#live-application)
-- [Product areas](#product-areas)
-- [Local development](#local-development)
-- [Authentication and roles](#authentication-and-roles)
-- [API reference](#api-reference)
-- [Data, files, and background jobs](#data-files-and-background-jobs)
-- [Deployment notes](#deployment-notes)
+- [Live Application](#live-application)
+- [Capabilities](#capabilities)
+- [Using the Workspace](#using-the-workspace)
+- [Technology](#technology)
+- [Repository Layout](#repository-layout)
+- [Local Development](#local-development)
+- [Configuration](#configuration)
+- [API Overview](#api-overview)
+- [Deployment on Render](#deployment-on-render)
+- [Operational Notes](#operational-notes)
 - [Verification](#verification)
 
 ## Live Application
 
-- Frontend dashboard: [https://zenwork-frontend-1qja.onrender.com/index.html](https://zenwork-frontend-1qja.onrender.com/index.html)
+- Frontend: [https://zenwork-frontend-1qja.onrender.com/index.html](https://zenwork-frontend-1qja.onrender.com/index.html)
 - Sign in or register: [https://zenwork-frontend-1qja.onrender.com/login.html](https://zenwork-frontend-1qja.onrender.com/login.html)
-- Backend API base: `https://zenwork-app.onrender.com/api/v1`
-- Backend health: [https://zenwork-app.onrender.com/](https://zenwork-app.onrender.com/)
-- Interactive API docs: [https://zenwork-app.onrender.com/docs](https://zenwork-app.onrender.com/docs)
+- API health: [https://zenwork-app.onrender.com/](https://zenwork-app.onrender.com/)
+- Interactive API reference: [https://zenwork-app.onrender.com/docs](https://zenwork-app.onrender.com/docs)
 - ReDoc: [https://zenwork-app.onrender.com/redoc](https://zenwork-app.onrender.com/redoc)
 - OpenAPI JSON: [https://zenwork-app.onrender.com/openapi.json](https://zenwork-app.onrender.com/openapi.json)
 
-The dashboard is the application home after authentication. Use `login.html` to sign in or register a company workspace. Access to the deployed service, its database, and email/media integrations depends on the Render service configuration.
+The frontend is a static HTML, CSS, and JavaScript application. It calls the separately deployed FastAPI service at `https://zenwork-app.onrender.com/api/v1`.
 
-## Product Areas
+## Capabilities
 
-- **Dashboard:** task and attendance summaries, team live status, performance analytics, notices, and workspace alerts.
-- **Tasks:** assignment, status changes, completion review, blockers, attachments, overdue escalation, and task analytics.
-- **Attendance & leaves:** punch in/out, attendance history, leave and work-from-home requests, approvals, balances, and regularization.
-- **Performance:** team scorecards and performance metrics scoped to organizational hierarchy.
-- **Organization:** company hierarchy and member directory.
-- **Calendar and events:** schedule meetings, create workspace events, and collect RSVPs.
-- **Chats and communications:** notices, chat invitations, direct messages, media sharing, and WebSocket notification events.
-- **Queries:** cross-department requests with priority, assignment, and resolution notes.
-- **Admin Control:** company overview, employee management, and administrative task/attendance overrides.
-- **Team & Focus Tools:** a 45-minute focus timer, daily work summary, team workload and availability, client progress-link creation and preview, and teammate appreciation with a leaderboard. Additional blocker/query and chat-to-task operations are available through the Zen API.
-- **Profile and settings:** profile details, avatar, and password change/reset.
+- Account registration, login, password reset, employee administration, profiles, and reporting hierarchy.
+- Task delegation, status tracking, blockers, attachments, deadline escalation, and task analytics.
+- Attendance check-in/check-out, office-network and face verification, leave/WFH requests, and attendance regularization.
+- Team and direct messaging, WebSocket chat updates, and voice/file uploads.
+- Calendar events, RSVPs, organization queries, performance scorecards, and administrator tools.
+- Focus sessions, workload/capacity views, daily pulse summaries, client magic links, and peer kudos.
+
+Access to records and actions is scoped by the signed-in user and their role or reporting hierarchy. The API uses bearer JWTs for authenticated requests.
 
 ## Using the Workspace
 
-The **Team & Focus Tools** panel lets a user enter a title and create a client progress link. The UI uses the API defaults: all company tasks and a seven-day expiry. Existing links can be previewed from the panel. The API supports selecting task IDs, setting an expiry from 1 to 90 days, and revoking links, but those options are not currently provided by this panel. The public portal is read-only; treat its URL as a secret until it expires or is revoked.
+1. Open [the sign-in page](https://zenwork-frontend-1qja.onrender.com/login.html) and register a company workspace. Registration creates its first administrator account.
+2. Sign in as the administrator and use **Admin Control** to add employee accounts, assign roles, and set reporting managers. Share temporary credentials privately and ask employees to change their passwords after signing in.
+3. Employees use the dashboard for shift status, tasks, team activity, notices, and workspace events. Use **Attendance & Leaves** for punch in/out, balances, monthly history, leave/WFH requests, and attendance regularization.
+4. In **Tasks**, review assigned work and update its status. Work requiring approval can be submitted for review; a reviewer can complete it or return it with notes. Report blockers from the task. **Queries** can be used to request cross-department help.
+5. Use **Chats** for invitations, direct messages, and supported media; **Calendar** for meetings; and **Events** for workspace events and RSVPs.
+6. Update personal details under **Profile**, manage passwords in **Settings & support**, and use **Logout** to end the session.
 
-The dashboard's **Performance** view provides the performance scorecard. **Team & Focus Tools** shows team workload and presence, focus state, the daily summary, kudos, and the leaderboard according to the signed-in user's company data.
+Managers and HR can review leave/WFH requests. Team leads, managers, and admins can create client progress links through **Zen Power Suite**. The public portal is read-only; anyone holding its token can view the selected task progress until the link expires or is revoked. Treat the URL as a secret. The API supports selecting task IDs and expiry from 1 to 90 days; the current panel uses its API defaults.
 
-1. Open [the sign-in page](https://zenwork-frontend-1qja.onrender.com/login.html) and choose the company registration option.
-2. Enter the company name, optional company code, administrator name, work email, and a password of at least six characters. Registration creates the company workspace and its first admin account.
-3. Sign in with the new account. In **Admin Control**, create employee accounts and set each employee's role and reporting manager. The UI displays temporary credentials after account creation; share them privately and have each employee change their password after signing in.
-4. Employees sign in using the provided work email and temporary password. Their task, team, and approval views depend on their role and reporting hierarchy.
-
-### Daily employee workflow
-
-1. Sign in at `login.html`. The dashboard shows today's shift, task totals, team activity, notices, and workspace events.
-2. Use **Check in** to begin the work session and **Check out** to end it. **Attendance & Leaves** contains balances, monthly history, leave/WFH requests, and attendance regularization.
-3. Open **Tasks** to review assigned work. Update its status as work progresses. To finish a task requiring review, submit a completion report; it moves to `PENDING_REVIEW`. An authorized reviewer can approve it as `COMPLETED` or return it to `IN_PROGRESS` with review notes.
-4. If work is blocked, report the blocker from the task. Use **Queries** for cross-department help; the Zen Power Suite can create a high-priority query linked to a blocked task, then resolve the query and resume that task together.
-5. Use **Chats** to invite teammates, accept pending invitations, message, and share supported media. Use **Calendar** for meetings and **Events** for workspace events and RSVPs.
-6. Update personal details under **Profile** and change the password under **Settings & support**. Use **Logout** to end the current session.
-
-### Manager, HR, and admin workflows
-
-- Managers and HR can review pending leave/WFH requests from **Attendance & Leaves**. The attendance API also exposes regularization review endpoints.
-- Team leads, managers, and admins can create client progress links in **Zen Power Suite**. Choose a title, optional task IDs, and expiry (1 to 90 days). The public portal is read-only and shows only selected task progress; revoke a link from the suite when access should end. Treat the link as a secret because anyone holding its token can view the portal until it expires or is revoked.
-- Admins can add employees, assign roles and managers, inspect workspace totals, and perform administrative user, task, and attendance actions in **Admin Control**.
-- The dashboard's **Performance** view and the Zen Power Suite show team scorecard, capacity, presence, focus, pulse summaries, and kudos data according to the signed-in user's company and hierarchy.
+The role tiers are `INTERN`, `MEMBER`, `TEAM_LEAD`, `MANAGER`, `HR`, and `ADMIN`. Access is enforced by endpoint-specific role checks, company membership, and reporting hierarchy; not every endpoint follows the same role rule.
 
 ## Technology
 
-| Area | Implementation |
-|---|---|
-| API | FastAPI, Pydantic, OpenAPI |
-| Database | SQLAlchemy 2.x; MySQL-compatible database expected by startup SQL |
-| Authentication | OAuth2 password form, JWT bearer tokens, bcrypt password hashing |
-| Background jobs | APScheduler overdue-task checker |
-| Email | Brevo HTTP API for alerts; SMTP for password-reset OTP delivery |
-| Media | Local filesystem fallback or Cloudinary |
-| Realtime | FastAPI WebSockets |
-| Frontend | Static HTML, Tailwind CDN, custom CSS, vanilla JavaScript |
-| Server | Uvicorn ASGI |
+- Frontend: static HTML, CSS, and browser JavaScript; Tailwind CSS and Google Fonts are loaded from CDNs.
+- Backend: Python, FastAPI, Pydantic, SQLAlchemy, and Uvicorn.
+- Persistence: SQLAlchemy database connection; MySQL is the local default, and the dependencies include MySQL and PostgreSQL drivers.
+- Supporting services: optional Redis response cache, optional Cloudinary media storage, SMTP password-reset mail, and Brevo transactional email alerts.
 
-## Repository Map
+## Repository Layout
 
 ```text
-.
-├── src/
-│   ├── main.py                 # FastAPI app, middleware, startup, router registration
-│   ├── admin/                  # Admin endpoints and operations
-│   ├── analytics/              # Performance scorecard
-│   ├── attendance/             # Work sessions, leave/WFH, regularization
-│   ├── calendar_events/        # Personal calendar scheduling
-│   ├── communications/         # Notices, chat, WebSockets, media uploads
-│   ├── events/                 # Workspace events and RSVPs
-│   ├── notifications/          # Transactional email delivery
-│   ├── queries/                # Inter-department queries
-│   ├── tasks/                  # Task workflows, blockers, attachments
-│   ├── user/                   # Registration, authentication, profiles, hierarchy
-│   ├── utils/                  # Database, settings, security, dependencies
-│   ├── worker/                 # Scheduled overdue-task monitoring
-│   └── zen_features/           # Focus, capacity, pulse, portal, kudos features
-├── frontend/
-│   ├── index.html              # Main dashboard shell
-│   ├── login.html              # Sign-in, registration, password reset
-│   ├── css/                    # Daylight theme and section styles
-│   └── js/                     # API client and feature modules
-├── uploads/                    # Local upload storage
-├── requirements.txt
-└── README.md
+frontend/                 Static pages, styles, and browser-side feature modules
+src/main.py               FastAPI app, middleware, routers, and application lifecycle
+src/admin/                Administrative endpoints and logic
+src/analytics/            Performance reporting
+src/attendance/           Attendance, leave, WFH, and regularization
+src/calendar_events/      Calendar event endpoints and models
+src/communications/       Messaging, WebSocket, and media endpoints
+src/events/               Workspace events and RSVPs
+src/notifications/        Email and shift-reminder services
+src/queries/              Organization queries
+src/tasks/                Task, blocker, and escalation workflows
+src/user/                 Authentication, profiles, and organization hierarchy
+src/utils/                Database, settings, dependencies, and security
+src/worker/               Scheduled and background task processing
+src/zen_features/         Focus, pulse, capacity, magic-link, and kudos features
+uploads/                  Local fallback location for uploaded files
+requirements.txt          Python dependencies
 ```
 
 ## Local Development
 
-### Requirements
-
-- Python 3.10+
-- MySQL or a compatible MySQL database
-- pip and Python virtual-environment support
-- SMTP credentials to deliver password-reset OTPs
-- Optional: Brevo API credentials for email alerts; Cloudinary credentials for persistent media
-
-Some startup compatibility statements use MySQL-specific SQL. Although SQLAlchemy drivers for PostgreSQL are listed, PostgreSQL compatibility of the current startup/schema code is not guaranteed.
-
-### Install
-
-From the repository root:
+Use Python 3.10 or newer. Create a virtual environment and install dependencies:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+pip install -r requirements.txt
 ```
 
-Create the database before starting the API:
+Set up a MySQL database, then configure the environment before starting the API. For example:
 
-```sql
-CREATE DATABASE zenwork_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```bash
+export DATABASE_URL='mysql+pymysql://USER:PASSWORD@localhost:3306/zenwork_db'
+export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
 ```
 
-### Configure
+Start the backend from the repository root:
 
-Create a `.env` file at the repository root. Replace the sample credentials and generate a unique secret for each environment:
-
-```dotenv
-DATABASE_URL=mysql+pymysql://zenwork_user:replace-me@localhost:3306/zenwork_db
-SECRET_KEY=replace-with-a-long-random-secret
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=1440
-
-# Password reset OTP delivery (SMTP)
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your-email@example.com
-SMTP_PASS=your-smtp-app-password
-
-# Optional transactional alerts via Brevo
-BREVO_API_KEY=
-FROM_EMAIL=no-reply@example.com
-FROM_NAME=Zenwork Workspace
-
-# Optional persistent media storage; set either CLOUDINARY_URL or all three values
-CLOUDINARY_URL=
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
+```bash
+uvicorn src.main:app --reload --host 0.0.0.0 --port 8000
 ```
+
+The API is available at `http://localhost:8000`, with OpenAPI docs at `http://localhost:8000/docs`.
+
+To serve the frontend locally, use another terminal:
+
+```bash
+python -m http.server 5500 --directory frontend
+```
+
+Open `http://localhost:5500`. The browser API base URL is currently set in `frontend/js/api.js` to the production API. To develop against a local backend, change that constant to `http://localhost:8000/api/v1`; restore the production value before publishing. The backend CORS configuration allows localhost port 5500.
+
+## Configuration
+
+Set configuration in the process environment or a local `.env` file. Do not commit `.env` files, API keys, passwords, production database URLs, or employee data.
 
 | Variable | Required | Purpose |
-|---|---:|---|
-| `DATABASE_URL` | Yes for a non-default database | SQLAlchemy connection string. The code has a local MySQL fallback; do not rely on it outside development. |
-| `SECRET_KEY` | Yes in every deployed environment | Signs and verifies JWTs. The built-in fallback is public in source and is not secure. |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | SQLAlchemy database URL. Defaults to a local MySQL URL in `src/utils/settings.py`. |
+| `SECRET_KEY` | Yes in production | JWT signing secret. The built-in fallback is for local development only and must be overridden in deployed environments. |
 | `ALGORITHM` | No | JWT algorithm; defaults to `HS256`. |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | No | JWT lifetime; defaults to 1440 minutes. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | For password-reset email | SMTP transport for OTP messages. When missing, OTP delivery is not configured. |
-| `BREVO_API_KEY` | Optional | Enables Brevo transactional emails for overdue-task alerts. Without it, alert details are logged to the application console. |
-| `FROM_EMAIL`, `FROM_NAME` | Optional | Brevo sender identity. |
-| `CLOUDINARY_URL` or `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Optional | Enables Cloudinary media uploads. Without Cloudinary, files are written locally. |
+| `REDIS_URL` | No | Redis connection URL. If unset or unavailable, API caching falls back to process memory. |
+| `CLOUDINARY_URL` | No | Cloudinary connection string for hosted media storage. |
+| `CLOUDINARY_CLOUD_NAME` | No | Cloudinary cloud name when configuring credentials separately. |
+| `CLOUDINARY_API_KEY` | No | Cloudinary API key when configuring credentials separately. |
+| `CLOUDINARY_API_SECRET` | No | Cloudinary API secret when configuring credentials separately. |
+| `SMTP_HOST` | For password-reset email | SMTP server; defaults to `smtp.gmail.com`. |
+| `SMTP_PORT` | For password-reset email | SMTP port; defaults to `587`. |
+| `SMTP_USER` | For password-reset email | SMTP account username/sender. |
+| `SMTP_PASS` | For password-reset email | SMTP account password or provider app password. |
+| `BREVO_API_KEY` | For Brevo alerts | Brevo API key for transactional notification email. |
+| `FROM_EMAIL` | For Brevo alerts | Sender address; `BREVO_SENDER_EMAIL` is also accepted. |
+| `FROM_NAME` | No | Sender display name; defaults to `Zenwork Workspace`. |
 
-Keep `.env` out of version control. The repository `.gitignore` excludes it.
+Redis and media/email integrations are optional for basic operation. Without Cloudinary, uploaded files use local `uploads/` storage; local filesystem uploads may not persist across redeploys or instance replacement on hosted platforms.
 
-### Start the API
+## API Overview
 
-```bash
-uvicorn src.main:app --reload --host 127.0.0.1 --port 8000
-```
+All HTTP routes use the `/api/v1` prefix. Unless stated otherwise, routes require a bearer token. Request/response models, validation constraints, and status codes are available through the live or local OpenAPI documentation. Normal request bodies use JSON; login uses URL-encoded form fields, and file uploads use `multipart/form-data`.
 
-API root and documentation:
-
-- Health: `http://127.0.0.1:8000/`
-- Swagger UI: `http://127.0.0.1:8000/docs`
-- ReDoc: `http://127.0.0.1:8000/redoc`
-- OpenAPI: `http://127.0.0.1:8000/openapi.json`
-
-### Start the frontend
-
-In another terminal:
-
-```bash
-cd frontend
-python -m http.server 3000
-```
-
-Open `http://127.0.0.1:3000/login.html`. The frontend API URL is set near the top of [frontend/js/api.js](frontend/js/api.js). For local development, set it to `http://127.0.0.1:8000/api/v1`; the checked-in value targets the deployed backend. The backend CORS allowlist is configured in [src/main.py](src/main.py).
-
-## Authentication and Roles
-
-The login endpoint follows the OAuth2 password form, so the credentials are form-encoded with `username` set to the user's email and `password` set to their password. Successful login returns a bearer token. Protected HTTP endpoints expect:
-
-```http
-Authorization: Bearer <access_token>
-```
-
-The role tiers are `INTERN`, `MEMBER`, `TEAM_LEAD`, `MANAGER`, `HR`, and `ADMIN`. Access and data visibility are enforced by endpoint-specific role checks, reporting hierarchy, and company membership; not every endpoint uses the same role rule. The registration flow creates a company workspace and its initial organization admin. Admins can add employees through the admin employee endpoint.
-
-Example login:
-
-```bash
-curl -X POST "http://127.0.0.1:8000/api/v1/users/login" \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -d "username=admin@example.com&password=your-password"
-```
-
-Passwords can also be changed while signed in or reset using an email OTP. OTP delivery uses SMTP; configure `SMTP_USER` and `SMTP_PASS` for that flow.
-
-## API Reference
-
-All HTTP routes below are prefixed by `/api/v1`. Unless marked **Public**, routes require a bearer token. Request and response models, required fields, validation constraints, and status codes are available in the generated OpenAPI docs. JSON is used for normal request bodies; login is URL-encoded and file uploads are `multipart/form-data`.
-
-### Users and authentication
-
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| POST | `/users/register` | Public | Create an organization and initial admin. |
-| POST | `/users/login` | Public | Exchange email/password for a JWT. |
-| GET | `/users/me` | Signed in | Read current user profile. |
-| PATCH | `/users/me/profile` | Signed in | Update name, designation, or avatar URL. |
-| GET | `/users/org-tree` | Signed in | Read the company organization tree. |
-| POST | `/users/admin/add-employee` | Admin | Add an employee to the admin's workspace. |
-| POST | `/users/change-password` | Signed in | Change the current password. |
-| POST | `/users/forgot-password/send-otp` | Public | Send a password-reset OTP. |
-| POST | `/users/forgot-password/verify-reset` | Public | Verify OTP and set a new password. |
-
-### Tasks
+### Authentication and users
 
 | Method | Path | Purpose |
-|---|---|---|
-| GET, POST | `/tasks` | List tasks visible to the user or create/delegate a task. |
-| PATCH | `/tasks/{task_id}/status` | Change status; task statuses include `TODO`, `IN_PROGRESS`, `BLOCKED`, `PENDING_REVIEW`, and `COMPLETED`. |
-| GET | `/tasks/analytics` | Task status and bottleneck counts for the user's scope. |
-| POST | `/tasks/{task_id}/block` | Report a blocker. |
-| PATCH | `/tasks/blockers/{blocker_id}/resolve` | Resolve a blocker. |
-| GET | `/tasks/escalations` | List active blockers in the user's scope. |
-| POST | `/tasks/trigger-escalation-check` | Run the overdue-task scan immediately. Any signed-in user can call this route. |
-| POST | `/tasks/{task_id}/attachment` | Attach a file to a task (`multipart/form-data`, field `file`). |
+| --- | --- | --- |
+| `POST` | `/users/register` | Create an organization and its initial admin. |
+| `POST` | `/users/login` | Exchange email/password for a JWT. Form field `username` contains the email. |
+| `GET` | `/users/me` | Read the current user profile. |
+| `PATCH` | `/users/me/profile` | Update profile details. |
+| `GET` | `/users/org-tree` | Read the company organization tree. |
+| `POST` | `/users/admin/add-employee` | Add an employee to the admin's workspace. |
+| `POST` | `/users/change-password` | Change the signed-in user's password. |
+| `POST` | `/users/forgot-password/send-otp` | Send a password-reset OTP by email. |
+| `POST` | `/users/forgot-password/verify-reset` | Verify an OTP and reset the password. |
 
-Task priorities are `LOW`, `MEDIUM`, `HIGH`, and `CRITICAL`. Task assignment, review, and visibility depend on the user's role and reporting hierarchy.
-
-### Attendance and leave
-
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/attendance/quotas` | Read leave and WFH balances. |
-| POST | `/attendance/punch-in` | Start today's work session. |
-| POST | `/attendance/punch-out` | End today's work session. |
-| GET | `/attendance/me/today` | Read today's attendance state. |
-| GET | `/attendance/me/history?month=YYYY-MM` | Read monthly attendance history. |
-| GET | `/attendance/team?target_date=YYYY-MM-DD` | Read team attendance summary. |
-| GET | `/attendance/team/live-status` | Read today's company check-in, WFH, and leave status. |
-| GET | `/attendance/verification-status` | Read the client/IP and face-registration verification state. |
-| POST | `/attendance/face/enroll` | Store a browser-generated face descriptor for the signed-in employee. |
-| DELETE | `/attendance/face/{user_id}` | Admin-only reset of an employee's registered face descriptor. |
-| GET | `/attendance/office-network` | Admin-only read of the configured office network allowlist. |
-| PUT | `/attendance/office-network` | Admin-only update of the configured office network allowlist. |
-| POST | `/attendance/leaves` | Request leave or WFH. |
-| GET | `/attendance/leaves` | List leave/WFH requests scoped to the user's role. |
-| PATCH | `/attendance/leaves/{request_id}/review` | Approve or reject a leave/WFH request. |
-| POST | `/attendance/regularize` | Submit an attendance correction request. |
-| GET | `/attendance/regularizations` | List regularization requests visible to the user. |
-| PATCH | `/attendance/regularizations/{request_id}/review` | Review a regularization request. |
-
-### Performance, calendar, and events
+### Tasks and attendance
 
 | Method | Path | Purpose |
-|---|---|---|
-| GET | `/analytics/scorecard` | Read a hierarchy-scoped performance scorecard. |
-| POST | `/calendar` | Schedule a meeting or calendar item. |
-| GET | `/calendar/me` | List the signed-in user's calendar items. |
-| GET, POST | `/events` | List company events or create an event. |
-| POST | `/events/{event_id}/rsvp` | Set RSVP to `GOING`, `MAYBE`, or `NO`. |
-| DELETE | `/events/{event_id}` | Delete an event if organizer, HR, or Admin. |
+| --- | --- | --- |
+| `GET`, `POST` | `/tasks` | List visible tasks or create/delegate a task. |
+| `PATCH` | `/tasks/{task_id}/status` | Change task status (`TODO`, `IN_PROGRESS`, `BLOCKED`, `PENDING_REVIEW`, `COMPLETED`). |
+| `GET` | `/tasks/analytics` | Task status and bottleneck counts for the user's scope. |
+| `POST` | `/tasks/{task_id}/block` | Report a blocker. |
+| `PATCH` | `/tasks/blockers/{blocker_id}/resolve` | Resolve a blocker. |
+| `GET` | `/tasks/escalations` | List active blockers in the user's scope. |
+| `POST` | `/tasks/trigger-escalation-check` | Run an overdue-task scan on demand. |
+| `POST` | `/tasks/{task_id}/attachment` | Attach a file (`multipart/form-data`, field `file`). |
+| `GET` | `/attendance/quotas` | Read leave and WFH balances. |
+| `POST` | `/attendance/punch-in` | Start today's work session. |
+| `POST` | `/attendance/punch-out` | End today's work session. |
+| `GET` | `/attendance/me/today` | Read today's attendance state. |
+| `GET` | `/attendance/me/history?month=YYYY-MM` | Read monthly attendance history. |
+| `GET` | `/attendance/team` | Read a team attendance summary. |
+| `GET` | `/attendance/team/live-status` | Read company check-in, WFH, and leave status. |
+| `GET` | `/attendance/verification-status` | Read office-network and face-verification state. |
+| `POST` | `/attendance/face/enroll` | Register a face descriptor for the signed-in user. |
+| `GET`, `PUT` | `/attendance/office-network` | Read or update the office-network allowlist (admin). |
+| `POST`, `GET` | `/attendance/leaves` | Submit or list leave/WFH requests. |
+| `PATCH` | `/attendance/leaves/{request_id}/review` | Approve or reject a leave/WFH request. |
+| `POST`, `GET` | `/attendance/regularize` and `/attendance/regularizations` | Submit or list attendance corrections. |
+| `PATCH` | `/attendance/regularizations/{request_id}/review` | Review an attendance correction. |
 
-Calendar scheduling and workspace events are separate API resources.
-
-### Queries and communications
-
-| Method | Path | Purpose |
-|---|---|---|
-| POST, GET | `/queries` | Create or list inter-department queries. |
-| PATCH | `/queries/{query_id}/resolve` | Resolve/reject a query with notes. |
-| POST, GET | `/communications` | Create or list workspace notices visible to the user. |
-| POST | `/communications/chat/invite` | Invite a teammate to a direct conversation. |
-| GET | `/communications/chat/invites/pending` | List pending chat invitations. |
-| PATCH | `/communications/chat/invites/{request_id}/respond` | Accept or reject an invitation. |
-| POST | `/communications/chat/messages` | Send a direct message. |
-| GET | `/communications/chat/messages/{partner_id}` | Read conversation history. |
-| WebSocket | `/communications/ws?token={JWT}` | Connect for realtime workspace notifications. |
-
-For local development, use `ws://127.0.0.1:8000/api/v1/communications/ws?token=...`; use `wss://` for HTTPS deployments. The WebSocket expects the JWT as a query parameter rather than an Authorization header.
-
-### Media uploads
+### Other feature groups
 
 | Method | Path | Purpose |
-|---|---|---|
-| POST | `/media/upload` | Upload supported audio, video, image, document, or ZIP files. |
-| POST | `/media/upload-voice` | Upload an audio/voice recording. |
+| --- | --- | --- |
+| `GET` | `/analytics/scorecard` | Read a hierarchy-scoped performance scorecard. |
+| `POST`, `GET` | `/calendar` and `/calendar/me` | Create or list calendar items. |
+| `GET`, `POST` | `/events` | List company events or create an event. |
+| `POST`, `DELETE` | `/events/{event_id}/rsvp` and `/events/{event_id}` | RSVP or delete an event when authorized. |
+| `POST`, `GET` | `/queries` | Create or list inter-department queries. |
+| `PATCH` | `/queries/{query_id}/resolve` | Resolve or reject a query with notes. |
+| `POST`, `GET` | `/communications` | Create or list workspace notices. |
+| `POST` | `/communications/chat/messages` | Send a direct message. |
+| `GET` | `/communications/chat/messages/{partner_id}` | Read conversation history. |
+| `POST` | `/communications/chat/invite` | Invite a teammate to a direct conversation. |
+| `PATCH` | `/communications/chat/invites/{request_id}/respond` | Accept or reject an invitation. |
+| WebSocket | `/communications/ws?token={JWT}` | Connect to realtime communications; the token is passed as a query parameter. |
+| `POST` | `/media/upload`, `/media/upload-voice` | Upload supported media using the `file` multipart field. |
+| `GET`, `PATCH`, `DELETE` | `/admin/...` | Administrative overview and user/task/attendance operations. |
+| Various | `/zen/...` | Capacity, focus, blocker/query workflows, pulse summaries, magic links, and kudos. |
 
-The `file` multipart field is required. The media router validates file extensions against its allowlist. Task attachments use a separate endpoint and do not apply the same extension allowlist. Local uploads are served from `/static/uploads/{filename}` and `/uploads/{filename}`. Cloudinary is used when configured; local disk is the fallback.
+For local development, the communications WebSocket uses `ws://127.0.0.1:8000/api/v1/communications/ws?token=...`; use `wss://` for HTTPS deployments. Media endpoints use a file-extension allowlist. Task attachments use a separate endpoint. Local uploads are served under `/static/uploads/` and `/uploads/`.
 
-### Administration
+## Deployment on Render
 
-These routes require the organization admin role:
+The frontend and API are separate Render services. No Render Blueprint file is included in this repository, so configure the services in the Render dashboard or add a Blueprint separately.
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/admin/overview` | Read company workspace metrics. |
-| PATCH, DELETE | `/admin/users/{user_id}` | Update a user's role/manager or remove the user. |
-| PATCH, DELETE | `/admin/tasks/{task_id}` | Override or delete a task. |
-| PATCH | `/admin/attendance/{attendance_id}` | Override attendance details. |
+### Static frontend
 
-### Zen Power Suite
+1. Create a Render Static Site from the repository and select the deployment branch.
+2. Set the root directory to `frontend`.
+3. Use `.` as the publish directory. No frontend build command is required.
+4. Confirm `frontend/js/api.js` points at the deployed API base URL.
 
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| GET | `/zen/capacity` | Signed in | Read team workload, presence, availability, and focus state. |
-| POST | `/zen/focus/start` | Signed in | Start a focus session. |
-| POST | `/zen/focus/stop` | Signed in | Stop the current focus session. |
-| POST | `/zen/tasks/{task_id}/escalate-blocker` | Signed in | Mark a task blocked and create a linked high-priority query. |
-| POST | `/zen/queries/{query_id}/resolve-and-unlock` | Signed in | Resolve a query and resume its linked blocked task. |
-| POST | `/zen/chat-to-task` | Signed in | Create a task from text or a direct message. |
-| GET | `/zen/pulse/eod-draft` | Signed in | Generate an end-of-day work summary. |
-| GET | `/zen/pulse/morning-digest` | Signed in | Generate team attendance and task digest. |
-| POST, GET | `/zen/magic-links` | Manager, Team Lead, Admin for creation; signed in for listing | Create or list read-only client progress links. |
-| DELETE | `/zen/magic-links/{link_id}` | Signed in | Revoke a client progress link. |
-| GET | `/zen/public/portal/{token}` | Public | Read a valid, unexpired client progress portal. |
-| POST | `/zen/kudos` | Signed in | Send peer kudos to a teammate in the same company. |
-| GET | `/zen/kudos/leaderboard` | Signed in | Read the kudos and on-time streak leaderboard. |
+The configured production frontend URL is `https://zenwork-frontend-1qja.onrender.com/index.html`.
 
-## Data, Files, and Background Jobs
+### FastAPI backend
 
-- At startup, `Base.metadata.create_all()` creates missing SQLAlchemy tables. It does not update existing tables safely. Some router modules run best-effort compatibility `ALTER TABLE` statements; these are not a replacement for migrations.
-- Alembic is installed, but this repository does not currently define a documented migration history/workflow. Create and test migrations before deploying model changes to an existing database.
-- The overdue-task checker starts with the FastAPI lifespan and scans every 15 minutes. It handles overdue `TODO`, `IN_PROGRESS`, and `PENDING_REVIEW` tasks. It alerts assignees and managers, or the manager for pending review. Alert email uses Brevo when configured and otherwise logs a simulation to server output.
-- The task escalation-check endpoint can run the same scan on demand.
-- Local media storage writes to `uploads/`. Render's local filesystem may be ephemeral; configure Cloudinary or a persistent disk if uploaded files must survive restarts/redeploys.
-- Password reset OTP email is sent over SMTP and is separate from the Brevo alert integration.
+1. Create a Render Web Service from the same repository.
+2. Set the root directory to the repository root and the build command to `pip install -r requirements.txt`.
+3. Set the start command to `uvicorn src.main:app --host 0.0.0.0 --port $PORT`.
+4. Configure `DATABASE_URL` and a strong, unique `SECRET_KEY` as Render environment variables. Add `REDIS_URL`, email settings, and Cloudinary settings when those integrations are enabled.
+5. Keep the frontend origin in the CORS allowlist in `src/main.py`.
+6. After deployment, check the root health endpoint and `/docs`, then sign in through the frontend and verify core workflows.
 
-## Deployment Notes
+The production frontend currently targets `https://zenwork-app.onrender.com/api/v1`; update that value and the backend CORS allowlist together if the API host or frontend domain changes. Render deploys new revisions according to the service's configured branch and auto-deploy settings.
 
-The live frontend is served from `zenwork-frontend-1qja.onrender.com`; frontend API calls target `zenwork-app.onrender.com`. When deploying another frontend, update `API_BASE_URL` in [frontend/js/api.js](frontend/js/api.js) and add that origin to the CORS allowlist in [src/main.py](src/main.py). For another API host, update the frontend API URL and the backend CORS origins together.
+## Operational Notes
 
-Before a production deployment:
-
-1. Set a strong, unique `SECRET_KEY`, a production `DATABASE_URL`, and appropriate token lifetime in the backend environment.
-2. Configure the deployed frontend origin in CORS; avoid broad origins when credentials are enabled.
-3. Configure SMTP for password-reset OTPs and Brevo if real overdue-task notifications are required.
-4. Configure Cloudinary or persistent storage for uploads.
-5. Apply schema migrations before starting new application code. Do not rely on `create_all()` to migrate existing tables.
-6. Confirm database backups, HTTPS, and secret rotation policies with the hosting provider.
-
-The source contains a default JWT secret for local convenience. It is not safe for a public deployment. The API's global exception handler also returns exception text in its response; review this behavior before using the service for sensitive production workloads.
+- `Base.metadata.create_all()` creates missing SQLAlchemy tables at startup, and router modules attempt best-effort compatibility `ALTER TABLE` statements. These do not safely migrate existing schemas. Alembic is installed, but this repository does not define a documented migration history/workflow; create and test migrations before deploying model changes. Some startup statements are MySQL-specific, so PostgreSQL compatibility is not guaranteed.
+- The overdue-task checker runs every 15 minutes within the API process. Avoid running multiple API instances with independent schedulers unless duplicate scheduled work is acceptable or the scheduler is moved to a single worker.
+- The checker processes overdue `TODO`, `IN_PROGRESS`, and `PENDING_REVIEW` tasks. Email alerts use Brevo when configured; without it, alert details are logged. Password-reset OTP mail uses SMTP and is configured separately.
+- The API response cache uses Redis when configured and falls back to per-process memory otherwise. Cache contents are not shared across instances without Redis.
+- The app uses camera access for face enrollment/verification and browser network information for office attendance checks. Browser permissions and the deployed origin's HTTPS are required for camera access.
+- Local uploads may be ephemeral on Render. Configure Cloudinary or persistent storage when uploaded files must survive restarts or redeployments.
+- Keep production secrets in Render's environment settings. Do not publish real employee CSVs, credentials, or uploaded files in the repository.
+- The source currently contains a default JWT secret for local convenience; it is public and unsafe for deployment. The global exception handler currently includes exception text in responses; review this behavior before using the service for sensitive production workloads.
 
 ## Verification
 
-There is no automated test suite currently included in the repository, and no `Makefile`, Docker configuration, or migration workflow is provided. For a local smoke check:
+There is no automated test suite currently included in the repository, and no Docker configuration or documented migration workflow is provided. For a local smoke check:
 
 1. Start the API and verify `/`, `/docs`, and `/openapi.json`.
 2. Start the frontend and open `login.html`.
-3. Register a test workspace and sign in as the initial admin.
+3. Register a test workspace and sign in as its initial admin.
 4. Create an employee and assign a reporting manager.
-5. Exercise task creation, status review, punch in/out, leave review, chat, and one Zen feature.
-6. Use Swagger UI/OpenAPI for exact request schemas and validation behavior.
+5. Exercise task creation/review, attendance, leave review, chat, and one Zen feature.
+6. Use Swagger UI for exact request schemas and validation behavior.
 
-Before a significant backend or database change, run a syntax check and a small API smoke test:
-
-```bash
-python -m compileall src
-python -m uvicorn src.main:app --host 127.0.0.1 --port 8000
-```
-
-The current application should be treated as a development-capable monolith, not as a production-ready deployment, until automated tests, migration tooling, secret management, and production database workflows are added.
+For a backend syntax check, run `python -m compileall src`. Then run the API locally and check the health endpoint and the key authenticated workflows.

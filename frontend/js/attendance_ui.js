@@ -254,9 +254,7 @@ async function zenVerifyAndPunch() {
 
 window.handlePunchToggle = zenVerifyAndPunch;
 
-/* =========================================================
-   attendance_ui.js — Structured Attendance, Verification & Leaves UI
-   ========================================================= */
+/* attendance_ui.js — Structured Attendance, Verification & Leaves UI */
 
 let currentLeaveFilter = "ALL";
 let cachedLeavesList = [];

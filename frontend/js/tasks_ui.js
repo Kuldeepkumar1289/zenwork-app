@@ -1,6 +1,4 @@
-/* =========================================================
-   tasks_ui.js — Visual Scannable Task Cards + 1-Week Switcher
-   ========================================================= */
+/* tasks_ui.js — Visual Scannable Task Cards + 1-Week Switcher */
 
 let selectedTaskId = null;
 let currentTaskFilter = "ALL";

@@ -697,6 +697,12 @@ async function renderDashboardLiveTeamPulse() {
   if (window.LivePresence && typeof window.LivePresence.refresh === "function") {
     presenceData = await window.LivePresence.refresh(true).catch(() => null);
   }
+  if (!presenceData && window.LivePresence && window.LivePresence.usersById) {
+    presenceData = { usersById: window.LivePresence.usersById };
+  }
+  if (!presenceData && window.LivePresence && window.LivePresence.usersById) {
+    presenceData = { usersById: window.LivePresence.usersById };
+  }
 
   let allPeople = _zenExtractPeopleList(presenceData);
   if (!allPeople.length && typeof apiRequest === "function") {

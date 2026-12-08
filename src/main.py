@@ -126,8 +126,27 @@ _zen_cache = _zen_ilu.module_from_spec(_zen_spec)
 _zen_spec.loader.exec_module(_zen_cache)
 
 
+ALLOWED_CORS_ORIGINS = {
+    "https://zenwork-frontend-1qja.onrender.com",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:5500",
+    "http://127.0.0.1:5500",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+}
+
+def _zen_safe_origin(request: _ZenCacheRequest) -> str | None:
+    origin = (request.headers.get("origin") or "").strip()
+    if origin in ALLOWED_CORS_ORIGINS:
+        return origin
+    return None
+
+
 def _zen_cors_headers(request: _ZenCacheRequest, extra: dict = None) -> dict:
-    origin = request.headers.get("origin") or "*"
+    origin = _zen_safe_origin(request)
     hdrs = {
         "Access-Control-Allow-Credentials": "true",
         "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",

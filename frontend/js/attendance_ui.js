@@ -537,6 +537,7 @@ function zenApplyPunchState(att) {
 // __zenAttendanceWeeklyPagination
 let zenAttWeekOffset = 0;
 let zenSelectedAttDate = null;
+let zenWeekExtended = false;
 let zenCachedWeekDays = [];
 
 function getAttWeekBounds(offset = 0) {
@@ -569,6 +570,16 @@ function shiftAttendanceWeek(delta) {
   zenAttWeekOffset = delta === 0 ? 0 : zenAttWeekOffset + delta;
   zenSelectedAttDate = null;
   loadWeeklyAttendanceHistory();
+}
+
+function toggleExtendAttendanceWeek() {
+  zenWeekExtended = !zenWeekExtended;
+  if (zenWeekExtended) {
+    zenSelectedAttDate = null;
+  }
+  const todayIso = toIsoLocalDate(new Date());
+  _zenSyncWeekDayHighlights(todayIso);
+  _zenRenderWeekListBody(todayIso);
 }
 
 function _zenFmtClock(iso, fallbackText) {
@@ -643,19 +654,50 @@ function _zenBuildDayRowHtml(r, todayIso) {
   `;
 }
 
+function _zenSyncWeekDayHighlights(todayIso) {
+  document.querySelectorAll("[data-zen-week-day]").forEach((btn) => {
+    const dIso = btn.getAttribute("data-zen-week-day");
+    const isSelected = !zenWeekExtended && zenSelectedAttDate === dIso;
+    const isToday = dIso === todayIso;
+    btn.classList.toggle("ring-2", isSelected);
+    btn.classList.toggle("ring-[#1E6B52]", isSelected);
+    btn.classList.toggle("bg-[#EBF3EF]", isSelected);
+    btn.classList.toggle("border-[#1E6B52]", isSelected || isToday);
+  });
+
+  const extBtn = document.getElementById("zenExtendWeekBtn");
+  if (extBtn) {
+    extBtn.textContent = zenWeekExtended ? "Collapse Week" : "Extend Week";
+    extBtn.classList.toggle("bg-[#1E6B52]", zenWeekExtended);
+    extBtn.classList.toggle("text-white", zenWeekExtended);
+    extBtn.classList.toggle("bg-white", !zenWeekExtended);
+    extBtn.classList.toggle("text-[#1E6B52]", !zenWeekExtended);
+  }
+}
+
 function _zenRenderWeekListBody(todayIso) {
   const bodyEl = document.getElementById("zenWeekRowsContainer");
   if (!bodyEl) return;
+
+  if (zenWeekExtended) {
+    bodyEl.innerHTML = `
+      <div class="space-y-2">
+        ${zenCachedWeekDays.map((r) => _zenBuildDayRowHtml(r, todayIso)).join("")}
+      </div>
+    `;
+    if (typeof window.__zenTickLiveClock === "function") window.__zenTickLiveClock();
+    return;
+  }
 
   if (zenSelectedAttDate) {
     const picked = zenCachedWeekDays.find((d) => d.date === zenSelectedAttDate);
     if (picked) {
       bodyEl.innerHTML = `
-        <div class="space-y-2.5">
+        <div class="space-y-2">
           <div class="flex items-center justify-between gap-2 px-1">
-            <span class="text-xs font-semibold text-gray-600">Selected Day Login Detail</span>
+            <span class="text-xs font-semibold text-gray-600">Selected Date Attendance</span>
             <button type="button" onclick="selectAttendanceWeekDay(null)"
-              class="text-xs font-semibold text-[#1E6B52] hover:underline cursor-pointer">Show All 7 Days</button>
+              class="text-xs font-semibold text-[#1E6B52] hover:underline cursor-pointer">Hide</button>
           </div>
           ${_zenBuildDayRowHtml(picked, todayIso)}
         </div>
@@ -665,32 +707,29 @@ function _zenRenderWeekListBody(todayIso) {
     }
   }
 
-  bodyEl.innerHTML = `<div class="space-y-2">${zenCachedWeekDays.map((r) => _zenBuildDayRowHtml(r, todayIso)).join("")}</div>`;
-  if (typeof window.__zenTickLiveClock === "function") window.__zenTickLiveClock();
+  // Default collapsed state: compact space, no full week rows until a date is tapped or Extend Week is clicked
+  bodyEl.innerHTML = `
+    <div class="px-3.5 py-2.5 rounded-xl bg-[#F9FBFA] border border-dashed border-[#DCE5DF] flex items-center justify-between gap-2 text-xs text-gray-500">
+      <span>Tap any date above to view its attendance, or click <strong>Extend Week</strong>.</span>
+    </div>
+  `;
 }
 
 function selectAttendanceWeekDay(isoDate) {
-  if (!isoDate || zenSelectedAttDate === isoDate) {
+  if (!isoDate || (!zenWeekExtended && zenSelectedAttDate === isoDate)) {
     zenSelectedAttDate = null;
   } else {
+    zenWeekExtended = false;
     zenSelectedAttDate = isoDate;
   }
 
   const todayIso = toIsoLocalDate(new Date());
-  document.querySelectorAll("[data-zen-week-day]").forEach((btn) => {
-    const dIso = btn.getAttribute("data-zen-week-day");
-    const isSelected = zenSelectedAttDate === dIso;
-    const isToday = dIso === todayIso;
-    btn.classList.toggle("ring-2", isSelected);
-    btn.classList.toggle("ring-[#1E6B52]", isSelected);
-    btn.classList.toggle("bg-[#EBF3EF]", isSelected);
-    btn.classList.toggle("border-[#1E6B52]", isSelected || isToday);
-  });
-
+  _zenSyncWeekDayHighlights(todayIso);
   _zenRenderWeekListBody(todayIso);
 }
 
 window.selectAttendanceWeekDay = selectAttendanceWeekDay;
+window.toggleExtendAttendanceWeek = toggleExtendAttendanceWeek;
 
 async function loadWeeklyAttendanceHistory() {
   const listEl = document.getElementById("monthlyHistoryCards");
@@ -718,7 +757,11 @@ async function loadWeeklyAttendanceHistory() {
       <div class="flex items-center gap-2">
         ${zenAttWeekOffset !== 0
           ? `<button type="button" onclick="shiftAttendanceWeek(0)" class="px-3 py-1 rounded-full border border-[#1E6B52] text-[#1E6B52] text-[11px] font-bold cursor-pointer">This Week</button>`
-          : `<span class="px-2.5 py-1 rounded-full bg-[#E6F4EA] text-[#1E6B52] text-[11px] font-semibold">Mon - Sun</span>`}
+          : ""}
+        <button type="button" id="zenExtendWeekBtn" onclick="toggleExtendAttendanceWeek()"
+          class="px-3 py-1 rounded-xl border border-[#1E6B52] ${zenWeekExtended ? "bg-[#1E6B52] text-white" : "bg-white text-[#1E6B52]"} text-[11px] font-bold cursor-pointer transition">
+          ${zenWeekExtended ? "Collapse Week" : "Extend Week"}
+        </button>
       </div>
     </div>
   `;
@@ -777,10 +820,10 @@ async function loadWeeklyAttendanceHistory() {
     }
 
     const weekStripHtml = `
-      <div class="grid grid-cols-7 gap-1.5 mb-3">
+      <div class="grid grid-cols-7 gap-1.5 mb-2.5">
         ${weekDays.map((d) => {
           const isToday = d.date === todayIso;
-          const isSelected = zenSelectedAttDate === d.date;
+          const isSelected = !zenWeekExtended && zenSelectedAttDate === d.date;
           const dayShort = d._dateObj.toLocaleDateString("en-US", { weekday: "short" });
           const dayNum = d._dateObj.getDate();
           const cardCls = isSelected
@@ -803,6 +846,7 @@ async function loadWeeklyAttendanceHistory() {
     `;
 
     listEl.innerHTML = weekNavHtml + weekStripHtml + `<div id="zenWeekRowsContainer"></div>`;
+    _zenSyncWeekDayHighlights(todayIso);
     _zenRenderWeekListBody(todayIso);
   } catch (err) {
     listEl.innerHTML = weekNavHtml + `<p class="py-4 text-center text-xs text-red-500">Could not load attendance log.</p>`;

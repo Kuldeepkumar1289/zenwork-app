@@ -1,28 +1,59 @@
+function setAuthToken(token) {
+  try {
+    if (token) {
+      localStorage.setItem("zenwork_token", token);
+      localStorage.setItem("access_token", token);
+      sessionStorage.setItem("zenwork_token", token);
+      sessionStorage.setItem("access_token", token);
+    } else {
+      localStorage.removeItem("zenwork_token");
+      localStorage.removeItem("access_token");
+      sessionStorage.removeItem("zenwork_token");
+      sessionStorage.removeItem("access_token");
+    }
+  } catch (_) {}
+}
+
+function getAuthToken() {
+  try {
+    const token =
+      localStorage.getItem("zenwork_token") ||
+      localStorage.getItem("access_token") ||
+      sessionStorage.getItem("zenwork_token") ||
+      sessionStorage.getItem("access_token") ||
+      "";
+    if (token) {
+      localStorage.setItem("zenwork_token", token);
+      localStorage.setItem("access_token", token);
+      sessionStorage.setItem("zenwork_token", token);
+      sessionStorage.setItem("access_token", token);
+    }
+    return token || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function logout() {
+  try {
+    localStorage.removeItem("zenwork_token");
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("zenwork_user");
+    sessionStorage.removeItem("zenwork_token");
+    sessionStorage.removeItem("access_token");
+    sessionStorage.removeItem("zenwork_user");
+  } catch (_) {}
+  window.location.href = "login.html";
+}
+
 const API_BASE_URL = "https://zenwork-app.onrender.com/api/v1";
 
 const __zenGetCache = new Map();
 const __zenInFlight = new Map();
 const ZEN_CLIENT_TTL_MS = 25000;
 
-function setAuthToken(token) {
-    sessionStorage.setItem("zenwork_token", token);
-}
-
-function getAuthToken() {
-    return sessionStorage.getItem("zenwork_token");
-}
-
 function clearClientApiCache() {
     __zenGetCache.clear();
-}
-
-function logout() {
-    clearClientApiCache();
-    sessionStorage.removeItem("zenwork_token");
-    sessionStorage.removeItem("zenwork_user");
-    localStorage.removeItem("zenwork_token");
-    localStorage.removeItem("zenwork_user");
-    window.location.href = "login.html";
 }
 
 async function apiRequest(endpoint, method = "GET", body = null, isFormData = false) {

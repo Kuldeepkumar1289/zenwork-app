@@ -73,7 +73,49 @@ async function renderSettingsSection() {
                         Open Helpdesk Query &rarr;
                     </button><button type="button" onclick="copySupportDiagnostics()" class="w-full py-2 px-4 rounded-xl border border-gray-200 text-gray-700 font-semibold hover:bg-gray-50">
                         Copy Workspace Diagnostics ID
-                    </button></div><div class="bg-white rounded-2xl border border-[#E6ECE8] p-5 space-y-2.5 text-xs"><h2 class="text-sm font-semibold text-gray-900">Session &amp; System Info</h2><div class="flex justify-between py-1 border-b border-[#F0F4F2]"><span class="text-gray-500">Workspace</span><span class="font-semibold text-gray-800">${esc(currentUser?.company_name || "Zenwork")}</span></div><div class="flex justify-between py-1 border-b border-[#F0F4F2]"><span class="text-gray-500">Role Tier</span><span class="font-semibold text-[#1E6B52]">${esc(currentUser?.role_tier || "MEMBER")}</span></div><div class="flex justify-between py-1"><span class="text-gray-500">Auth Mode</span><span class="font-medium text-gray-700">JWT Session</span></div></div></div></div>
+                    </button></div><div class="bg-white rounded-2xl border border-[#E6ECE8] p-5 space-y-2.5 text-xs"><h2 class="text-sm font-semibold text-gray-900">Session &amp; System Info</h2><div class="flex justify-between py-1 border-b border-[#F0F4F2]"><span class="text-gray-500">Workspace</span><span class="font-semibold text-gray-800">${esc(currentUser?.company_name || "Zenwork")}</span></div><div class="flex justify-between py-1 border-b border-[#F0F4F2]"><span class="text-gray-500">Role Tier</span><span class="font-semibold text-[#1E6B52]">${esc(currentUser?.role_tier || "MEMBER")}</span></div><div class="flex justify-between py-1"><span class="text-gray-500">Auth Mode</span><span class="font-medium text-gray-700">JWT Session</span></div></div>
+<div class="bg-white rounded-2xl border border-[#E6ECE8] p-5 space-y-3 text-xs">
+  <div class="flex items-center justify-between gap-2">
+    <div>
+      <h2 class="text-sm font-semibold text-gray-900">App Feedback</h2>
+      <p class="text-[11px] text-gray-500">Share bugs, UI ideas, or workspace improvements.</p>
+    </div>
+    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E6F4EA] text-[#1E6B52]">Zenwork</span>
+  </div>
+  <form id="appFeedbackForm" class="space-y-2.5">
+    <div class="grid grid-cols-2 gap-2">
+      <div>
+        <label class="block font-medium text-gray-700 mb-1">Category</label>
+        <select id="fbCategory" class="w-full px-2.5 py-2 rounded-xl border border-gray-200 bg-white focus:border-[#1E6B52] focus:outline-none">
+          <option value="Feature Idea">Feature Idea</option>
+          <option value="UI / UX">UI / UX</option>
+          <option value="Bug Report">Bug Report</option>
+          <option value="Appreciation">Appreciation</option>
+        </select>
+      </div>
+      <div>
+        <label class="block font-medium text-gray-700 mb-1">Experience</label>
+        <select id="fbRating" class="w-full px-2.5 py-2 rounded-xl border border-gray-200 bg-white focus:border-[#1E6B52] focus:outline-none">
+          <option value="5 - Smooth">5 - Smooth</option>
+          <option value="4 - Good">4 - Good</option>
+          <option value="3 - Okay">3 - Okay</option>
+          <option value="2 - Needs Work">2 - Needs Work</option>
+        </select>
+      </div>
+    </div>
+    <div>
+      <label class="block font-medium text-gray-700 mb-1">Your Feedback *</label>
+      <textarea id="fbMessage" rows="2" required placeholder="Tell us what works well or what we should improve..."
+        class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#1E6B52] focus:outline-none"></textarea>
+    </div>
+    <button type="submit" id="fbSubmitBtn"
+      class="w-full py-2.5 px-4 rounded-xl bg-[#1E6B52] text-white font-semibold hover:opacity-95 cursor-pointer">
+      Send App Feedback
+    </button>
+  </form>
+  <div id="recentAppFeedbackBox" class="pt-2 border-t border-[#F0F4F2] space-y-1.5"></div>
+</div>
+</div></div>
     `;
 
     document.getElementById("saveSettingsPrefsBtn")?.addEventListener("click", () => {
@@ -89,6 +131,8 @@ async function renderSettingsSection() {
         saveWorkspacePrefsToStorage(updated);
         if (typeof showToast === "function") showToast("Workspace preferences saved!", "success");
     });
+
+    bindAppFeedbackForm();
 
     document.getElementById("changePasswordForm")?.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -143,4 +187,89 @@ function copySupportDiagnostics() {
 
     navigator.clipboard?.writeText(info).catch(() => {});
     if (typeof showToast === "function") showToast("Diagnostics copied for support/IT.", "success");
+}
+const APP_FEEDBACK_STORAGE_KEY = "zenwork_app_feedback_logs";
+
+function renderSavedAppFeedback() {
+    const box = document.getElementById("recentAppFeedbackBox");
+    if (!box) return;
+    let items = [];
+    try {
+        items = JSON.parse(localStorage.getItem(APP_FEEDBACK_STORAGE_KEY) || "[]");
+    } catch (_) {
+        items = [];
+    }
+    if (!items.length) {
+        box.innerHTML = `<p class="text-[11px] text-gray-400">No feedback submitted yet.</p>`;
+        return;
+    }
+    box.innerHTML = `
+        <p class="text-[11px] font-semibold text-gray-600">Recent Feedback (${items.length})</p>
+        ${items.slice(0, 2).map(it => `
+            <div class="p-2.5 rounded-xl bg-[#F6F8F7] border border-[#E6ECE8]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-gray-800">${esc(it.category)}</span>
+                    <span class="text-[10px] text-[#1E6B52] font-semibold">${esc(it.rating)}</span>
+                </div>
+                <p class="text-[11px] text-gray-600 mt-0.5 line-clamp-2">${esc(it.message)}</p>
+            </div>
+        `).join("")}
+    `;
+}
+
+function bindAppFeedbackForm() {
+    renderSavedAppFeedback();
+    const form = document.getElementById("appFeedbackForm");
+    if (!form) return;
+
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("fbSubmitBtn");
+        const category = document.getElementById("fbCategory")?.value || "Feature Idea";
+        const rating = document.getElementById("fbRating")?.value || "5 - Smooth";
+        const message = (document.getElementById("fbMessage")?.value || "").trim();
+        if (!message) return;
+
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Sending...";
+        }
+
+        const entry = {
+            category,
+            rating,
+            message,
+            user: currentUser?.full_name || "Member",
+            created_at: new Date().toISOString()
+        };
+
+        try {
+            // Also post as an internal workspace feedback query so Admin/HR can review it in Queries
+            await apiRequest("/queries/", "POST", {
+                title: `[App Feedback - ${category}] (${rating})`,
+                description: `${message}
+
+Submitted by: ${entry.user}`,
+                target_department: "IT & Product"
+            }).catch(() => null);
+
+            let existing = [];
+            try {
+                existing = JSON.parse(localStorage.getItem(APP_FEEDBACK_STORAGE_KEY) || "[]");
+            } catch (_) {}
+            existing.unshift(entry);
+            localStorage.setItem(APP_FEEDBACK_STORAGE_KEY, JSON.stringify(existing.slice(0, 15)));
+
+            form.reset();
+            renderSavedAppFeedback();
+            if (typeof showToast === "function") {
+                showToast("Thank you! Your app feedback has been recorded.", "success");
+            }
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = "Send App Feedback";
+            }
+        }
+    });
 }

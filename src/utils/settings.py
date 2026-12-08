@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     )
     SECRET_KEY: str = os.getenv("SECRET_KEY", "zenwork_super_secret_jwt_key_2026")
     ALGORITHM: str = os.getenv("ALGORITHM", "HS256")
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 525600
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

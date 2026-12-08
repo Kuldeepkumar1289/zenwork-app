@@ -541,38 +541,154 @@ function drawMiniCalendar() {
     container.innerHTML = html;
 }
 
+let zenTeamExtended = false;
+let zenCachedTeamMembers = [];
+
+function _zenFilterMyTeam(people, me) {
+  if (!Array.isArray(people) || !people.length) return [];
+  if (!me) return people;
+
+  const myId = me.id;
+  const myManagerId = me.manager_id || me.reporting_manager_id || null;
+  const myDept = (me.department || "").trim().toLowerCase();
+  const myTeam = (me.team_name || me.team || "").trim().toLowerCase();
+
+  // Match direct reports, same manager peers, same team/department, plus current user
+  const teamPeers = people.filter((person) => {
+    if (!person) return false;
+    if (person.id === myId) return true;
+
+    const pManagerId = person.manager_id || person.reporting_manager_id || null;
+    const pDept = (person.department || "").trim().toLowerCase();
+    const pTeam = (person.team_name || person.team || "").trim().toLowerCase();
+
+    const isDirectReport = myId && pManagerId === myId;
+    const isMyManager = myManagerId && person.id === myManagerId;
+    const isSameManagerPeer = myManagerId && pManagerId === myManagerId;
+    const isSameTeam = myTeam && pTeam && pTeam === myTeam;
+    const isSameDept = myDept && pDept && pDept === myDept;
+
+    return Boolean(isDirectReport || isMyManager || isSameManagerPeer || isSameTeam || isSameDept);
+  });
+
+  if (teamPeers.length > 0) {
+    // Put current user first so own status is immediately clear
+    return teamPeers.sort((a, b) => (a.id === myId ? -1 : b.id === myId ? 1 : 0));
+  }
+
+  // Fallback if user has no team/department metadata set yet: show self + up to 2 teammates
+  const selfItem = people.find((person) => person.id === myId);
+  const others = people.filter((person) => person.id !== myId).slice(0, 2);
+  return selfItem ? [selfItem, ...others] : people.slice(0, 3);
+}
+
+function _zenPaintDashboardTeamList() {
+  const feedEl = document.getElementById("dashboardLiveTeamFeed");
+  const extBtn = document.getElementById("zenToggleTeamExtendBtn");
+  if (!feedEl || !window.LivePresence) return;
+
+  const totalTeamCount = zenCachedTeamMembers.length;
+  const previewLimit = 2;
+  const visibleMembers = zenTeamExtended
+    ? zenCachedTeamMembers
+    : zenCachedTeamMembers.slice(0, previewLimit);
+
+  if (extBtn) {
+    if (totalTeamCount <= previewLimit) {
+      extBtn.classList.add("hidden");
+    } else {
+      extBtn.classList.remove("hidden");
+      extBtn.textContent = zenTeamExtended
+        ? "Show Less"
+        : `Extend (${totalTeamCount - previewLimit} more)`;
+    }
+  }
+
+  if (!visibleMembers.length) {
+    feedEl.innerHTML = `<p class="text-xs muted">No team members found yet.</p>`;
+    return;
+  }
+
+  const cardsHtml = visibleMembers.map((p) => {
+    const activeTasks = (Array.isArray(allTasks) ? allTasks : []).filter(
+      (t) => t.assigned_to_id === p.id && t.status !== "COMPLETED"
+    );
+    const topTask = activeTasks[0];
+    const activityText = topTask
+      ? `${topTask.status === "BLOCKED" ? "Blocked:" : topTask.status === "PENDING_REVIEW" ? "Review:" : "Working on:"} ${topTask.title}`
+      : (p.designation || p.role_tier);
+
+    const isSelf = currentUser && p.id === currentUser.id;
+    const selfTag = isSelf
+      ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-[#E6F4EA] text-[#1E6B52] text-[10px] font-bold">You</span>`
+      : "";
+
+    return `
+      <div class="live-member-card ${isSelf ? "border-[#1E6B52]/50 bg-[#FCFDFC]" : ""}">
+        <span class="avatar sm">${typeof initials === "function" ? initials(p.full_name) : p.full_name[0]}</span>
+        <div class="flex-1 min-w-0">
+          <b>${typeof esc === "function" ? esc(p.full_name) : p.full_name}${selfTag} <span class="font-mono text-[11px] opacity-70">[${window.LivePresence.formatId(p)}]</span></b>
+          <small class="truncate">${typeof esc === "function" ? esc(activityText) : activityText}</small>
+          <div class="mt-1">${window.LivePresence.badgeHtml(p.id, true)}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  const footerBarHtml = totalTeamCount > previewLimit
+    ? `
+      <div class="mt-2.5 pt-2 border-t border-[#EEF2F0] flex items-center justify-between text-[11px] text-gray-500">
+        <span>Showing <strong>${visibleMembers.length}</strong> of <strong>${totalTeamCount}</strong> in your team</span>
+        <button type="button" onclick="toggleDashboardTeamExtend()"
+          class="font-bold text-[#1E6B52] hover:underline cursor-pointer">
+          ${zenTeamExtended ? "Collapse team ↑" : "Extend full team ↓"}
+        </button>
+      </div>
+    `
+    : "";
+
+  feedEl.innerHTML = `<div class="space-y-2">${cardsHtml}</div>${footerBarHtml}`;
+}
+
+function toggleDashboardTeamExtend() {
+  zenTeamExtended = !zenTeamExtended;
+  _zenPaintDashboardTeamList();
+}
+
+window.toggleDashboardTeamExtend = toggleDashboardTeamExtend;
+
 async function renderDashboardLiveTeamPulse() {
-    const feedEl = document.getElementById("dashboardLiveTeamFeed");
-    const chipEl = document.getElementById("dashboardLiveSummaryChip");
-    if (!feedEl || !window.LivePresence) return;
+  const feedEl = document.getElementById("dashboardLiveTeamFeed");
+  const chipEl = document.getElementById("dashboardLiveSummaryChip");
+  if (!feedEl || !window.LivePresence) return;
 
-    const { usersById } = await window.LivePresence.refresh(true);
-    const people = Object.values(usersById);
+  const { usersById } = await window.LivePresence.refresh(true);
+  const allPeople = Object.values(usersById);
+  const myTeamPeople = _zenFilterMyTeam(allPeople, currentUser);
+  zenCachedTeamMembers = myTeamPeople;
 
-    const checkedIn = people.filter(p => window.LivePresence.getStatus(p.id).state === "CHECKED_IN").length;
-    const wfhOrLeave = people.filter(p => ["WFH", "ON_LEAVE"].includes(window.LivePresence.getStatus(p.id).state)).length;
-    if (chipEl) {
-        chipEl.textContent = `${checkedIn} Checked in | ${wfhOrLeave} WFH/Leave`;
+  const cardHead = feedEl.closest("section")?.querySelector(".card-head");
+  if (cardHead && !document.getElementById("zenToggleTeamExtendBtn")) {
+    const extBtn = document.createElement("button");
+    extBtn.type = "button";
+    extBtn.id = "zenToggleTeamExtendBtn";
+    extBtn.onclick = toggleDashboardTeamExtend;
+    extBtn.className = "hidden px-2.5 py-1 rounded-lg border border-[#1E6B52] text-[#1E6B52] text-[11px] font-bold hover:bg-[#EBF3EF] transition cursor-pointer";
+    const orgLink = cardHead.querySelector("button.link");
+    if (orgLink) {
+      cardHead.insertBefore(extBtn, orgLink);
+    } else {
+      cardHead.appendChild(extBtn);
     }
+  }
 
-    if (!people.length) {
-        feedEl.innerHTML = `<p class="text-xs muted">No teammates in workspace yet.</p>`;
-        return;
-    }
+  const checkedIn = myTeamPeople.filter((p) => window.LivePresence.getStatus(p.id).state === "CHECKED_IN").length;
+  const wfhOrLeave = myTeamPeople.filter((p) => ["WFH", "ON_LEAVE"].includes(window.LivePresence.getStatus(p.id).state)).length;
+  if (chipEl) {
+    chipEl.textContent = `My Team: ${checkedIn} In | ${wfhOrLeave} WFH/Leave`;
+  }
 
-    feedEl.innerHTML = people.map(p => {
-        const activeTasks = (Array.isArray(allTasks) ? allTasks : []).filter(
-            t => t.assigned_to_id === p.id && t.status !== "COMPLETED"
-        );
-        const topTask = activeTasks[0];
-        const activityText = topTask
-            ? `${topTask.status === "BLOCKED" ? "Blocked:" : topTask.status === "PENDING_REVIEW" ? "Review:" : "Working on:"} ${topTask.title}`
-            : (p.designation || p.role_tier);
-
-        return `
-            <div class="live-member-card"><span class="avatar sm">${typeof initials === "function" ? initials(p.full_name) : p.full_name[0]}</span><div class="flex-1 min-w-0"><b>${typeof esc === "function" ? esc(p.full_name) : p.full_name} <span class="font-mono text-[11px] opacity-70">[${window.LivePresence.formatId(p)}]</span></b><small class="truncate">${typeof esc === "function" ? esc(activityText) : activityText}</small><div class="mt-1">${window.LivePresence.badgeHtml(p.id, true)}</div></div></div>
-        `;
-    }).join("");
+  _zenPaintDashboardTeamList();
 }
 
 async function openTaskModal() {

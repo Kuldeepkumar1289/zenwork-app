@@ -41,7 +41,27 @@ async function renderPerformanceSection() {
       ${kpi("Completion rate", rate + "%", `${done} of ${total} tasks`)}
       ${kpi("Overdue", overdue, "Not completed, past due")}
       ${kpi("Blocked", blocked, "Waiting on something")}
-    </div><div class="split"><section class="card glass"><div class="card-head"><h2>Weekly velocity</h2><span class="chip push">${hasWeekly ? "Live" : "Sample curve"}</span></div><div id="perfChart" class="ridge"></div></section><section class="card glass"><div class="card-head"><h2>Tasks by status</h2></div>
+    </div><div class="split">
+  <div style="display:flex;flex-direction:column;gap:14px;">
+    <section class="card glass">
+      <div class="card-head"><h2>Weekly velocity</h2><span class="chip push">${hasWeekly ? "Live" : "Sample curve"}</span></div>
+      <div id="perfChart" class="ridge"></div>
+    </section>
+    <section class="card glass">
+      <div class="card-head"><h2>Performance analytics</h2><span class="chip push">${scoreText}</span></div>
+      <p class="muted" style="margin:4px 0 12px;font-size:12px;">A productive week, one step at a time.</p>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:12px;">
+        <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.55);border:1px solid var(--line);">
+          <div class="muted" style="font-size:11px;">Efficiency Score</div>
+          <div style="font-size:18px;font-weight:800;margin-top:2px;">${scoreText}</div>
+        </div>
+        <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.55);border:1px solid var(--line);">
+          <div class="muted" style="font-size:11px;">Completion Rate</div>
+          <div style="font-size:18px;font-weight:800;margin-top:2px;">${rate}%</div>
+        </div>
+      </div>
+    </section>
+  </div><section class="card glass"><div class="card-head"><h2>Tasks by status</h2></div>
         ${barRows(statuses, total)}
         <div class="card-head" style="margin-top:18px"><h2>Tasks by priority</h2></div>
         ${barRows(priorities, total)}

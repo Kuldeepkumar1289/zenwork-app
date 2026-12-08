@@ -556,6 +556,13 @@ function formatAttWeekMeta(offset) {
   return { title: offset < 0 ? `${Math.abs(offset)} Weeks Ago` : `In ${offset} Weeks`, range };
 }
 
+function toIsoLocalDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 function shiftAttendanceWeek(delta) {
   zenAttWeekOffset = delta === 0 ? 0 : zenAttWeekOffset + delta;
   loadWeeklyAttendanceHistory();
@@ -573,7 +580,7 @@ async function loadWeeklyAttendanceHistory() {
   const months = m1 === m2 ? [m1] : [m1, m2];
 
   const weekNavHtml = `
-    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E6ECE8] mb-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E6ECE8] mb-3">
       <div class="flex items-center gap-2">
         <button type="button" onclick="shiftAttendanceWeek(-1)" aria-label="Previous week"
           class="w-8 h-8 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 text-gray-900 font-extrabold text-sm flex items-center justify-center cursor-pointer">&lt;</button>
@@ -584,9 +591,11 @@ async function loadWeeklyAttendanceHistory() {
         <button type="button" onclick="shiftAttendanceWeek(1)" aria-label="Next week"
           class="w-8 h-8 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 text-gray-900 font-extrabold text-sm flex items-center justify-center cursor-pointer">&gt;</button>
       </div>
-      ${zenAttWeekOffset !== 0
-        ? `<button type="button" onclick="shiftAttendanceWeek(0)" class="px-3 py-1 rounded-full border border-[#1E6B52] text-[#1E6B52] text-[11px] font-bold cursor-pointer">This Week</button>`
-        : `<span class="text-[11px] font-semibold text-gray-400">Mon - Sun</span>`}
+      <div class="flex items-center gap-2">
+        ${zenAttWeekOffset !== 0
+          ? `<button type="button" onclick="shiftAttendanceWeek(0)" class="px-3 py-1 rounded-full border border-[#1E6B52] text-[#1E6B52] text-[11px] font-bold cursor-pointer">This Week</button>`
+          : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6F4EA] text-[#1E6B52] text-[11px] font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-[#1E6B52] animate-ping"></span>Live Week (Mon - Sun)</span>`}
+      </div>
     </div>
   `;
 
@@ -595,18 +604,41 @@ async function loadWeeklyAttendanceHistory() {
       months.map((m) => apiRequest(`/attendance/me/history?month=${encodeURIComponent(m)}`).catch(() => ({ records: [] })))
     );
     const allRecs = responses.flatMap((r) => r?.records || []);
-    const records = allRecs.filter((r) => {
-      if (!r?.date) return false;
-      const d = new Date(r.date + "T12:00:00");
-      return d >= start && d <= end;
+    const recByDate = new Map();
+    allRecs.forEach((r) => {
+      if (r?.date) recByDate.set(r.date, r);
     });
 
-    const weekTotalHrs = records.reduce((sum, r) => sum + (Number(r.total_hours) || 0), 0);
-    if (subEl) {
-      subEl.innerHTML = `${meta.title}: <strong class="text-gray-900">${_fmtHrsPretty(weekTotalHrs)}</strong> across <strong class="text-gray-900">${records.length} day(s)</strong>`;
+    const todayIso = toIsoLocalDate(new Date());
+    const weekDays = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const iso = toIsoLocalDate(d);
+      const existing = recByDate.get(iso);
+      if (existing) {
+        weekDays.push({ ...existing, _dateObj: d, _isPlaceholder: false });
+      } else {
+        const isFuture = iso > todayIso;
+        weekDays.push({
+          date: iso,
+          status: isFuture ? "UPCOMING" : "NO_LOG",
+          punch_in: null,
+          punch_out: null,
+          total_hours: 0,
+          _dateObj: d,
+          _isPlaceholder: true,
+          _isFuture: isFuture
+        });
+      }
     }
 
-    const todayIso = new Date().toISOString().split("T")[0];
+    const loggedDaysCount = weekDays.filter((r) => !r._isPlaceholder || r.punch_in).length;
+    const weekTotalHrs = weekDays.reduce((sum, r) => sum + (Number(r.total_hours) || 0), 0);
+
+    if (subEl) {
+      subEl.innerHTML = `${meta.title}: <strong class="text-gray-900">${_fmtHrsPretty(weekTotalHrs)}</strong> logged across <strong class="text-gray-900">${loggedDaysCount} / 7 day(s)</strong>`;
+    }
+
     const todayRec = allRecs.find((r) => r.date === todayIso);
     if (todayRec) {
       const hrsEl = document.getElementById("attTabHours");
@@ -615,18 +647,42 @@ async function loadWeeklyAttendanceHistory() {
       if (timerEl) timerEl.textContent = _fmtHrsPretty(todayRec.total_hours);
     }
 
-    if (!records.length) {
-      listEl.innerHTML = weekNavHtml + `
-        <div class="py-7 text-center rounded-2xl bg-[#F9FBFA] border border-dashed border-[#DCE5DF]">
-          <p class="text-xs font-semibold text-gray-600">No check-ins logged for ${meta.title.toLowerCase()}</p>
-          <p class="text-[11px] text-gray-400 mt-1">Use &lt; or &gt; above to view other weeks.</p>
-        </div>
-      `;
-      return;
-    }
+    // Top 7-Day Compact Strip for Whole Week Glance
+    const weekStripHtml = `
+      <div class="grid grid-cols-7 gap-1.5 mb-3">
+        ${weekDays.map((d) => {
+          const isToday = d.date === todayIso;
+          const isLiveDay = !d.punch_out && Boolean(d.punch_in);
+          const dayShort = d._dateObj.toLocaleDateString("en-US", { weekday: "short" });
+          const dayNum = d._dateObj.getDate();
+          const cardCls = isLiveDay
+            ? "bg-emerald-50/90 border-emerald-500 ring-2 ring-emerald-200 text-emerald-950"
+            : isToday
+            ? "bg-[#F2F8F5] border-[#1E6B52] text-gray-900"
+            : d._isPlaceholder
+            ? "bg-[#F9FBFA] border-[#ECEFEF] text-gray-400"
+            : "bg-white border-[#E6ECE8] text-gray-800";
 
-    const fmtClock = (iso) => {
-      if (!iso) return `<span class="text-emerald-700 font-semibold">Active</span>`;
+          return `
+            <div class="px-2 py-2 rounded-xl border ${cardCls} text-center transition">
+              <div class="text-[10px] font-bold uppercase tracking-wide flex items-center justify-center gap-1">
+                <span>${dayShort}</span>
+                ${isLiveDay ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping"></span>` : ""}
+              </div>
+              <div class="text-xs font-extrabold mt-0.5">${dayNum}</div>
+              <div class="text-[10px] font-semibold mt-0.5 truncate">
+                ${isLiveDay ? "LIVE" : d._isPlaceholder ? (d._isFuture ? "—" : "Off/Nil") : `${Number(d.total_hours || 0).toFixed(1)}h`}
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+
+    const fmtClock = (iso, isLive) => {
+      if (!iso) return isLive
+        ? `<span class="inline-flex items-center gap-1 text-emerald-700 font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>Active Shift</span>`
+        : `<span class="text-gray-400">--:--</span>`;
       const s = iso.endsWith("Z") ? iso : iso + "Z";
       return new Date(s).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     };
@@ -640,44 +696,69 @@ async function loadWeeklyAttendanceHistory() {
       PRESENT: "bg-[#E6F4EA] text-[#1E6B52]",
       HALF_DAY: "bg-amber-50 text-amber-700",
       ON_LEAVE: "bg-purple-50 text-purple-700",
-      ABSENT: "bg-red-50 text-red-700"
+      ABSENT: "bg-red-50 text-red-700",
+      UPCOMING: "bg-slate-100 text-slate-500",
+      NO_LOG: "bg-gray-100 text-gray-500"
     };
 
-    listEl.innerHTML = weekNavHtml + records.map((r) => {
+    const rowsHtml = weekDays.map((r) => {
       const hrs = Number(r.total_hours || 0);
       const isLive = !r.punch_out && Boolean(r.punch_in);
+      const isToday = r.date === todayIso;
       const pct = Math.min(100, Math.round((hrs / 8) * 100));
+      const statusLabel = isLive
+        ? "LIVE TRACKING"
+        : r.status === "NO_LOG"
+        ? "NO PUNCH"
+        : (r.status || "PRESENT").replace("_", " ");
+
+      const rowBorder = isLive
+        ? "border-2 border-emerald-500 bg-gradient-to-r from-emerald-50/80 via-[#FCFDFC] to-emerald-50/40 shadow-sm"
+        : isToday
+        ? "border-[#1E6B52]/50 bg-[#FCFDFC]"
+        : "border-[#E6ECE8] bg-[#FCFDFC]";
 
       return `
-        <div class="p-3.5 rounded-2xl border border-[#E6ECE8] bg-[#FCFDFC]">
+        <div class="p-3.5 rounded-2xl border ${rowBorder} transition">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div class="space-y-1.5 min-w-0">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm font-semibold text-gray-900">${fmtDate(r.date)}</span>
+                <span class="text-sm font-bold text-gray-900">${fmtDate(r.date)}</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${statusStyles[r.status] || "bg-gray-100 text-gray-700"}">
-                  ${(r.status || "PRESENT").replace("_", " ")}
+                  ${statusLabel}
                 </span>
-                ${isLive ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Live</span>` : ""}
+                ${isLive ? `
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white tracking-wide">
+                    <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
+                    LIVE SHIFT
+                  </span>
+                ` : ""}
               </div>
               <div class="flex flex-wrap items-center gap-2 text-xs text-gray-600">
-                <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium">In: <strong class="text-gray-900">${fmtClock(r.punch_in)}</strong></span>
+                <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium">
+                  In: <strong class="text-gray-900">${r.punch_in ? fmtClock(r.punch_in, false) : "--:--"}</strong>
+                </span>
                 <span class="text-gray-400">&rarr;</span>
-                <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium">Out: ${fmtClock(r.punch_out)}</span>
+                <span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium">
+                  Out: ${r.punch_out ? fmtClock(r.punch_out, false) : fmtClock(null, isLive)}
+                </span>
               </div>
             </div>
-            <div class="sm:text-right sm:min-w-[140px] pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F0F4F2] shrink-0">
+            <div class="sm:text-right sm:min-w-[155px] pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F0F4F2] shrink-0">
               <div class="flex sm:justify-end items-baseline gap-1.5">
-                <span ${isLive ? 'id="liveShiftRowTimer"' : ''} class="text-base font-bold text-[#1E6B52] tabular-nums">${_fmtHrsPretty(hrs)}</span>
+                <span ${isLive ? 'id="liveShiftRowTimer"' : ''} class="text-base font-extrabold ${isLive ? "text-emerald-700" : "text-[#1E6B52]"} tabular-nums">${_fmtHrsPretty(hrs)}</span>
                 <span class="text-[11px] text-gray-400">/ 8h</span>
               </div>
-              <div class="w-full sm:w-32 h-1.5 bg-gray-100 rounded-full overflow-hidden mt-1.5 sm:ml-auto">
-                <div ${isLive ? 'id="liveShiftRowBar"' : ''} class="h-full bg-[#1E6B52] rounded-full transition-all" style="width: ${pct}%"></div>
+              <div class="w-full sm:w-36 h-2 bg-gray-100 rounded-full overflow-hidden mt-1.5 sm:ml-auto">
+                <div ${isLive ? 'id="liveShiftRowBar"' : ''} class="h-full ${isLive ? "bg-emerald-600 animate-pulse" : "bg-[#1E6B52]"} rounded-full transition-all" style="width: ${pct}%"></div>
               </div>
             </div>
           </div>
         </div>
       `;
     }).join("");
+
+    listEl.innerHTML = weekNavHtml + weekStripHtml + `<div class="space-y-2">${rowsHtml}</div>`;
 
     if (typeof window.__zenTickLiveClock === "function") window.__zenTickLiveClock();
   } catch (err) {
@@ -686,6 +767,7 @@ async function loadWeeklyAttendanceHistory() {
 }
 
 window.loadMonthlyAttendanceHistory = () => loadWeeklyAttendanceHistory();
+
 function openLeaveModal(defaultType = "CASUAL") {
   const modal = document.getElementById("leaveModal");
   const select = document.getElementById("leaveType");

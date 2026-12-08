@@ -544,110 +544,141 @@ function drawMiniCalendar() {
 let zenTeamExtended = false;
 let zenCachedTeamMembers = [];
 
-function _zenFilterMyTeam(people, me) {
-  if (!Array.isArray(people) || !people.length) return [];
-  if (!me) return people;
+function _zenExtractPeopleList(presenceData) {
+  if (!presenceData) return [];
+  if (Array.isArray(presenceData)) return presenceData;
+  if (presenceData.usersById && typeof presenceData.usersById === "object") {
+    return Object.values(presenceData.usersById).filter(Boolean);
+  }
+  if (Array.isArray(presenceData.users)) return presenceData.users;
+  if (Array.isArray(presenceData.members)) return presenceData.members;
+  if (typeof presenceData === "object") {
+    return Object.values(presenceData).filter((v) => v && typeof v === "object" && (v.full_name || v.email || v.id));
+  }
+  return [];
+}
 
-  const myId = me.id;
-  const myManagerId = me.manager_id || me.reporting_manager_id || null;
-  const myDept = (me.department || "").trim().toLowerCase();
-  const myTeam = (me.team_name || me.team || "").trim().toLowerCase();
+function _zenGetLoggedInUserTeam(people, me) {
+  const list = Array.isArray(people) ? people.filter(Boolean) : [];
+  if (!list.length) return me ? [me] : [];
+  if (!me) return list;
 
-  // Match direct reports, same manager peers, same team/department, plus current user
-  const teamPeers = people.filter((person) => {
+  const myId = me.id ?? me.user_id ?? null;
+  const myEmail = String(me.email || "").trim().toLowerCase();
+  const myManagerId = me.manager_id ?? me.reporting_manager_id ?? null;
+  const myDept = String(me.department || "").trim().toLowerCase();
+  const myTeam = String(me.team_name || me.team || "").trim().toLowerCase();
+
+  const isMe = (person) => {
     if (!person) return false;
-    if (person.id === myId) return true;
+    const pid = person.id ?? person.user_id ?? null;
+    if (myId != null && pid != null && String(pid) === String(myId)) return true;
+    if (myEmail && person.email && String(person.email).trim().toLowerCase() === myEmail) return true;
+    return false;
+  };
 
-    const pManagerId = person.manager_id || person.reporting_manager_id || null;
-    const pDept = (person.department || "").trim().toLowerCase();
-    const pTeam = (person.team_name || person.team || "").trim().toLowerCase();
+  const matched = list.filter((person) => {
+    if (isMe(person)) return true;
+    const pid = person.id ?? person.user_id ?? null;
+    const pManagerId = person.manager_id ?? person.reporting_manager_id ?? null;
+    const pDept = String(person.department || "").trim().toLowerCase();
+    const pTeam = String(person.team_name || person.team || "").trim().toLowerCase();
 
-    const isDirectReport = myId && pManagerId === myId;
-    const isMyManager = myManagerId && person.id === myManagerId;
-    const isSameManagerPeer = myManagerId && pManagerId === myManagerId;
-    const isSameTeam = myTeam && pTeam && pTeam === myTeam;
-    const isSameDept = myDept && pDept && pDept === myDept;
+    const isDirectReport = myId != null && pManagerId != null && String(pManagerId) === String(myId);
+    const isMyManager = myManagerId != null && pid != null && String(pid) === String(myManagerId);
+    const isSameManager = myManagerId != null && pManagerId != null && String(pManagerId) === String(myManagerId);
+    const isSameTeam = Boolean(myTeam && pTeam && pTeam === myTeam);
+    const isSameDept = Boolean(myDept && pDept && pDept === myDept);
 
-    return Boolean(isDirectReport || isMyManager || isSameManagerPeer || isSameTeam || isSameDept);
+    return Boolean(isDirectReport || isMyManager || isSameManager || isSameTeam || isSameDept);
   });
 
-  if (teamPeers.length > 0) {
-    // Put current user first so own status is immediately clear
-    return teamPeers.sort((a, b) => (a.id === myId ? -1 : b.id === myId ? 1 : 0));
+  const pool = matched.length ? matched : list;
+  const seen = new Set();
+  const unique = [];
+  for (const item of pool) {
+    const key = String(item.id ?? item.user_id ?? item.email ?? item.full_name ?? Math.random());
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(item);
+    }
   }
 
-  // Fallback if user has no team/department metadata set yet: show self + up to 2 teammates
-  const selfItem = people.find((person) => person.id === myId);
-  const others = people.filter((person) => person.id !== myId).slice(0, 2);
-  return selfItem ? [selfItem, ...others] : people.slice(0, 3);
+  return unique.sort((a, b) => (isMe(a) ? -1 : isMe(b) ? 1 : 0));
 }
 
 function _zenPaintDashboardTeamList() {
   const feedEl = document.getElementById("dashboardLiveTeamFeed");
   const extBtn = document.getElementById("zenToggleTeamExtendBtn");
-  if (!feedEl || !window.LivePresence) return;
+  if (!feedEl) return;
 
-  const totalTeamCount = zenCachedTeamMembers.length;
+  const totalCount = zenCachedTeamMembers.length;
   const previewLimit = 2;
-  const visibleMembers = zenTeamExtended
-    ? zenCachedTeamMembers
-    : zenCachedTeamMembers.slice(0, previewLimit);
+  const visible = zenTeamExtended ? zenCachedTeamMembers : zenCachedTeamMembers.slice(0, previewLimit);
 
   if (extBtn) {
-    if (totalTeamCount <= previewLimit) {
+    if (totalCount <= previewLimit) {
       extBtn.classList.add("hidden");
     } else {
       extBtn.classList.remove("hidden");
-      extBtn.textContent = zenTeamExtended
-        ? "Show Less"
-        : `Extend (${totalTeamCount - previewLimit} more)`;
+      extBtn.textContent = zenTeamExtended ? "Show Less" : `Extend (${totalCount - previewLimit})`;
     }
   }
 
-  if (!visibleMembers.length) {
+  if (!visible.length) {
     feedEl.innerHTML = `<p class="text-xs muted">No team members found yet.</p>`;
     return;
   }
 
-  const cardsHtml = visibleMembers.map((p) => {
+  const cards = visible.map((p) => {
+    const pid = p.id ?? p.user_id;
+    const name = p.full_name || p.name || p.email || "Member";
     const activeTasks = (Array.isArray(allTasks) ? allTasks : []).filter(
-      (t) => t.assigned_to_id === p.id && t.status !== "COMPLETED"
+      (t) => String(t.assigned_to_id) === String(pid) && t.status !== "COMPLETED"
     );
     const topTask = activeTasks[0];
     const activityText = topTask
       ? `${topTask.status === "BLOCKED" ? "Blocked:" : topTask.status === "PENDING_REVIEW" ? "Review:" : "Working on:"} ${topTask.title}`
-      : (p.designation || p.role_tier);
+      : (p.designation || p.role_tier || "Team Member");
 
-    const isSelf = currentUser && p.id === currentUser.id;
-    const selfTag = isSelf
+    const isSelf = currentUser && String(pid) === String(currentUser.id ?? currentUser.user_id);
+    const youBadge = isSelf
       ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-[#E6F4EA] text-[#1E6B52] text-[10px] font-bold">You</span>`
       : "";
 
+    const idBadge = window.LivePresence && typeof window.LivePresence.formatId === "function"
+      ? `<span class="font-mono text-[11px] opacity-70">[${window.LivePresence.formatId(p)}]</span>`
+      : "";
+
+    const statusBadge = window.LivePresence && typeof window.LivePresence.badgeHtml === "function"
+      ? window.LivePresence.badgeHtml(pid, true)
+      : `<span class="chip">Active</span>`;
+
     return `
       <div class="live-member-card ${isSelf ? "border-[#1E6B52]/50 bg-[#FCFDFC]" : ""}">
-        <span class="avatar sm">${typeof initials === "function" ? initials(p.full_name) : p.full_name[0]}</span>
+        <span class="avatar sm">${typeof initials === "function" ? initials(name) : name[0].toUpperCase()}</span>
         <div class="flex-1 min-w-0">
-          <b>${typeof esc === "function" ? esc(p.full_name) : p.full_name}${selfTag} <span class="font-mono text-[11px] opacity-70">[${window.LivePresence.formatId(p)}]</span></b>
+          <b>${typeof esc === "function" ? esc(name) : name}${youBadge} ${idBadge}</b>
           <small class="truncate">${typeof esc === "function" ? esc(activityText) : activityText}</small>
-          <div class="mt-1">${window.LivePresence.badgeHtml(p.id, true)}</div>
+          <div class="mt-1">${statusBadge}</div>
         </div>
       </div>
     `;
   }).join("");
 
-  const footerBarHtml = totalTeamCount > previewLimit
+  const expandFooter = totalCount > previewLimit
     ? `
       <div class="mt-2.5 pt-2 border-t border-[#EEF2F0] flex items-center justify-between text-[11px] text-gray-500">
-        <span>Showing <strong>${visibleMembers.length}</strong> of <strong>${totalTeamCount}</strong> in your team</span>
+        <span>Showing <strong>${visible.length}</strong> of <strong>${totalCount}</strong> in your team</span>
         <button type="button" onclick="toggleDashboardTeamExtend()"
           class="font-bold text-[#1E6B52] hover:underline cursor-pointer">
-          ${zenTeamExtended ? "Collapse team ↑" : "Extend full team ↓"}
+          ${zenTeamExtended ? "Collapse team ↑" : "Extend team ↓"}
         </button>
       </div>
     `
     : "";
 
-  feedEl.innerHTML = `<div class="space-y-2">${cardsHtml}</div>${footerBarHtml}`;
+  feedEl.innerHTML = `<div class="space-y-2">${cards}</div>${expandFooter}`;
 }
 
 function toggleDashboardTeamExtend() {
@@ -660,12 +691,21 @@ window.toggleDashboardTeamExtend = toggleDashboardTeamExtend;
 async function renderDashboardLiveTeamPulse() {
   const feedEl = document.getElementById("dashboardLiveTeamFeed");
   const chipEl = document.getElementById("dashboardLiveSummaryChip");
-  if (!feedEl || !window.LivePresence) return;
+  if (!feedEl) return;
 
-  const { usersById } = await window.LivePresence.refresh(true);
-  const allPeople = Object.values(usersById);
-  const myTeamPeople = _zenFilterMyTeam(allPeople, currentUser);
-  zenCachedTeamMembers = myTeamPeople;
+  let presenceData = null;
+  if (window.LivePresence && typeof window.LivePresence.refresh === "function") {
+    presenceData = await window.LivePresence.refresh(true).catch(() => null);
+  }
+
+  let allPeople = _zenExtractPeopleList(presenceData);
+  if (!allPeople.length && typeof apiRequest === "function") {
+    const fallbackUsers = await apiRequest("/users/").catch(() => null);
+    allPeople = _zenExtractPeopleList(fallbackUsers);
+  }
+
+  const myTeam = _zenGetLoggedInUserTeam(allPeople, currentUser);
+  zenCachedTeamMembers = myTeam;
 
   const cardHead = feedEl.closest("section")?.querySelector(".card-head");
   if (cardHead && !document.getElementById("zenToggleTeamExtendBtn")) {
@@ -682,8 +722,20 @@ async function renderDashboardLiveTeamPulse() {
     }
   }
 
-  const checkedIn = myTeamPeople.filter((p) => window.LivePresence.getStatus(p.id).state === "CHECKED_IN").length;
-  const wfhOrLeave = myTeamPeople.filter((p) => ["WFH", "ON_LEAVE"].includes(window.LivePresence.getStatus(p.id).state)).length;
+  const checkedIn = myTeam.filter((p) => {
+    const pid = p.id ?? p.user_id;
+    return window.LivePresence && typeof window.LivePresence.getStatus === "function"
+      ? window.LivePresence.getStatus(pid).state === "CHECKED_IN"
+      : false;
+  }).length;
+
+  const wfhOrLeave = myTeam.filter((p) => {
+    const pid = p.id ?? p.user_id;
+    return window.LivePresence && typeof window.LivePresence.getStatus === "function"
+      ? ["WFH", "ON_LEAVE"].includes(window.LivePresence.getStatus(pid).state)
+      : false;
+  }).length;
+
   if (chipEl) {
     chipEl.textContent = `My Team: ${checkedIn} In | ${wfhOrLeave} WFH/Leave`;
   }

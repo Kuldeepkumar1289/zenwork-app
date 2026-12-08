@@ -942,3 +942,14 @@ function zenApplyPunchState(att) {
     if (pulseDot) pulseDot.className = "w-1.5 h-1.5 rounded-full bg-gray-400";
   }
 }
+
+(function zenHideDashboardPerfCard() {
+  function hideCard() {
+    const el = document.getElementById("analyticsBigScore");
+    const card = el ? el.closest("section.card") : null;
+    if (card) card.style.display = "none";
+  }
+  hideCard();
+  document.addEventListener("DOMContentLoaded", hideCard);
+  setTimeout(hideCard, 500);
+})();

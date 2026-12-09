@@ -374,3 +374,36 @@ if (typeof loadOrganizationData === "function") {
     }
   };
 }
+
+// === ZEN_FETCH_RETRY_GUARD_START ===
+(() => {
+  if (window.__zenFetchRetryInstalled) return;
+  window.__zenFetchRetryInstalled = true;
+
+  const origApiRequest = window.apiRequest;
+  if (typeof origApiRequest === "function") {
+    window.apiRequest = async function (path, options = {}) {
+      const maxAttempts = 3;
+      let lastErr = null;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+          return await origApiRequest.call(this, path, options);
+        } catch (err) {
+          lastErr = err;
+          const msg = String(err && err.message ? err.message : err);
+          const isTransient =
+            msg.includes("Failed to fetch") ||
+            msg.includes("NetworkError") ||
+            msg.includes("Load failed") ||
+            msg.includes("502") ||
+            msg.includes("503") ||
+            msg.includes("504");
+          if (!isTransient || attempt === maxAttempts) break;
+          await new Promise((r) => setTimeout(r, attempt * 1100));
+        }
+      }
+      throw lastErr;
+    };
+  }
+})();
+// === ZEN_FETCH_RETRY_GUARD_END ===

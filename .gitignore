@@ -33,7 +33,4 @@ uploads/*
 .DS_Store
 Thumbs.db
 # Company employee data and local import scripts (never commit)
-zoho_employees.csv
-czentrix_employees_credentials.csv
-import_czentrix.py
 DOCUMENTATION.md

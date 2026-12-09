@@ -8,12 +8,12 @@ venv/
 .venv/
 env/
 
-# Environment Variables & Secrets (Kabhi push na karein)
+# Environment Variables & Secrets (never push to repo)
 .env
 .env.*
 !.env.example
 
-# Uploaded Files & Media (Folder structure rahega, files ignore hongi)
+# Uploaded Files & Media (Folder structure maintained, but files ignored)
 uploads/*
 !uploads/.gitkeep
 !uploads/voice_notes/.gitkeep
@@ -24,7 +24,7 @@ uploads/*
 *.swp
 *.swo
 
-# Database & SQLite files (agar local test DB banaya ho)
+# Database & SQLite files (if local test databases are used)
 *.sqlite3
 *.db
 

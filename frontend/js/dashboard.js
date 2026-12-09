@@ -706,7 +706,7 @@ async function renderDashboardLiveTeamPulse() {
 
   let allPeople = _zenExtractPeopleList(presenceData);
   if (!allPeople.length && typeof apiRequest === "function") {
-    const fallbackUsers = await apiRequest("/users/").catch(() => null);
+    const fallbackUsers = await apiRequest("/users/org-tree").catch(() => null);
     allPeople = _zenExtractPeopleList(fallbackUsers);
   }
 

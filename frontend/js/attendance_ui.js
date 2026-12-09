@@ -1068,135 +1068,135 @@ window.handleLeaveSubmit = handleLeaveSubmit;
 window.openRegularizeModal = openRegularizeModal;
 window.closeRegularizeModal = closeRegularizeModal;
 
-async function __zenToggleWeeklyNotifPanel(e) {
-  if (e) e.stopPropagation();
-  let panel = document.getElementById("zenWeeklyNotifPopover");
-  if (panel) {
-    panel.remove();
-    return;
-  }
-  panel = document.createElement("div");
-  panel.id = "zenWeeklyNotifPopover";
-  panel.style.cssText = "position:fixed;top:64px;right:24px;z-index:11000;width:340px;max-width:92vw;background:#fff;border:1px solid #E2E8F0;border-radius:16px;box-shadow:0 20px 45px rgba(15,23,42,0.16);padding:14px;font-size:12px;";
-  panel.innerHTML = `<div style="font-weight:700;margin-bottom:8px;">Notifications</div><div style="color:#64748B;">Checking alerts...</div>`;
-  document.body.appendChild(panel);
 
-  let items = [];
+async function __zenRenderMergedNotifications(e) {
+  if (e) e.stopPropagation();
+
+  // Remove standalone weekly popover if present
+  document.getElementById("zenWeeklyNotifPopover")?.remove();
+
+  // Fetch weekly hours shortfall notifications safely
+  let wklyItems = [];
   try {
     const res = await apiRequest("/attendance/weekly-hours-notifications");
-    if (res && Array.isArray(res.notifications)) items = res.notifications;
+    if (res && Array.isArray(res.notifications)) wklyItems = res.notifications;
   } catch (_) {}
 
-  if (!items.length) {
-    panel.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><b>Notifications</b><button type="button" onclick="document.getElementById('zenWeeklyNotifPopover')?.remove()" style="border:none;background:none;cursor:pointer;font-weight:700;">&times;</button></div><p style="margin:0;color:#64748B;">No weekly hours shortfall alerts.</p>`;
-    return;
-  }
-
-  panel.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <b>Weekly Hours Alerts (${items.length})</b>
-      <button type="button" onclick="document.getElementById('zenWeeklyNotifPopover')?.remove()" style="border:none;background:none;cursor:pointer;font-weight:700;">&times;</button>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow:auto;">
-      ${items.slice(-8).reverse().map(n => `
-        <div style="padding:10px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;">
-          <div style="font-weight:700;color:#92400E;">${n.title || "Weekly Login Hours Alert"}</div>
-          <div style="color:#78350F;margin-top:3px;">${n.message || ""}</div>
+  const wklyHtml = wklyItems.length
+    ? wklyItems.slice(-6).reverse().map(n => `
+        <div style="padding:8px 10px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;margin-top:6px;">
+          <div style="font-weight:700;color:#92400E;font-size:11px;">${esc(n.title || "Weekly Login Hours Alert")}</div>
+          <div style="color:#78350F;font-size:11px;margin-top:2px;">${esc(n.message || "")}</div>
         </div>
-      `).join("")}
-    </div>
-  `;
+      `).join("")
+    : `<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#F8FAFC;border:1px solid #E2E8F0;color:#64748B;font-size:11px;">No weekly hours shortfall alerts.</div>`;
+
+  // Wait briefly if existing "Workspace Notifications" popover is opening on same click
+  setTimeout(() => {
+    const existingPop = Array.from(document.querySelectorAll("div")).find(
+      el => el !== document.body && el.textContent && el.textContent.includes("Workspace Notifications") && el.getBoundingClientRect().width > 180
+    );
+
+    if (existingPop) {
+      if (!existingPop.querySelector("#zenMergedWeeklyAlertsBlock")) {
+        const block = document.createElement("div");
+        block.id = "zenMergedWeeklyAlertsBlock";
+        block.style.cssText = "margin-top:10px;padding-top:10px;border-top:1px solid #E2E8F0;text-align:left;";
+        block.innerHTML = `<div style="font-weight:700;font-size:12px;color:#0F172A;">Weekly Hours Alerts</div>${wklyHtml}`;
+        existingPop.appendChild(block);
+      }
+    } else {
+      // Fallback single popup if existing popover is not present
+      let fallback = document.getElementById("zenSingleNotifPopover");
+      if (fallback) {
+        fallback.remove();
+        return;
+      }
+      fallback = document.createElement("div");
+      fallback.id = "zenSingleNotifPopover";
+      fallback.style.cssText = "position:fixed;top:64px;right:24px;z-index:11000;width:330px;max-width:92vw;background:#fff;border:1px solid #E2E8F0;border-radius:16px;box-shadow:0 20px 45px rgba(15,23,42,0.16);padding:14px;font-size:12px;";
+      fallback.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <b style="color:#0F172A;">Notifications</b>
+          <button type="button" onclick="document.getElementById('zenSingleNotifPopover')?.remove()" style="border:1px solid #E2E8F0;background:#F8FAFC;border-radius:8px;padding:2px 8px;cursor:pointer;font-weight:700;">&times;</button>
+        </div>
+        ${wklyHtml}
+      `;
+      document.body.appendChild(fallback);
+    }
+  }, 40);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   const bellBtn = document.querySelector('button.icon-btn[title="Notifications"]');
   if (bellBtn && !bellBtn.dataset.zenWkndBound) {
     bellBtn.dataset.zenWkndBound = "1";
-    bellBtn.addEventListener("click", __zenToggleWeeklyNotifPanel);
+    bellBtn.addEventListener("click", __zenRenderMergedNotifications);
   }
 });
 
-async function __zenRenderTeamWeeklyHoursCard() {
-  const card = document.getElementById("zenTeamWeeklyHoursCard");
-  const bodyEl = document.getElementById("zenTeamWklyBody");
-  const subEl = document.getElementById("zenTeamWklySub");
-  const badgeEl = document.getElementById("zenTeamWklyScopeBadge");
-  if (!card || !bodyEl) return;
+async function __zenRenderMergedNotifications(e) {
+  if (e) e.stopPropagation();
 
-  const role = String((typeof currentUser !== "undefined" && currentUser && currentUser.role_tier) || "").toUpperCase();
-  const canViewTeam = ["ADMIN", "HR", "MANAGER", "TEAM_LEAD", "LEAD"].some(r => role.includes(r));
-  if (!canViewTeam) {
-    card.classList.add("hidden");
-    return;
-  }
+  // Remove standalone weekly popover if present
+  document.getElementById("zenWeeklyNotifPopover")?.remove();
 
-  card.classList.remove("hidden");
+  // Fetch weekly hours shortfall notifications safely
+  let wklyItems = [];
   try {
-    const offset = typeof zenAttWeekOffset === "number" ? zenAttWeekOffset : 0;
-    const data = await apiRequest(`/attendance/team/weekly-hours?week_offset=${offset}`);
-    const members = Array.isArray(data?.members) ? data.members : [];
-    if (badgeEl && data?.scope) badgeEl.textContent = data.scope;
-    if (subEl) {
-      subEl.innerHTML = `Total Logged: <strong class="text-gray-900">${Number(data?.total_logged_hours || 0).toFixed(2)}h</strong> / <strong class="text-gray-900">${Number(data?.total_expected_hours || 0).toFixed(2)}h</strong> &middot; Shortfall Members: <strong class="text-amber-700">${data?.shortfall_members_count || 0}</strong>`;
-    }
+    const res = await apiRequest("/attendance/weekly-hours-notifications");
+    if (res && Array.isArray(res.notifications)) wklyItems = res.notifications;
+  } catch (_) {}
 
-    if (!members.length) {
-      bodyEl.innerHTML = `<p class="py-4 text-center text-gray-400">No subordinates/members in your team weekly hours scope.</p>`;
-      return;
-    }
+  const wklyHtml = wklyItems.length
+    ? wklyItems.slice(-6).reverse().map(n => `
+        <div style="padding:8px 10px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;margin-top:6px;">
+          <div style="font-weight:700;color:#92400E;font-size:11px;">${esc(n.title || "Weekly Login Hours Alert")}</div>
+          <div style="color:#78350F;font-size:11px;margin-top:2px;">${esc(n.message || "")}</div>
+        </div>
+      `).join("")
+    : `<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#F8FAFC;border:1px solid #E2E8F0;color:#64748B;font-size:11px;">No weekly hours shortfall alerts.</div>`;
 
-    bodyEl.innerHTML = `
-      <table class="w-full min-w-[640px] text-left border-collapse">
-        <thead>
-          <tr class="border-b border-[#F0F4F2] text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-            <th class="py-2 pr-3">Member</th>
-            <th class="py-2 px-2">Dept</th>
-            <th class="py-2 px-2">Weekends</th>
-            <th class="py-2 px-2">Logged</th>
-            <th class="py-2 px-2">Target</th>
-            <th class="py-2 px-2">Shortfall</th>
-            <th class="py-2 pl-2 text-right">Status</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-[#F0F4F2]">
-          ${members.map(m => {
-            const sf = Number(m.shortfall_hours || 0);
-            const isShort = sf > 0;
-            return `
-              <tr class="hover:bg-[#F9FBFA]">
-                <td class="py-2.5 pr-3">
-                  <div class="font-semibold text-gray-900">${m.full_name} ${m.employee_code ? `<span class="text-[10px] font-mono text-gray-500">(${m.employee_code})</span>` : ""}</div>
-                  <div class="text-[11px] text-gray-400">${m.email}</div>
-                </td>
-                <td class="py-2.5 px-2 text-gray-700 font-medium">${m.department}</td>
-                <td class="py-2.5 px-2 text-gray-600">${(m.weekend_days || []).map(d => String(d).slice(0,3)).join(", ")}</td>
-                <td class="py-2.5 px-2 font-semibold text-gray-900">${Number(m.logged_hours || 0).toFixed(2)}h</td>
-                <td class="py-2.5 px-2 text-gray-700">${Number(m.expected_weekly_hours || 0).toFixed(2)}h</td>
-                <td class="py-2.5 px-2 font-semibold ${isShort ? "text-red-600" : "text-[#1E6B52]"}">${sf.toFixed(2)}h</td>
-                <td class="py-2.5 pl-2 text-right">
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${isShort ? "bg-red-50 text-red-700" : "bg-[#E6F4EA] text-[#1E6B52]"}">
-                    ${isShort ? "Shortfall" : "On Track"}
-                  </span>
-                </td>
-              </tr>
-            `;
-          }).join("")}
-        </tbody>
-      </table>
-    `;
-  } catch (err) {
-    bodyEl.innerHTML = `<p class="py-3 text-red-500">Could not load team weekly hours: ${err.message || ""}</p>`;
-  }
+  // Wait briefly if existing "Workspace Notifications" popover is opening on same click
+  setTimeout(() => {
+    const existingPop = Array.from(document.querySelectorAll("div")).find(
+      el => el !== document.body && el.textContent && el.textContent.includes("Workspace Notifications") && el.getBoundingClientRect().width > 180
+    );
+
+    if (existingPop) {
+      if (!existingPop.querySelector("#zenMergedWeeklyAlertsBlock")) {
+        const block = document.createElement("div");
+        block.id = "zenMergedWeeklyAlertsBlock";
+        block.style.cssText = "margin-top:10px;padding-top:10px;border-top:1px solid #E2E8F0;text-align:left;";
+        block.innerHTML = `<div style="font-weight:700;font-size:12px;color:#0F172A;">Weekly Hours Alerts</div>${wklyHtml}`;
+        existingPop.appendChild(block);
+      }
+    } else {
+      // Fallback single popup if existing popover is not present
+      let fallback = document.getElementById("zenSingleNotifPopover");
+      if (fallback) {
+        fallback.remove();
+        return;
+      }
+      fallback = document.createElement("div");
+      fallback.id = "zenSingleNotifPopover";
+      fallback.style.cssText = "position:fixed;top:64px;right:24px;z-index:11000;width:330px;max-width:92vw;background:#fff;border:1px solid #E2E8F0;border-radius:16px;box-shadow:0 20px 45px rgba(15,23,42,0.16);padding:14px;font-size:12px;";
+      fallback.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <b style="color:#0F172A;">Notifications</b>
+          <button type="button" onclick="document.getElementById('zenSingleNotifPopover')?.remove()" style="border:1px solid #E2E8F0;background:#F8FAFC;border-radius:8px;padding:2px 8px;cursor:pointer;font-weight:700;">&times;</button>
+        </div>
+        ${wklyHtml}
+      `;
+      document.body.appendChild(fallback);
+    }
+  }, 40);
 }
 
-window.addEventListener("DOMContentLoaded", () => {
-  const origAttRender = window.renderAttendanceSection;
-  if (typeof origAttRender === "function" && !origAttRender._zenTeamWklyWrapped) {
-    const wrapped = async function () {
-      await origAttRender.apply(this, arguments);
-      await __zenRenderTeamWeeklyHoursCard();
-    };
-    wrapped._zenTeamWklyWrapped = true;
-    window.renderAttendanceSection = wrapped;
+document.addEventListener("DOMContentLoaded", () => {
+  const bellBtn = document.querySelector('button.icon-btn[title="Notifications"]');
+  if (bellBtn && !bellBtn.dataset.zenWkndBound) {
+    bellBtn.dataset.zenWkndBound = "1";
+    bellBtn.addEventListener("click", __zenRenderMergedNotifications);
   }
 });

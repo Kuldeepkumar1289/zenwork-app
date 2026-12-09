@@ -132,20 +132,50 @@ async function apiRequest(endpoint, method = "GET", body = null, isFormData = fa
     return await execFetch();
 }
 
-
-// === ZEN_FETCH_RETRY_GUARD_START ===
+// === ZEN_SAFE_API_WRAPPER_START ===
 (() => {
-  if (window.__zenFetchRetryInstalled) return;
-  window.__zenFetchRetryInstalled = true;
+  if (window.__zenSafeApiWrapperInstalled) return;
+  window.__zenSafeApiWrapperInstalled = true;
+
+  const CACHE_KEY = "zenwork_org_tree_cache_v1";
+
+  function readOrgCache() {
+    try {
+      const raw = sessionStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.data || (Date.now() - (parsed.ts || 0)) > 15 * 60 * 1000) {
+        return null;
+      }
+      return parsed.data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeOrgCache(data) {
+    try {
+      if (data) {
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+      }
+    } catch (_) {}
+  }
 
   const origApiRequest = window.apiRequest;
   if (typeof origApiRequest === "function") {
-    window.apiRequest = async function (path, options = {}) {
+    window.apiRequest = async function (...args) {
+      const path = String(args[0] || "");
+      const isOrgTree = path.includes("/users/org-tree");
       const maxAttempts = 3;
       let lastErr = null;
+
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         try {
-          return await origApiRequest.call(this, path, options);
+          const res = await origApiRequest.apply(this, args);
+          if (isOrgTree && res) {
+            writeOrgCache(res);
+          }
+          return res;
         } catch (err) {
           lastErr = err;
           const msg = String(err && err.message ? err.message : err);
@@ -160,8 +190,13 @@ async function apiRequest(endpoint, method = "GET", body = null, isFormData = fa
           await new Promise((r) => setTimeout(r, attempt * 1100));
         }
       }
+
+      if (isOrgTree) {
+        const cached = readOrgCache();
+        if (cached) return cached;
+      }
       throw lastErr;
     };
   }
 })();
-// === ZEN_FETCH_RETRY_GUARD_END ===
+// === ZEN_SAFE_API_WRAPPER_END ===

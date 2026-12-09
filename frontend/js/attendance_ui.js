@@ -331,7 +331,18 @@ async function renderAttendanceSection() {
 
   container.innerHTML = `
     <div class="space-y-4 sm:space-y-5"><!-- Page Header --><div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3"><div><p class="text-[10px] font-semibold uppercase tracking-wider text-[#1E6B52]">ATTENDANCE &amp; WORK SESSIONS</p><h1 class="text-2xl sm:text-3xl font-bold text-gray-900 leading-tight mt-0.5">Attendance &amp; Leaves</h1><p class="text-xs text-gray-500 mt-1">Daily shift hours, Wi-Fi &amp; Face verification status, and WFH / leave requests.</p></div><div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button type="button" onclick="openRegularizeModal()" class="px-3.5 py-2 rounded-xl border border-[#DCE5DF] bg-white hover:bg-gray-50 text-gray-800 text-xs font-semibold transition cursor-pointer whitespace-nowrap">Regularize</button><button type="button" onclick="openLeaveModal('CASUAL')" class="px-4 py-2 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap">+ Leave / WFH</button></div></div><!-- Structured Wi-Fi & Face ID Verification Card --><div id="attSecurityBanner" class="bg-white p-4 sm:p-5 rounded-2xl border border-[#E6ECE8]"><p class="text-xs text-gray-400">Checking Office Wi-Fi &amp; Face ID status...</p></div><!-- 4 Responsive KPI Cards --><div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"><div class="bg-white p-4 rounded-2xl border border-[#E6ECE8] flex flex-col justify-between"><div class="flex items-center justify-between gap-2"><span class="text-xs text-gray-500">Today's Shift</span><span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#1E6B52] whitespace-nowrap">Live</span></div><p id="attTabTimer" class="text-xl sm:text-2xl font-extrabold text-gray-900 mt-2 tabular-nums">0 min</p><p id="attTabHours" class="text-[11px] text-gray-400 mt-0.5">0.00 hrs logged</p></div><div class="bg-white p-4 rounded-2xl border border-[#E6ECE8] flex flex-col justify-between"><div class="flex items-center justify-between gap-2"><span class="text-xs text-gray-500">Leave Balance</span><span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 whitespace-nowrap">+2 / mo</span></div><p id="attLeaveBal" class="text-xl sm:text-2xl font-extrabold text-gray-900 mt-2">-- days</p><p class="text-[11px] text-gray-400 mt-0.5">Carry-forward (min -5)</p></div><div class="bg-white p-4 rounded-2xl border border-[#E6ECE8] flex flex-col justify-between"><div class="flex items-center justify-between gap-2"><span class="text-xs text-gray-500">Monthly WFH</span><span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 whitespace-nowrap">Resets monthly</span></div><p id="attWfhBal" class="text-xl sm:text-2xl font-extrabold text-gray-900 mt-2">-- / 2</p><p class="text-[11px] text-gray-400 mt-0.5">Refreshes every month</p></div><div class="bg-white p-4 rounded-2xl border border-[#E6ECE8] flex flex-col justify-between"><div class="flex items-center justify-between gap-2"><span class="text-xs text-gray-500">Today's Mode</span><span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F2F8F5] text-[#1E6B52] whitespace-nowrap">Workspace</span></div><p id="attTabMode" class="text-xl sm:text-2xl font-extrabold text-[#1E6B52] mt-2">Office</p><p class="text-[11px] text-gray-400 mt-0.5">Active shift location</p></div></div><!-- PER-DAY CHECK-IN HOURS LOG --><div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5"><div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-[#F0F4F2]"><div><h2 class="text-sm font-semibold text-gray-900">Daily Check-In &amp; Work Hours</h2><p id="monthlySummarySub" class="text-xs text-gray-500 mt-0.5">Loading monthly summary...</p></div><div class="flex items-center gap-2 shrink-0"><label for="attMonthPicker" class="text-xs text-gray-500 font-medium">Month:</label><input type="month" id="attMonthPicker" value="${defaultMonth}"
+          <button type="button" onclick="openRegularizeModal()" class="px-3.5 py-2 rounded-xl border border-[#DCE5DF] bg-white hover:bg-gray-50 text-gray-800 text-xs font-semibold transition cursor-pointer whitespace-nowrap">Regularize</button><button type="button" onclick="openLeaveModal('CASUAL')" class="px-4 py-2 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap">+ Leave / WFH</button></div></div><!-- Structured Wi-Fi & Face ID Verification Card --><div id="attSecurityBanner" class="bg-white p-4 sm:p-5 rounded-2xl border border-[#E6ECE8]"><p class="text-xs text-gray-400">Checking Office Wi-Fi &amp; Face ID status...</p></div><!-- 4 Responsive KPI Cards --><div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"><div class="bg-white p-4 rounded-2xl border border-[#E6ECE8] flex flex-col justify-between"><div class="flex items-center justify-between gap-2"><span class="text-xs text-gray-500">Today's Shift</span><span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#1E6B52] whitespace-nowrap">Live</span></div><p id="attTabTimer" class="text-xl sm:text-2xl font-extrabold text-gray-900 mt-2 tabular-nums">0 min</p><p id="attTabHours" class="text-[11px] text-gray-400 mt-0.5">0.00 hrs logged</p></div><div class="bg-white p-4 rounded-2xl border border-[#E6ECE8] flex flex-col justify-between"><div class="flex items-center justify-between gap-2"><span class="text-xs text-gray-500">Leave Balance</span><span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 whitespace-nowrap">+2 / mo</span></div><p id="attLeaveBal" class="text-xl sm:text-2xl font-extrabold text-gray-900 mt-2">-- days</p><p class="text-[11px] text-gray-400 mt-0.5">Carry-forward (min -5)</p></div><div class="bg-white p-4 rounded-2xl border border-[#E6ECE8] flex flex-col justify-between"><div class="flex items-center justify-between gap-2"><span class="text-xs text-gray-500">Monthly WFH</span><span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 whitespace-nowrap">Resets monthly</span></div><p id="attWfhBal" class="text-xl sm:text-2xl font-extrabold text-gray-900 mt-2">-- / 2</p><p class="text-[11px] text-gray-400 mt-0.5">Refreshes every month</p></div><div class="bg-white p-4 rounded-2xl border border-[#E6ECE8] flex flex-col justify-between"><div class="flex items-center justify-between gap-2"><span class="text-xs text-gray-500">Today's Mode</span><span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F2F8F5] text-[#1E6B52] whitespace-nowrap">Workspace</span></div><p id="attTabMode" class="text-xl sm:text-2xl font-extrabold text-[#1E6B52] mt-2">Office</p><p class="text-[11px] text-gray-400 mt-0.5">Active shift location</p></div></div><!-- TEAM WEEKLY HOURS SUMMARY (MANAGER / LEAD / HR / ADMIN) -->
+      <div id="zenTeamWeeklyHoursCard" class="hidden bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[#F0F4F2]">
+          <div>
+            <h2 class="text-sm font-semibold text-gray-900">Team Weekly Hours Summary</h2>
+            <p id="zenTeamWklySub" class="text-xs text-gray-500 mt-0.5">Loading team weekly hours...</p>
+          </div>
+          <span id="zenTeamWklyScopeBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EBF3EF] text-[#1E6B52]">Team</span>
+        </div>
+        <div id="zenTeamWklyBody" class="mt-3 overflow-x-auto text-xs text-gray-500">Loading...</div>
+      </div>
+      <!-- PER-DAY CHECK-IN HOURS LOG --><div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5"><div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-[#F0F4F2]"><div><h2 class="text-sm font-semibold text-gray-900">Daily Check-In &amp; Work Hours</h2><p id="monthlySummarySub" class="text-xs text-gray-500 mt-0.5">Loading monthly summary...</p></div><div class="flex items-center gap-2 shrink-0"><label for="attMonthPicker" class="text-xs text-gray-500 font-medium">Month:</label><input type="month" id="attMonthPicker" value="${defaultMonth}"
               onchange="loadMonthlyAttendanceHistory(this.value)"
               class="px-3 py-1.5 rounded-xl border border-[#DCE5DF] text-xs font-medium text-gray-800 bg-[#F9FBFA] focus:outline-none focus:border-[#1E6B52]"></div></div><div id="monthlyHistoryCards" class="mt-4 space-y-2.5"><div class="py-8 text-center text-xs text-gray-400">Loading daily check-in hours...</div></div></div><!-- LEAVE & WFH APPROVAL QUEUE --><div class="bg-white rounded-2xl border border-[#E6ECE8] p-4 sm:p-5"><div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-[#F0F4F2]"><div><h2 class="text-sm font-semibold text-gray-900">Leave &amp; WFH Requests</h2><p class="text-xs text-gray-500 mt-0.5">Balances update automatically on Manager or HR approval.</p></div><div class="flex items-center gap-1.5 text-xs shrink-0"><button onclick="setLeaveTabFilter('ALL')" id="leave-tab-ALL" class="leave-tab-btn px-3 py-1.5 rounded-lg bg-[#EBF3EF] text-[#1E6B52] font-semibold cursor-pointer">All</button><button onclick="setLeaveTabFilter('LEAVE')" id="leave-tab-LEAVE" class="leave-tab-btn px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50 cursor-pointer">Leaves</button><button onclick="setLeaveTabFilter('WFH')" id="leave-tab-WFH" class="leave-tab-btn px-3 py-1.5 rounded-lg text-gray-500 hover:bg-gray-50 cursor-pointer">WFH</button></div></div><div id="leavesCardsList" class="mt-4 space-y-2.5"><div class="py-8 text-center text-xs text-gray-400">Loading requests...</div></div></div></div><!-- Apply Leave / WFH Modal --><div id="leaveModal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50"><div class="bg-white rounded-2xl border border-[#E6ECE8] w-full max-w-md p-5 sm:p-6 shadow-xl"><div class="flex items-center justify-between mb-4"><h3 class="text-base font-semibold text-gray-900">Apply for Leave or WFH</h3><button onclick="closeLeaveModal()" class="text-gray-400 hover:text-gray-700 text-lg cursor-pointer">&times;</button></div><form id="applyLeaveForm" class="space-y-3.5 text-xs"><div><label class="block font-medium text-gray-700 mb-1">Request Category</label><select id="leaveType" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-white focus:border-[#1E6B52] focus:outline-none"><option value="WFH">Work From Home (WFH)</option><option value="CASUAL">Casual Leave</option><option value="SICK">Sick Leave</option><option value="EARNED">Earned Leave</option></select></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-medium text-gray-700 mb-1">Start Date</label><input type="date" id="leaveStartDate" required class="w-full px-3 py-2 rounded-xl border border-gray-200"></div><div><label class="block font-medium text-gray-700 mb-1">End Date</label><input type="date" id="leaveEndDate" required class="w-full px-3 py-2 rounded-xl border border-gray-200"></div></div><div><label class="block font-medium text-gray-700 mb-1">Short Reason</label><textarea id="leaveReason" rows="2" required placeholder="Brief reason or WFH plan..."
               class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#1E6B52] focus:outline-none"></textarea></div><div class="pt-2 flex justify-end gap-2"><button type="button" onclick="closeLeaveModal()" class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 cursor-pointer">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#1E6B52] hover:bg-[#15523E] text-white font-semibold cursor-pointer">Submit</button></div></form></div></div>
@@ -414,7 +425,8 @@ async function loadMonthlyAttendanceHistory(monthStr) {
         <div class="p-3.5 sm:p-4 rounded-2xl border border-[#E6ECE8] bg-[#FCFDFC] hover:border-[#C5D8CE] transition"><div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"><div class="space-y-2 min-w-0"><div class="flex flex-wrap items-center gap-2"><span class="text-sm font-semibold text-gray-900">${fmtDate(r.date)}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${statusStyles[r.status] || "bg-gray-100 text-gray-700"}">
                   ${(r.status || "PRESENT").replace("_", " ")}
                 </span>
-                ${isLive ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"> Live</span>` : ""}
+                ${isWknd ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Weekend</span>` : ""}
+            ${isLive ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"> Live</span>` : ""}
               </div><div class="flex flex-wrap items-center gap-2 text-xs text-gray-600"><span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium whitespace-nowrap">
                   In: <strong class="text-gray-900">${fmtClock(r.punch_in)}</strong></span><span class="text-gray-400">&rarr;</span><span class="px-2.5 py-1 rounded-lg bg-white border border-[#E6ECE8] font-medium whitespace-nowrap">
                   Out: ${fmtClock(r.punch_out)}
@@ -613,6 +625,41 @@ function _zenFmtClock(iso, fallbackText) {
   return new Date(s).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
+
+function __zenGetConfiguredWeekendSet(deptName) {
+  const mapDay = { MON: 0, MONDAY: 0, TUE: 1, TUESDAY: 1, WED: 2, WEDNESDAY: 2, THU: 3, THURSDAY: 3, FRI: 4, FRIDAY: 4, SAT: 5, SATURDAY: 5, SUN: 6, SUNDAY: 6 };
+  let days = ["SUNDAY"];
+  try {
+    const raw = JSON.parse(localStorage.getItem("zenwork_dept_weekends_v1") || "{}");
+    const key = String(deptName || "").trim().toUpperCase();
+    const entry = (key && raw[key]) || raw["DEFAULT"] || null;
+    if (entry && Array.isArray(entry.weekend_days) && entry.weekend_days.length) {
+      days = entry.weekend_days;
+    }
+  } catch (_) {}
+  const set = new Set();
+  for (const d of days) {
+    const idx = mapDay[String(d || "").trim().toUpperCase()];
+    if (idx !== undefined) set.add(idx);
+  }
+  if (!set.size) set.add(6);
+  return set;
+}
+
+function __zenIsWeekendDateObj(dateObj) {
+  let dept = "DEFAULT";
+  try {
+    const u = JSON.parse(localStorage.getItem("zenwork_user") || "null");
+    const desig = (u && u.designation) || "";
+    if (desig.includes("(") && desig.includes(")")) {
+      dept = desig.split("(")[1].split(")")[0].trim().toUpperCase() || "DEFAULT";
+    }
+  } catch (_) {}
+  const jsDay = dateObj.getDay(); // 0=Sun..6=Sat
+  const pyIdx = jsDay === 0 ? 6 : jsDay - 1; // 0=Mon..6=Sun
+  return __zenGetConfiguredWeekendSet(dept).has(pyIdx);
+}
+
 function _zenFmtDateLabel(dStr) {
   const d = new Date(dStr + "T00:00:00");
   return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
@@ -622,6 +669,7 @@ function _zenBuildDayRowHtml(r, todayIso) {
   const hrs = Number(r.total_hours || 0);
   const isLive = !r.punch_out && Boolean(r.punch_in);
   const isToday = r.date === todayIso;
+  const isWknd = __zenIsWeekendDateObj(new Date(r.date + "T00:00:00"));
   const pct = Math.min(100, Math.round((hrs / 8) * 100));
   const statusStyles = {
     PRESENT: "bg-[#E6F4EA] text-[#1E6B52]",
@@ -848,6 +896,7 @@ async function loadWeeklyAttendanceHistory() {
       <div class="grid grid-cols-7 gap-1.5 mb-2.5">
         ${weekDays.map((d) => {
           const isToday = d.date === todayIso;
+          const isWkndDay = __zenIsWeekendDateObj(d._dateObj);
           const isSelected = !zenWeekExtended && zenSelectedAttDate === d.date;
           const dayShort = d._dateObj.toLocaleDateString("en-US", { weekday: "short" });
           const dayNum = d._dateObj.getDate();
@@ -864,6 +913,7 @@ async function loadWeeklyAttendanceHistory() {
               class="px-2 py-2.5 rounded-xl border ${cardCls} text-center cursor-pointer transition">
               <div class="text-[10px] font-bold uppercase tracking-wide">${dayShort}</div>
               <div class="text-xs font-extrabold mt-0.5">${dayNum}</div>
+              ${isWkndDay ? `<div class="text-[9px] font-bold text-amber-700 mt-0.5">Weekend</div>` : "" }
             </button>
           `;
         }).join("")}
@@ -1017,3 +1067,136 @@ window.closeLeaveModal = closeLeaveModal;
 window.handleLeaveSubmit = handleLeaveSubmit;
 window.openRegularizeModal = openRegularizeModal;
 window.closeRegularizeModal = closeRegularizeModal;
+
+async function __zenToggleWeeklyNotifPanel(e) {
+  if (e) e.stopPropagation();
+  let panel = document.getElementById("zenWeeklyNotifPopover");
+  if (panel) {
+    panel.remove();
+    return;
+  }
+  panel = document.createElement("div");
+  panel.id = "zenWeeklyNotifPopover";
+  panel.style.cssText = "position:fixed;top:64px;right:24px;z-index:11000;width:340px;max-width:92vw;background:#fff;border:1px solid #E2E8F0;border-radius:16px;box-shadow:0 20px 45px rgba(15,23,42,0.16);padding:14px;font-size:12px;";
+  panel.innerHTML = `<div style="font-weight:700;margin-bottom:8px;">Notifications</div><div style="color:#64748B;">Checking alerts...</div>`;
+  document.body.appendChild(panel);
+
+  let items = [];
+  try {
+    const res = await apiRequest("/attendance/weekly-hours-notifications");
+    if (res && Array.isArray(res.notifications)) items = res.notifications;
+  } catch (_) {}
+
+  if (!items.length) {
+    panel.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><b>Notifications</b><button type="button" onclick="document.getElementById('zenWeeklyNotifPopover')?.remove()" style="border:none;background:none;cursor:pointer;font-weight:700;">&times;</button></div><p style="margin:0;color:#64748B;">No weekly hours shortfall alerts.</p>`;
+    return;
+  }
+
+  panel.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <b>Weekly Hours Alerts (${items.length})</b>
+      <button type="button" onclick="document.getElementById('zenWeeklyNotifPopover')?.remove()" style="border:none;background:none;cursor:pointer;font-weight:700;">&times;</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow:auto;">
+      ${items.slice(-8).reverse().map(n => `
+        <div style="padding:10px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;">
+          <div style="font-weight:700;color:#92400E;">${n.title || "Weekly Login Hours Alert"}</div>
+          <div style="color:#78350F;margin-top:3px;">${n.message || ""}</div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const bellBtn = document.querySelector('button.icon-btn[title="Notifications"]');
+  if (bellBtn && !bellBtn.dataset.zenWkndBound) {
+    bellBtn.dataset.zenWkndBound = "1";
+    bellBtn.addEventListener("click", __zenToggleWeeklyNotifPanel);
+  }
+});
+
+async function __zenRenderTeamWeeklyHoursCard() {
+  const card = document.getElementById("zenTeamWeeklyHoursCard");
+  const bodyEl = document.getElementById("zenTeamWklyBody");
+  const subEl = document.getElementById("zenTeamWklySub");
+  const badgeEl = document.getElementById("zenTeamWklyScopeBadge");
+  if (!card || !bodyEl) return;
+
+  const role = String((typeof currentUser !== "undefined" && currentUser && currentUser.role_tier) || "").toUpperCase();
+  const canViewTeam = ["ADMIN", "HR", "MANAGER", "TEAM_LEAD", "LEAD"].some(r => role.includes(r));
+  if (!canViewTeam) {
+    card.classList.add("hidden");
+    return;
+  }
+
+  card.classList.remove("hidden");
+  try {
+    const offset = typeof zenAttWeekOffset === "number" ? zenAttWeekOffset : 0;
+    const data = await apiRequest(`/attendance/team/weekly-hours?week_offset=${offset}`);
+    const members = Array.isArray(data?.members) ? data.members : [];
+    if (badgeEl && data?.scope) badgeEl.textContent = data.scope;
+    if (subEl) {
+      subEl.innerHTML = `Total Logged: <strong class="text-gray-900">${Number(data?.total_logged_hours || 0).toFixed(2)}h</strong> / <strong class="text-gray-900">${Number(data?.total_expected_hours || 0).toFixed(2)}h</strong> &middot; Shortfall Members: <strong class="text-amber-700">${data?.shortfall_members_count || 0}</strong>`;
+    }
+
+    if (!members.length) {
+      bodyEl.innerHTML = `<p class="py-4 text-center text-gray-400">No subordinates/members in your team weekly hours scope.</p>`;
+      return;
+    }
+
+    bodyEl.innerHTML = `
+      <table class="w-full min-w-[640px] text-left border-collapse">
+        <thead>
+          <tr class="border-b border-[#F0F4F2] text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+            <th class="py-2 pr-3">Member</th>
+            <th class="py-2 px-2">Dept</th>
+            <th class="py-2 px-2">Weekends</th>
+            <th class="py-2 px-2">Logged</th>
+            <th class="py-2 px-2">Target</th>
+            <th class="py-2 px-2">Shortfall</th>
+            <th class="py-2 pl-2 text-right">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#F0F4F2]">
+          ${members.map(m => {
+            const sf = Number(m.shortfall_hours || 0);
+            const isShort = sf > 0;
+            return `
+              <tr class="hover:bg-[#F9FBFA]">
+                <td class="py-2.5 pr-3">
+                  <div class="font-semibold text-gray-900">${m.full_name} ${m.employee_code ? `<span class="text-[10px] font-mono text-gray-500">(${m.employee_code})</span>` : ""}</div>
+                  <div class="text-[11px] text-gray-400">${m.email}</div>
+                </td>
+                <td class="py-2.5 px-2 text-gray-700 font-medium">${m.department}</td>
+                <td class="py-2.5 px-2 text-gray-600">${(m.weekend_days || []).map(d => String(d).slice(0,3)).join(", ")}</td>
+                <td class="py-2.5 px-2 font-semibold text-gray-900">${Number(m.logged_hours || 0).toFixed(2)}h</td>
+                <td class="py-2.5 px-2 text-gray-700">${Number(m.expected_weekly_hours || 0).toFixed(2)}h</td>
+                <td class="py-2.5 px-2 font-semibold ${isShort ? "text-red-600" : "text-[#1E6B52]"}">${sf.toFixed(2)}h</td>
+                <td class="py-2.5 pl-2 text-right">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${isShort ? "bg-red-50 text-red-700" : "bg-[#E6F4EA] text-[#1E6B52]"}">
+                    ${isShort ? "Shortfall" : "On Track"}
+                  </span>
+                </td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    `;
+  } catch (err) {
+    bodyEl.innerHTML = `<p class="py-3 text-red-500">Could not load team weekly hours: ${err.message || ""}</p>`;
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const origAttRender = window.renderAttendanceSection;
+  if (typeof origAttRender === "function" && !origAttRender._zenTeamWklyWrapped) {
+    const wrapped = async function () {
+      await origAttRender.apply(this, arguments);
+      await __zenRenderTeamWeeklyHoursCard();
+    };
+    wrapped._zenTeamWklyWrapped = true;
+    window.renderAttendanceSection = wrapped;
+  }
+});

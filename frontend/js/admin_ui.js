@@ -255,7 +255,7 @@ async function deleteUserByAdmin(userId, name) {
 // === ZEN_ADMIN_SHIFT_START ===
 async function saveZenShiftAndWorkingHours(e) {
   e.preventDefault();
-  if (!currentUser || currentUser.role_tier !== "ADMIN") return;
+  if (!currentUser || !["ADMIN", "HR"].includes(currentUser.role_tier)) return;
 
   const selVal = document.getElementById("admShiftHoursSelect")?.value || "8";
   const customVal = parseFloat(document.getElementById("admCustomHoursInput")?.value || "");
@@ -264,6 +264,24 @@ async function saveZenShiftAndWorkingHours(e) {
 
   localStorage.setItem("zenwork_daily_working_hours_v1", String(hours));
   localStorage.setItem("zenwork_shift_8am_8pm_v1", String(shift8to8));
+  const deptName = (document.getElementById("admWkndDeptInput")?.value || "DEFAULT").trim().toUpperCase() || "DEFAULT";
+  const checkedDays = Array.from(document.querySelectorAll(".adm-wknd-day:checked")).map(el => el.value);
+  const wDaysFinal = checkedDays.length ? checkedDays : ["SUNDAY"];
+  const wkTargetRaw = parseFloat(document.getElementById("admWeeklyTargetInput")?.value || "");
+  const wkTarget = Number.isFinite(wkTargetRaw) && wkTargetRaw > 0 ? wkTargetRaw : null;
+
+  let deptMap = {};
+  try { deptMap = JSON.parse(localStorage.getItem("zenwork_dept_weekends_v1") || "{}"); } catch (_) {}
+  deptMap[deptName] = { weekend_days: wDaysFinal, weekend_count: wDaysFinal.length, weekly_target_hours: wkTarget };
+  localStorage.setItem("zenwork_dept_weekends_v1", JSON.stringify(deptMap));
+  try {
+    await apiRequest("/attendance/shift-policy", "PUT", {
+      shift_hours: hours,
+      shift_start: shift8to8 ? "08:00" : "09:00",
+      shift_end: shift8to8 ? "20:00" : "17:00",
+      department_weekends: { [deptName]: deptMap[deptName] }
+    });
+  } catch (_) {}
 
   try {
     await apiRequest("/admin/working-hours", "PUT", {
@@ -279,7 +297,7 @@ async function saveZenShiftAndWorkingHours(e) {
 
 function injectZenAdminShiftCard() {
   const container = document.getElementById("section-dynamic");
-  if (!container || !currentUser || currentUser.role_tier !== "ADMIN") return;
+  if (!container || !currentUser || !["ADMIN", "HR"].includes(currentUser.role_tier)) return;
   if (document.getElementById("zenAdmShiftPolicyCard")) return;
 
   const wh = typeof getZenShiftHours === "function" ? getZenShiftHours() : 8;
@@ -317,7 +335,34 @@ function injectZenAdminShiftCard() {
             class="w-full px-3 py-2 rounded-xl border border-gray-200">
         </div>
       </div>
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+
+      <div class="pt-3 border-t border-[#F0F4F2] space-y-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <label class="block font-semibold text-gray-800">Department Weekend Rules &amp; Weekly Target</label>
+          <span class="text-[11px] text-gray-500">Marks selected days as "Weekend" &amp; sets last-working-day hours check</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-gray-700 mb-1">Department Name (e.g. DEV, HR, SALES, DEFAULT)</label>
+            <input id="admWkndDeptInput" type="text" value="DEFAULT" placeholder="e.g. DEV"
+              class="w-full px-3 py-2 rounded-xl border border-gray-200 uppercase">
+          </div>
+          <div>
+            <label class="block font-medium text-gray-700 mb-1">Weekly Target Hours Override (Optional, e.g. 39)</label>
+            <input id="admWeeklyTargetInput" type="number" step="0.5" min="1" max="120" placeholder="Auto: working days × shift hours"
+              class="w-full px-3 py-2 rounded-xl border border-gray-200">
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          ${["MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY","SUNDAY"].map(d => `
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-gray-200 bg-[#F9FBFA] cursor-pointer text-[11px] font-medium text-gray-700">
+              <input type="checkbox" value="${d}" ${d === "SUNDAY" ? "checked" : ""} class="adm-wknd-day w-3.5 h-3.5">
+              <span>${d.slice(0,3)}</span>
+            </label>
+          `).join("")}
+        </div>
+      </div>
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
         <label class="inline-flex items-center gap-2 cursor-pointer text-gray-700 font-medium">
           <input type="checkbox" id="admShift8to8Toggle" ${shift8to8 ? "checked" : ""} class="w-4 h-4">
           <span>Enable 8am – 8pm shift</span>
@@ -343,3 +388,22 @@ renderAdminSection = async function () {
   injectZenAdminShiftCard();
 };
 // === ZEN_ADMIN_SHIFT_END ===
+
+window.addEventListener("DOMContentLoaded", () => {
+  const origRender = window.renderAdminSection;
+  if (typeof origRender === "function" && !origRender._zenHrWrapped) {
+    const wrapped = async function () {
+      if (typeof currentUser !== "undefined" && currentUser && currentUser.role_tier === "HR") {
+        const container = document.getElementById("section-dynamic");
+        if (container) {
+          container.innerHTML = `<div id="admOfficeAllowedIps" class="hidden"></div><div id="zenHrPolicyHost"></div>`;
+          if (typeof injectZenAdminShiftCard === "function") injectZenAdminShiftCard();
+          return;
+        }
+      }
+      return await origRender.apply(this, arguments);
+    };
+    wrapped._zenHrWrapped = true;
+    window.renderAdminSection = wrapped;
+  }
+});

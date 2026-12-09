@@ -407,3 +407,57 @@ if (typeof loadOrganizationData === "function") {
   }
 })();
 // === ZEN_FETCH_RETRY_GUARD_END ===
+
+
+// === ZEN_ORG_CACHE_SWR_START ===
+(() => {
+  if (window.__zenOrgCacheSwrInstalled) return;
+  window.__zenOrgCacheSwrInstalled = true;
+
+  const CACHE_KEY = "zenwork_org_tree_cache_v1";
+
+  function readOrgCache() {
+    try {
+      const raw = sessionStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.data || (Date.now() - (parsed.ts || 0)) > 15 * 60 * 1000) {
+        return null;
+      }
+      return parsed.data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeOrgCache(data) {
+    try {
+      if (data) {
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+      }
+    } catch (_) {}
+  }
+
+  const origApiRequest = window.apiRequest;
+  if (typeof origApiRequest === "function") {
+    window.apiRequest = async function (path, options = {}) {
+      const isOrgTree = String(path || "").includes("/users/org-tree");
+      try {
+        const res = await origApiRequest.call(this, path, options);
+        if (isOrgTree && res) {
+          writeOrgCache(res);
+        }
+        return res;
+      } catch (err) {
+        if (isOrgTree) {
+          const cached = readOrgCache();
+          if (cached) {
+            return cached;
+          }
+        }
+        throw err;
+      }
+    };
+  }
+})();
+// === ZEN_ORG_CACHE_SWR_END ===

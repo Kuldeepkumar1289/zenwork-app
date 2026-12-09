@@ -1,254 +1,283 @@
-# Zenwork Workspace
+# Zenwork
 
-Zenwork is a browser-based workspace for employee operations. It brings task delegation, attendance, team communication, calendar events, and organization-level reporting together in one dashboard.
+Zenwork is an internal company workspace for task delegation, attendance, team presence, leaves and WFH, organization hierarchy, communications, queries, events, and administrative operations.
 
-## Contents
+**Production services**
 
-- [Live Application](#live-application)
-- [Capabilities](#capabilities)
-- [Using the Workspace](#using-the-workspace)
-- [Technology](#technology)
-- [Repository Layout](#repository-layout)
-- [Local Development](#local-development)
-- [Configuration](#configuration)
-- [API Overview](#api-overview)
-- [Deployment on Render](#deployment-on-render)
-- [Operational Notes](#operational-notes)
-- [Verification](#verification)
+| Component | URL |
+|---|---|
+| Backend API | https://zenwork-app.onrender.com |
+| API base | https://zenwork-app.onrender.com/api/v1 |
+| Frontend | https://zenwork-frontend-1qja.onrender.com |
+| API health check | https://zenwork-app.onrender.com/ |
+| Interactive API docs | https://zenwork-app.onrender.com/docs |
 
-## Live Application
+## 1. Project Overview & Key Capabilities
 
-- Frontend: [https://zenwork-frontend-1qja.onrender.com/index.html](https://zenwork-frontend-1qja.onrender.com/index.html)
-- Sign in or register: [https://zenwork-frontend-1qja.onrender.com/login.html](https://zenwork-frontend-1qja.onrender.com/login.html)
-- API health: [https://zenwork-app.onrender.com/](https://zenwork-app.onrender.com/)
-- Interactive API reference: [https://zenwork-app.onrender.com/docs](https://zenwork-app.onrender.com/docs)
-- ReDoc: [https://zenwork-app.onrender.com/redoc](https://zenwork-app.onrender.com/redoc)
-- OpenAPI JSON: [https://zenwork-app.onrender.com/openapi.json](https://zenwork-app.onrender.com/openapi.json)
+### Authentication and session persistence
 
-The frontend is a static HTML, CSS, and JavaScript application. It calls the separately deployed FastAPI service at `https://zenwork-app.onrender.com/api/v1`.
+- JWT login with configurable signing key, algorithm, and access-token lifetime.
+- Frontend tokens are synchronized across `localStorage` and `sessionStorage`, keeping sessions active across tabs and browser restarts.
+- A session ends only through the explicit `logout()` flow.
+- Supported roles: `ADMIN`, `HR`, `MANAGER`, and `MEMBER`.
 
-## Capabilities
+### Dashboard and live presence
 
-- Account registration, login, password reset, employee administration, profiles, and reporting hierarchy.
-- Task delegation, status tracking, blockers, attachments, deadline escalation, and task analytics.
-- Attendance check-in/check-out, office-network and face verification, leave/WFH requests, and attendance regularization.
-- Team and direct messaging, WebSocket chat updates, and voice/file uploads.
-- Calendar events, RSVPs, organization queries, performance scorecards, and administrator tools.
-- Focus sessions, workload/capacity views, daily pulse summaries, client magic links, and peer kudos.
+- Live employee status: `CHECKED_IN`, `CHECKED_OUT`, `WFH`, `ON_LEAVE`, and `NOT_CHECKED_IN`.
+- Team conversations and direct chat invitation flow.
+- Workspace notices, alerts, calendar events, and meetings.
+- Quick navigation between dashboard, attendance, tasks, organization, queries, chats, profile, settings, and administration.
 
-Access to records and actions is scoped by the signed-in user and their role or reporting hierarchy. The API uses bearer JWTs for authenticated requests.
+### Attendance, leave, WFH, and regularization
 
-## Using the Workspace
+- Daily check-in and check-out flow.
+- Office Wi-Fi, WFH, and face-verification controls.
+- Weekly and monthly attendance history.
+- Leave and WFH applications with manager or HR review queues.
+- Leave/WFH quotas and attendance regularization requests.
 
-1. Open [the sign-in page](https://zenwork-frontend-1qja.onrender.com/login.html) and register a company workspace. Registration creates its first administrator account.
-2. Sign in as the administrator and use **Admin Control** to add employee accounts, assign roles, and set reporting managers. Share temporary credentials privately and ask employees to change their passwords after signing in.
-3. Employees use the dashboard for shift status, tasks, team activity, notices, and workspace events. Use **Attendance & Leaves** for punch in/out, balances, monthly history, leave/WFH requests, and attendance regularization.
-4. In **Tasks**, review assigned work and update its status. Work requiring approval can be submitted for review; a reviewer can complete it or return it with notes. Report blockers from the task. **Queries** can be used to request cross-department help.
-5. Use **Chats** for invitations, direct messages, and supported media; **Calendar** for meetings; and **Events** for workspace events and RSVPs.
-6. Update personal details under **Profile**, manage passwords in **Settings & support**, and use **Logout** to end the session.
+### Tasks and organization
 
-Managers and HR can review leave/WFH requests. Team leads, managers, and admins can create client progress links through **Zen Power Suite**. The public portal is read-only; anyone holding its token can view the selected task progress until the link expires or is revoked. Treat the URL as a secret. The API supports selecting task IDs and expiry from 1 to 90 days; the current panel uses its API defaults.
+- Task delegation, status tracking, blockers, escalation checks, and task attachments.
+- Organization hierarchy through `/users/org-tree`.
+- Internal inter-department helpdesk queries.
+- Role-based visibility and company-isolated admin controls.
 
-The role tiers are `INTERN`, `MEMBER`, `TEAM_LEAD`, `MANAGER`, `HR`, and `ADMIN`. Access is enforced by endpoint-specific role checks, company membership, and reporting hierarchy; not every endpoint follows the same role rule.
+### Settings and support
 
-## Technology
+- Notification and chat preferences, including chat approval guard and mute-on-voice-join behavior.
+- Shift reminders and week-start preference.
+- Ambient sky theme and compact-card preference.
+- Password change and forgot-password OTP flow.
+- Support diagnostics copy and application feedback controls.
 
-- Frontend: static HTML, CSS, and browser JavaScript; Tailwind CSS and Google Fonts are loaded from CDNs.
-- Backend: Python, FastAPI, Pydantic, SQLAlchemy, and Uvicorn.
-- Persistence: SQLAlchemy database connection; MySQL is the local default, and the dependencies include MySQL and PostgreSQL drivers.
-- Supporting services: optional Redis response cache, optional Cloudinary media storage, SMTP password-reset mail, and Brevo transactional email alerts.
+## 2. System Architecture & Tech Stack
 
-## Repository Layout
-
-```text
-frontend/                 Static pages, styles, and browser-side feature modules
-src/main.py               FastAPI app, middleware, routers, and application lifecycle
-src/admin/                Administrative endpoints and logic
-src/analytics/            Performance reporting
-src/attendance/           Attendance, leave, WFH, and regularization
-src/calendar_events/      Calendar event endpoints and models
-src/communications/       Messaging, WebSocket, and media endpoints
-src/events/               Workspace events and RSVPs
-src/notifications/        Email and shift-reminder services
-src/queries/              Organization queries
-src/tasks/                Task, blocker, and escalation workflows
-src/user/                 Authentication, profiles, and organization hierarchy
-src/utils/                Database, settings, dependencies, and security
-src/worker/               Scheduled and background task processing
-src/zen_features/         Focus, pulse, capacity, magic-link, and kudos features
-uploads/                  Local fallback location for uploaded files
-requirements.txt          Python dependencies
+```mermaid
+flowchart LR
+    Browser[Static Zenwork frontend] -->|HTTPS REST + Bearer JWT| RenderAPI[FastAPI on Render]
+    RenderAPI -->|SQLAlchemy / mysql+pymysql| TiDB[(TiDB Cloud)]
+    RenderAPI -->|REDIS_URL| Redis[(Render Redis / Key-Value)]
+    RenderAPI -->|HTTPS| Cloudinary[Cloudinary media]
+    RenderAPI -->|HTTPS API| Brevo[Brevo transactional email]
+    UptimeRobot[UptimeRobot] -->|Keep-alive requests| RenderAPI
 ```
 
-## Local Development
+| Layer | Technology |
+|---|---|
+| Backend | Python, FastAPI, Uvicorn |
+| Data access | SQLAlchemy, PyMySQL, TiDB Cloud |
+| Authentication | JWT with Python-JOSE, bcrypt passwords |
+| Cache | Render Redis/Key-Value with an in-process memory fallback |
+| Scheduling | APScheduler, 15-minute overdue-task escalation scan |
+| Frontend | Static HTML/CSS and modular vanilla JavaScript |
+| Media | Cloudinary; local `uploads/` fallback remains available |
+| Email | Brevo API for transactional email and OTP-related flows |
+| Hosting | Render web services and GitHub `main` auto-deploy |
 
-Use Python 3.10 or newer. Create a virtual environment and install dependencies:
+The backend mounts feature routers under `/api/v1`. It also serves uploaded files from `/static/uploads` and `/uploads`, where applicable.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+### Request and cache behavior
+
+- The frontend sends `Authorization: Bearer <token>` for protected API calls.
+- API cache keys include route, query, and a short hash of the authorization header, limiting cross-user cache reuse.
+- Mutating requests invalidate/bump the cache version.
+- Redis is preferred when `REDIS_URL` is available; the middleware falls back to an in-process cache if Redis is unavailable.
+- CORS responses permit only configured production/local origins. Cached responses reconstruct CORS headers so they do not emit duplicate `Access-Control-Allow-Origin` values.
+- GET requests may receive a single retry for cold-start or transient fetch failures. `502`, `503`, and `504` responses are included in this retry handling.
+
+## 3. Repository & Module Map
+
+| Path | Responsibility |
+|---|---|
+| `src/main.py` | FastAPI app creation, lifespan/scheduler startup, CORS, router mounting, uploads, cache middleware |
+| `src/utils/db.py` | SQLAlchemy engine, session factory, connection pooling |
+| `src/utils/settings.py` | Environment-backed database and JWT settings |
+| `src/utils/security.py` | Password hashing and JWT creation/decoding |
+| `src/utils/dependencies.py` | Current-user authentication dependency |
+| `src/zen_cache.py` | Redis/in-memory response cache implementation |
+| `src/user/` | Registration, login, profile, hierarchy, password reset and OTP |
+| `src/attendance/` | Punches, verification, leaves, WFH, quotas, regularization and live status |
+| `src/tasks/` | Task CRUD/status, blockers, attachments and escalation analytics |
+| `src/queries/` | Inter-department helpdesk queries and resolution |
+| `src/communications/` | Notices, chat invitations, direct messages and WebSockets |
+| `src/calendar_events/` | Personal calendar event operations |
+| `src/events/` | Workspace events and RSVP operations |
+| `src/admin/` | Company workspace metrics and administrative overrides |
+| `src/analytics/` | Performance scorecard data |
+| `src/notifications/` | Brevo email and shift-reminder services |
+| `src/worker/` | Scheduled overdue-task escalation watcher |
+| `src/zen_features/` | Zenwork productivity and workspace features |
+| `frontend/index.html` | Main workspace page |
+| `frontend/login.html` | Login and registration entry point |
+| `frontend/portal.html` | Public portal page |
+| `frontend/js/api.js` | API base URL, JWT storage, logout, caching and fetch retry logic |
+| `frontend/js/dashboard.js` | Dashboard, live presence and team data |
+| `frontend/js/attendance_ui.js` | Attendance, leave, WFH and regularization UI |
+| `frontend/js/ui_kit.js` | Shared UI and live-presence helpers |
+| `frontend/js/settings_ui.js` | Workspace preferences and support controls |
+| `frontend/js/profile_ui.js` | Profile and session UI |
+| `frontend/js/login.js` | Login and registration behavior |
+
+### Main backend route families
+
+All routes below are relative to `/api/v1`.
+
+| Prefix | Purpose |
+|---|---|
+| `/users` | Login, profile, organization tree, password reset and employee registration |
+| `/attendance` | Punch-in/out, verification, attendance history, live status, leaves, WFH and regularization |
+| `/tasks` | Task delegation, statuses, analytics, blockers and attachments |
+| `/queries` | Internal helpdesk query creation, listing and resolution |
+| `/communications` | Notices, chat invites, direct messages and WebSocket chat |
+| `/calendar-events` | Calendar event operations |
+| `/events` | Workspace events and RSVP operations |
+| `/admin` | Company-level admin overview and overrides |
+| `/analytics` | Performance scorecard |
+| `/media` | Voice, image, document and media uploads |
+| `/zen` | Additional Zenwork workspace features |
+
+Use the live OpenAPI schema at `/docs` as the authoritative route and request-body reference.
+
+## 4. Environment Variables & Local Setup
+
+### Environment file
+
+Create a `.env` file in the repository root. `.env` is ignored by Git.
+
+```dotenv
+DATABASE_URL=mysql+pymysql://USER:PASSWORD@HOST:4000/DATABASE
+SECRET_KEY=replace-with-a-long-random-secret
+ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=525600
+
+REDIS_URL=redis://localhost:6379/0
+
+CLOUDINARY_CLOUD_NAME=your-cloud-name
+CLOUDINARY_API_KEY=your-api-key
+CLOUDINARY_API_SECRET=your-api-secret
+# CLOUDINARY_URL=cloudinary://API_KEY:API_SECRET@CLOUD_NAME
+
+BREVO_API_KEY=your-brevo-api-key
+FROM_EMAIL=no-reply@your-company.example
+FROM_NAME=Zenwork Workspace
 ```
 
-Set up a MySQL database, then configure the environment before starting the API. For example:
-
-```bash
-export DATABASE_URL='mysql+pymysql://USER:PASSWORD@localhost:3306/zenwork_db'
-export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
-```
-
-Start the backend from the repository root:
-
-```bash
-uvicorn src.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-The API is available at `http://localhost:8000`, with OpenAPI docs at `http://localhost:8000/docs`.
-
-To serve the frontend locally, use another terminal:
-
-```bash
-python -m http.server 5500 --directory frontend
-```
-
-Open `http://localhost:5500`. The browser API base URL is currently set in `frontend/js/api.js` to the production API. To develop against a local backend, change that constant to `http://localhost:8000/api/v1`; restore the production value before publishing. The backend CORS configuration allows localhost port 5500.
-
-## Configuration
-
-Set configuration in the process environment or a local `.env` file. Do not commit `.env` files, API keys, passwords, production database URLs, or employee data.
+For OTP/password reset compatibility, the existing user controller also checks `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS`. They are optional fallback delivery settings and should not be committed.
 
 | Variable | Required | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` | Yes | SQLAlchemy database URL. Defaults to a local MySQL URL in `src/utils/settings.py`. |
-| `SECRET_KEY` | Yes in production | JWT signing secret. The built-in fallback is for local development only and must be overridden in deployed environments. |
-| `ALGORITHM` | No | JWT algorithm; defaults to `HS256`. |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | No | JWT lifetime; defaults to 1440 minutes. |
-| `REDIS_URL` | No | Redis connection URL. If unset or unavailable, API caching falls back to process memory. |
-| `CLOUDINARY_URL` | No | Cloudinary connection string for hosted media storage. |
-| `CLOUDINARY_CLOUD_NAME` | No | Cloudinary cloud name when configuring credentials separately. |
-| `CLOUDINARY_API_KEY` | No | Cloudinary API key when configuring credentials separately. |
-| `CLOUDINARY_API_SECRET` | No | Cloudinary API secret when configuring credentials separately. |
-| `SMTP_HOST` | For password-reset email | SMTP server; defaults to `smtp.gmail.com`. |
-| `SMTP_PORT` | For password-reset email | SMTP port; defaults to `587`. |
-| `SMTP_USER` | For password-reset email | SMTP account username/sender. |
-| `SMTP_PASS` | For password-reset email | SMTP account password or provider app password. |
-| `BREVO_API_KEY` | For Brevo alerts | Brevo API key for transactional notification email. |
-| `FROM_EMAIL` | For Brevo alerts | Sender address; `BREVO_SENDER_EMAIL` is also accepted. |
-| `FROM_NAME` | No | Sender display name; defaults to `Zenwork Workspace`. |
+|---|---:|---|
+| `DATABASE_URL` | Yes | TiDB/MySQL-compatible SQLAlchemy URL using `mysql+pymysql` |
+| `SECRET_KEY` | Yes in production | Signs and verifies JWT access tokens |
+| `ALGORITHM` | No | JWT signing algorithm; default `HS256` |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | No | Token lifetime; code default is 525600 minutes |
+| `REDIS_URL` | Recommended | Render Redis/Key-Value cache connection |
+| Cloudinary variables | Optional | Avatar and media uploads; local `uploads/` fallback is used when absent |
+| Brevo variables | Optional | Live transactional email; simulated/logged delivery when absent |
 
-Redis and media/email integrations are optional for basic operation. Without Cloudinary, uploaded files use local `uploads/` storage; local filesystem uploads may not persist across redeploys or instance replacement on hosted platforms.
+### Local backend
 
-## API Overview
+```bash
+cd /home/kuldeep/zenwork_app
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp /dev/null .env  # optional; then add the variables above
+uvicorn src.main:app --reload --host 127.0.0.1 --port 8000
+```
 
-All HTTP routes use the `/api/v1` prefix. Unless stated otherwise, routes require a bearer token. Request/response models, validation constraints, and status codes are available through the live or local OpenAPI documentation. Normal request bodies use JSON; login uses URL-encoded form fields, and file uploads use `multipart/form-data`.
+Backend URLs:
 
-### Authentication and users
+- API: `http://127.0.0.1:8000`
+- Docs: `http://127.0.0.1:8000/docs`
+- Health: `http://127.0.0.1:8000/`
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `POST` | `/users/register` | Create an organization and its initial admin. |
-| `POST` | `/users/login` | Exchange email/password for a JWT. Form field `username` contains the email. |
-| `GET` | `/users/me` | Read the current user profile. |
-| `PATCH` | `/users/me/profile` | Update profile details. |
-| `GET` | `/users/org-tree` | Read the company organization tree. |
-| `POST` | `/users/admin/add-employee` | Add an employee to the admin's workspace. |
-| `POST` | `/users/change-password` | Change the signed-in user's password. |
-| `POST` | `/users/forgot-password/send-otp` | Send a password-reset OTP by email. |
-| `POST` | `/users/forgot-password/verify-reset` | Verify an OTP and reset the password. |
+A local database URL can point to a local MySQL-compatible database. TiDB Cloud also requires the connection details and credentials used in `DATABASE_URL`.
 
-### Tasks and attendance
+### Local frontend
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET`, `POST` | `/tasks` | List visible tasks or create/delegate a task. |
-| `PATCH` | `/tasks/{task_id}/status` | Change task status (`TODO`, `IN_PROGRESS`, `BLOCKED`, `PENDING_REVIEW`, `COMPLETED`). |
-| `GET` | `/tasks/analytics` | Task status and bottleneck counts for the user's scope. |
-| `POST` | `/tasks/{task_id}/block` | Report a blocker. |
-| `PATCH` | `/tasks/blockers/{blocker_id}/resolve` | Resolve a blocker. |
-| `GET` | `/tasks/escalations` | List active blockers in the user's scope. |
-| `POST` | `/tasks/trigger-escalation-check` | Run an overdue-task scan on demand. |
-| `POST` | `/tasks/{task_id}/attachment` | Attach a file (`multipart/form-data`, field `file`). |
-| `GET` | `/attendance/quotas` | Read leave and WFH balances. |
-| `POST` | `/attendance/punch-in` | Start today's work session. |
-| `POST` | `/attendance/punch-out` | End today's work session. |
-| `GET` | `/attendance/me/today` | Read today's attendance state. |
-| `GET` | `/attendance/me/history?month=YYYY-MM` | Read monthly attendance history. |
-| `GET` | `/attendance/team` | Read a team attendance summary. |
-| `GET` | `/attendance/team/live-status` | Read company check-in, WFH, and leave status. |
-| `GET` | `/attendance/verification-status` | Read office-network and face-verification state. |
-| `POST` | `/attendance/face/enroll` | Register a face descriptor for the signed-in user. |
-| `GET`, `PUT` | `/attendance/office-network` | Read or update the office-network allowlist (admin). |
-| `POST`, `GET` | `/attendance/leaves` | Submit or list leave/WFH requests. |
-| `PATCH` | `/attendance/leaves/{request_id}/review` | Approve or reject a leave/WFH request. |
-| `POST`, `GET` | `/attendance/regularize` and `/attendance/regularizations` | Submit or list attendance corrections. |
-| `PATCH` | `/attendance/regularizations/{request_id}/review` | Review an attendance correction. |
+Run the static frontend from the `frontend` directory:
 
-### Other feature groups
+```bash
+cd /home/kuldeep/zenwork_app/frontend
+python3 -m http.server 5500
+```
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/analytics/scorecard` | Read a hierarchy-scoped performance scorecard. |
-| `POST`, `GET` | `/calendar` and `/calendar/me` | Create or list calendar items. |
-| `GET`, `POST` | `/events` | List company events or create an event. |
-| `POST`, `DELETE` | `/events/{event_id}/rsvp` and `/events/{event_id}` | RSVP or delete an event when authorized. |
-| `POST`, `GET` | `/queries` | Create or list inter-department queries. |
-| `PATCH` | `/queries/{query_id}/resolve` | Resolve or reject a query with notes. |
-| `POST`, `GET` | `/communications` | Create or list workspace notices. |
-| `POST` | `/communications/chat/messages` | Send a direct message. |
-| `GET` | `/communications/chat/messages/{partner_id}` | Read conversation history. |
-| `POST` | `/communications/chat/invite` | Invite a teammate to a direct conversation. |
-| `PATCH` | `/communications/chat/invites/{request_id}/respond` | Accept or reject an invitation. |
-| WebSocket | `/communications/ws?token={JWT}` | Connect to realtime communications; the token is passed as a query parameter. |
-| `POST` | `/media/upload`, `/media/upload-voice` | Upload supported media using the `file` multipart field. |
-| `GET`, `PATCH`, `DELETE` | `/admin/...` | Administrative overview and user/task/attendance operations. |
-| Various | `/zen/...` | Capacity, focus, blocker/query workflows, pulse summaries, magic links, and kudos. |
+Open `http://127.0.0.1:5500/login.html` or `http://127.0.0.1:5500/index.html`.
 
-For local development, the communications WebSocket uses `ws://127.0.0.1:8000/api/v1/communications/ws?token=...`; use `wss://` for HTTPS deployments. Media endpoints use a file-extension allowlist. Task attachments use a separate endpoint. Local uploads are served under `/static/uploads/` and `/uploads/`.
+The frontend API base is explicitly configured in `frontend/js/api.js` to point to the production backend. For a fully local backend, change `API_BASE_URL` to `http://127.0.0.1:8000/api/v1` only in the local working copy.
 
-## Deployment on Render
+## 5. Deployment & Operations
 
-The frontend and API are separate Render services. No Render Blueprint file is included in this repository, so configure the services in the Render dashboard or add a Blueprint separately.
+### Render backend
 
-### Static frontend
+1. Create or update the FastAPI web service for this repository.
+2. Set the start command to:
 
-1. Create a Render Static Site from the repository and select the deployment branch.
-2. Set the root directory to `frontend`.
-3. Use `.` as the publish directory. No frontend build command is required.
-4. Confirm `frontend/js/api.js` points at the deployed API base URL.
+   ```bash
+   uvicorn src.main:app --host 0.0.0.0 --port $PORT
+   ```
 
-The configured production frontend URL is `https://zenwork-frontend-1qja.onrender.com/index.html`.
+3. Set environment variables for `DATABASE_URL`, `SECRET_KEY`, `ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `REDIS_URL`, Cloudinary, and Brevo as applicable.
+4. Push to GitHub `main` for auto-deploy, or deploy manually in Render.
+5. Verify `/` and `/docs` after deployment.
 
-### FastAPI backend
+### Render frontend
 
-1. Create a Render Web Service from the same repository.
-2. Set the root directory to the repository root and the build command to `pip install -r requirements.txt`.
-3. Set the start command to `uvicorn src.main:app --host 0.0.0.0 --port $PORT`.
-4. Configure `DATABASE_URL` and a strong, unique `SECRET_KEY` as Render environment variables. Add `REDIS_URL`, email settings, and Cloudinary settings when those integrations are enabled.
-5. Keep the frontend origin in the CORS allowlist in `src/main.py`.
-6. After deployment, check the root health endpoint and `/docs`, then sign in through the frontend and verify core workflows.
+The frontend is deployed as the static service `zenwork_space` at:
 
-The production frontend currently targets `https://zenwork-app.onrender.com/api/v1`; update that value and the backend CORS allowlist together if the API host or frontend domain changes. Render deploys new revisions according to the service's configured branch and auto-deploy settings.
+`https://zenwork-frontend-1qja.onrender.com`
 
-## Operational Notes
+Deploy the contents of `frontend/`. If Render uses a custom publish directory, set it to `frontend` while keeping the repository root unchanged. Static HTML entry points include `index.html`, `login.html`, and `portal.html`.
 
-- `Base.metadata.create_all()` creates missing SQLAlchemy tables at startup, and router modules attempt best-effort compatibility `ALTER TABLE` statements. These do not safely migrate existing schemas. Alembic is installed, but this repository does not define a documented migration history/workflow; create and test migrations before deploying model changes. Some startup statements are MySQL-specific, so PostgreSQL compatibility is not guaranteed.
-- The overdue-task checker runs every 15 minutes within the API process. Avoid running multiple API instances with independent schedulers unless duplicate scheduled work is acceptable or the scheduler is moved to a single worker.
-- The checker processes overdue `TODO`, `IN_PROGRESS`, and `PENDING_REVIEW` tasks. Email alerts use Brevo when configured; without it, alert details are logged. Password-reset OTP mail uses SMTP and is configured separately.
-- The API response cache uses Redis when configured and falls back to per-process memory otherwise. Cache contents are not shared across instances without Redis.
-- The app uses camera access for face enrollment/verification and browser network information for office attendance checks. Browser permissions and the deployed origin's HTTPS are required for camera access.
-- Local uploads may be ephemeral on Render. Configure Cloudinary or persistent storage when uploaded files must survive restarts or redeployments.
-- Keep production secrets in Render's environment settings. Do not publish real employee CSVs, credentials, or uploaded files in the repository.
-- The source currently contains a default JWT secret for local convenience; it is public and unsafe for deployment. The global exception handler currently includes exception text in responses; review this behavior before using the service for sensitive production workloads.
+### TiDB Cloud
 
-## Verification
+- Configure TiDB SSL/host/port/credentials according to the TiDB connection panel.
+- Store the complete SQLAlchemy URL as `DATABASE_URL`, for example: `mysql+pymysql://USER:PASSWORD@HOST:4000/DATABASE`.
+- The application uses `pool_pre_ping=True`, an hourly recycle interval, and a bounded overflow pool.
+- Startup performs table creation and best-effort schema upgrades for changed task/user columns.
 
-There is no automated test suite currently included in the repository, and no Docker configuration or documented migration workflow is provided. For a local smoke check:
+### Render Redis / Keep-Alive
 
-1. Start the API and verify `/`, `/docs`, and `/openapi.json`.
-2. Start the frontend and open `login.html`.
-3. Register a test workspace and sign in as its initial admin.
-4. Create an employee and assign a reporting manager.
-5. Exercise task creation/review, attendance, leave review, chat, and one Zen feature.
-6. Use Swagger UI for exact request schemas and validation behavior.
+- Create/configure `zenwork-redis` and set `REDIS_URL` on the backend service.
+- Redis failures do not take the API down: the cache middleware falls back to process memory and periodically retries Redis.
+- Mutating API requests bump the cache version so cached reads refresh after changes.
+- Configure UptimeRobot to monitor `https://zenwork-app.onrender.com/` so cold-start frequency is reduced. UptimeRobot does not replace Redis or database monitoring.
 
-For a backend syntax check, run `python -m compileall src`. Then run the API locally and check the health endpoint and the key authenticated workflows.
+### Cloudinary and Brevo
+
+- Configure Cloudinary with `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`, or a valid `CLOUDINARY_URL`.
+- Configure Brevo with `BREVO_API_KEY`, `FROM_EMAIL`, and `FROM_NAME` for live email delivery.
+- Voice/media uploads fall back to local storage when Cloudinary is not configured.
+
+### Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Login succeeds but session disappears | Confirm API version matches browser storage; call `logout()` is not being triggered by a `401`; clear stale local storage only if necessary |
+| CORS error | Confirm the exact frontend origin is allowlisted and no extra origin layer is being added by a cache/proxy |
+| Multiple `Access-Control-Allow-Origin` headers | Redeploy the backend; the cache middleware now merges CORS headers into cached responses rather than letting two header sets survive |
+| Organization or dashboard returns stale data | Check Redis connectivity and wait for mutation cache invalidation; hard refresh as a final client check |
+| `502`, `503`, or `504` | Use UptimeRobot/Render logs; the frontend performs one retry after a short delay |
+| User still sees a re-check-in option after checkout | Reload the app; punch-in UI is locked when both `punch_in` and `punch_out` exist for that day |
+| Database connection failures | Verify `DATABASE_URL`, TiDB access/SSL settings, and connection credentials |
+| Email not delivered | Verify `BREVO_API_KEY` and sender configuration; review backend logs for Brevo API errors |
+
+### Hard refresh and cache reset
+
+- Desktop: `Ctrl+Shift+R`.
+- Mobile: close/reopen the page or use the browser's reload/clear-cached-page control.
+- Render/static deployment: add a deployment cache-bust or verify the relevant `css/...?...` and script references after release.
+- Authentication troubleshooting can remove `zenwork_token`, `access_token`, `zenwork_user`, and their `sessionStorage` equivalents, but this forces a new login and should be a manual diagnostic step.
+
+## 6. Bug Fixes & Engineering Changelog Summary
+
+- **CORS/cache response correction:** Configured production and local FastAPI CORS origins and normalized cached API responses to avoid duplicate origin headers.
+- **One check-in per day:** UI and workflow now detect a record containing both `punch_in` and `punch_out` and lock it to `Shift Completed` / `Checked out for today` until the next day.
+- **Cross-tab auth persistence:** Standardized `setAuthToken`, `getAuthToken`, and `logout`; JWT state now remains synchronized across tabs and browser restarts until explicit logout.
+- **Invalid dashboard fallback removed:** Replaced invalid `/users/` fallback calls with `/users/org-tree` for organization/team recovery.
+- **Transient cold-start fetch handling:** Added a single client retry with a short delay for network exceptions and `502`/`503`/`504` responses.
+- **Cache resilience:** Added Redis caching with process-memory fallback, authorization-aware cache keys, mutation invalidation, and route-specific TTLs.
+- **Live presence data:** Dashboard presence and team status use live attendance data with organization-hierarchy fallback.
+
+For route-level technical details, request/response surfaces, runtime behavior, and operations notes, see [DOCUMENTATION.md](DOCUMENTATION.md).

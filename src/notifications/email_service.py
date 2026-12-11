@@ -3,6 +3,22 @@ import os
 import urllib.error
 import urllib.request
 
+
+# === ZEN_EMAIL_KILL_SWITCH_START ===
+import os as _zen_os
+import logging as _zen_logging
+
+def _zen_emails_suppressed() -> bool:
+    raw = str(_zen_os.getenv("DISABLE_EMAILS", "true")).strip().lower()
+    if raw in ("1", "true", "yes", "on"):
+        return True
+    enabled_raw = str(_zen_os.getenv("EMAIL_NOTIFICATIONS_ENABLED", "")).strip().lower()
+    if enabled_raw in ("0", "false", "no", "off"):
+        return True
+    return False
+# === ZEN_EMAIL_KILL_SWITCH_END ===
+
+
 BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
 FROM_EMAIL = (
     os.getenv("FROM_EMAIL")

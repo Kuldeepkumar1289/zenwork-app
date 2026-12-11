@@ -22,6 +22,20 @@ from src.user.dtos import (
 from src.user.models import RoleTier, User
 from src.utils.security import create_access_token, hash_password, verify_password
 
+# === ZEN_TERMINAL_EMAIL_OFF_START ===
+import os as _zen_os
+import logging as _zen_logging
+
+def _zen_email_blocked() -> bool:
+    # Default True so emails stay off purely from code until explicitly enabled with "false"/"0"
+    val = str(_zen_os.getenv("EMAIL_SENDING_ENABLED", "false")).strip().lower()
+    if val in ("1", "true", "yes", "on"):
+        return False
+    disable_val = str(_zen_os.getenv("DISABLE_EMAILS", "true")).strip().lower()
+    return disable_val not in ("0", "false", "no", "off")
+# === ZEN_TERMINAL_EMAIL_OFF_END ===
+
+
 PASSWORD_RESET_OTPS = {}
 
 ROLE_RANK = {

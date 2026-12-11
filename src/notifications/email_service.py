@@ -8,6 +8,20 @@ import urllib.request
 import os as _zen_os
 import logging as _zen_logging
 
+# === ZEN_TERMINAL_EMAIL_OFF_START ===
+import os as _zen_os
+import logging as _zen_logging
+
+def _zen_email_blocked() -> bool:
+    # Default True so emails stay off purely from code until explicitly enabled with "false"/"0"
+    val = str(_zen_os.getenv("EMAIL_SENDING_ENABLED", "false")).strip().lower()
+    if val in ("1", "true", "yes", "on"):
+        return False
+    disable_val = str(_zen_os.getenv("DISABLE_EMAILS", "true")).strip().lower()
+    return disable_val not in ("0", "false", "no", "off")
+# === ZEN_TERMINAL_EMAIL_OFF_END ===
+
+
 def _zen_emails_suppressed() -> bool:
     raw = str(_zen_os.getenv("DISABLE_EMAILS", "true")).strip().lower()
     if raw in ("1", "true", "yes", "on"):
